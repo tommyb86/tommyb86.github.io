@@ -4,53 +4,59 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tom Bawden</title>
-  <meta name="description" content="Small projects and experiments by Tom Bawden." />
+  <meta name="description" content="Small projects, experiments and things I've built for fun." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root { --bg: #0b0d11; --panel: #13161c; --line: #242933; --text: #e8eaee; --muted: #8b93a1; --accent: #f2b134; color-scheme: dark; }
-    @media (prefers-color-scheme: light) {
-      :root { --bg: #f7f7f5; --panel: #ffffff; --line: #e3e3df; --text: #16181d; --muted: #646b78; --accent: #b7791f; color-scheme: light; }
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
-    main { max-width: 720px; margin: 0 auto; padding: 72px 16px 48px; }
-    h1 { font-size: 34px; letter-spacing: -0.02em; margin: 0 0 6px; }
-    .lede { color: var(--muted); margin: 0 0 48px; }
-    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
-    .projects { display: grid; gap: 12px; }
-    .project { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: inherit; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
-    .project:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .project:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .p-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    .p-name { font-weight: 700; font-size: 18px; }
-    .p-arrow { color: var(--accent); font-weight: 600; white-space: nowrap; }
-    .p-desc { color: var(--muted); margin-top: 4px; }
-    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-    .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
-    footer { color: var(--muted); font-size: 13px; margin-top: 56px; }
-    footer a { color: inherit; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main>
-    <h1>Tom Bawden</h1>
-    <p class="lede">Small projects, experiments and things I've built for fun.</p>
-
-    <h2>Projects</h2>
-    <div class="projects">
-      <!-- Add a project: copy this block, change the href (= repo name), title and description. -->
-      <a class="project" href="/ringside/">
-        <div class="p-top"><span class="p-name">Ringside</span><span class="p-arrow">Open →</span></div>
-        <div class="p-desc">Boxing fight simulator. Dream fights across every weight class and era, round by round, with an animated ring, judges' scorecards and Corner Mode, where you call the shots between rounds.</div>
-        <div class="tags"><span class="tag">Simulation</span><span class="tag">Canvas</span><span class="tag">Vanilla JS</span></div>
-      </a>
+  <header class="slab">
+    <div class="container">
+      <a class="wordmark" href="/">Tom Bawden</a>
+      <a class="slab-link" href="https://github.com/tommyb86">GitHub</a>
     </div>
+  </header>
 
-    <footer>
-      <a href="https://github.com/tommyb86">GitHub</a>
-    </footer>
+  <main id="main">
+    <section class="hero" aria-labelledby="name">
+      <div class="container">
+        <div class="hero-text">
+          <h1 id="name">Tom Bawden</h1>
+          <p class="lead">Small projects, experiments and things I’ve built for fun.</p>
+          <p class="hero-actions"><a class="btn btn--primary" href="/ringside/">Open Ringside</a><a class="btn" href="https://github.com/tommyb86">GitHub</a></p>
+        </div>
+
+        <div class="sheet" aria-labelledby="projects">
+          <div class="sheet-head">
+            <h2 id="projects">Projects</h2>
+          </div>
+          <div class="register-cols" aria-hidden="true"><span>No.</span><span>Project</span><span>Built with</span></div>
+          <ol class="register">
+            <!-- Add a project: copy this <li>, bump the number, and change the href (= repo name), title, description and tools.
+                 Newest goes first. -->
+            <li class="entry">
+              <span class="entry-no">01</span>
+              <div>
+                <h3><a href="/ringside/">Ringside</a></h3>
+                <p class="entry-desc">Boxing fight simulator. Dream fights across every weight class and era, round by round, with an animated ring, judges’ scorecards and Corner Mode, where you call the shots between rounds.</p>
+              </div>
+              <div class="entry-built">
+                <span class="visually-hidden">Built with</span>
+                <ul><li>Simulation</li><li>Canvas</li><li>Vanilla JS</li></ul>
+              </div>
+            </li>
+          </ol>
+          <p class="sheet-foot">Newest first.</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="close">
+    <div class="container">
+      <span class="signoff">tombawden.dev</span>
+    </div>
+  </footer>
 </body>
 </html>
