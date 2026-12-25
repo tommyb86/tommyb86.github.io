@@ -13,11 +13,14 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 
 // ---------- renderer, scene, camera ----------
 const canvas=$('gl');
-let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('loading').textContent='This browser has 3D graphics (WebGL) turned off, so little BNE cannot load here.';throw e}
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true})}
+catch(e){const el=$('loading');el.textContent='This browser has 3D graphics (WebGL) turned off, so little BNE cannot draw the airport here.';
+  const L=makeLive();L.poll().then(ok=>{const p=document.createElement('p');p.style.cssText='font:14px Inter,sans-serif;color:#f3ead7;max-width:340px;text-align:center';
+    p.textContent=ok?`Live feed check: ${L.map.size} aircraft near BNE from ${PROVIDERS[L.prov].name}.`:'Live feed check failed: '+Object.entries(L.errs).map(([k,v])=>k+' '+v).join(', ');el.style.display='flex';el.style.flexDirection='column';el.append(p)});throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(50,1,4,60000);
+const camera=new THREE.PerspectiveCamera(50,1,1.5,60000);
 scene.fog=new THREE.Fog(0xbcd3e6,9000,30000);
 const hemi=new THREE.HemisphereLight(0xdfefff,0x6d7a52,1.1);scene.add(hemi);
 const sunL=new THREE.DirectionalLight(0xfff1d6,2.2);scene.add(sunL);scene.add(sunL.target);
@@ -29,10 +32,10 @@ controls.target.copy(HOME.t);camera.position.copy(HOME.p);
 
 // sky dome
 const skyGeo=new THREE.SphereGeometry(40000,24,12);
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},mid:{value:new THREE.Color()},low:{value:new THREE.Color()}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:{top:{value:new THREE.Color()},mid:{value:new THREE.Color()},low:{value:new THREE.Color()}},
   vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top,mid,low;varying float h;void main(){vec3 c=h>0.?mix(mid,top,smoothstep(0.,.5,h)):mix(mid,low,smoothstep(0.,-.1,h));gl_FragColor=vec4(c,1.);}'});
-const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
+const sky=new THREE.Mesh(skyGeo,skyMat);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
 // ---------- ground ----------
 const NB={s0:-1400,s1:5400,d0:-1300,d1:2800},FB={s0:-9000,s1:13000,d0:-9000,d1:10000};
@@ -43,8 +46,8 @@ function groundPlane(B,tex,y,off){const g=new THREE.PlaneGeometry(B.s1-B.s0,B.d1
   const mesh=new THREE.Mesh(g,m);mesh.position.set((B.s0+B.s1)/2,y,-(B.d0+B.d1)/2);scene.add(mesh);return mesh}
 function makeTex(B,W,H,hi){const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),B,W,H,{hi,houses:PL.houses});
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t}
-const outer=new THREE.Mesh(new THREE.PlaneGeometry(240000,240000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x8d9a74}));outer.position.y=-2;scene.add(outer);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(120000,120000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x3f86b4}));sea.position.set(13000+60000-6000,-1,-(2000));scene.add(sea);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(240000,240000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x8d9a74}));outer.position.y=-8;scene.add(outer);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(120000,120000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x3f86b4}));sea.position.set(13000+60000,-4,-(2000));scene.add(sea);
 groundPlane(FB,makeTex(FB,2048,2048,false),0,false);
 groundPlane(NB,makeTex(NB,4096,2048,true),.15,true);
 
@@ -196,7 +199,7 @@ function setMode(){const want=userMode||(live.ok?'live':'demo');mode=want==='liv
   const n=current().filter(f=>f.ph!=='fly').length;const st=$('status');st.className='status '+mode;
   $('statusTxt').textContent=mode==='live'?`Live · ${current().length} aircraft`:'Demo traffic';
   $('abMode').textContent=mode==='live'?`Live positions from ${PROVIDERS[live.prov].name}. Every plane is a real flight near Brisbane Airport right now.`
-    :(live.ok?'You switched to demo traffic: made-up flights following Brisbane-style routines.':'The live flight feed could not be reached from this page (some previews block outside data), so made-up demo flights are moving instead. On its own website the page shows real flights.');
+    :(live.ok?'You switched to demo traffic: made-up flights following Brisbane-style routines.':'The live flight feed could not be reached from this page, so made-up demo flights are moving instead.'+(Object.keys(live.errs).length?' ('+Object.entries(live.errs).map(([k,v])=>k+': '+v).join('; ')+')':''));
   document.querySelectorAll('#modes button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.m===mode));b.disabled=b.dataset.m==='live'&&!live.ok});}
 async function poll(){await live.poll();if(live.ok)live.lookupRoutes();setMode()}
 
