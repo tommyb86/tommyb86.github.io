@@ -170,15 +170,18 @@ export function makeSim(){
 export const PROVIDERS=[
   {name:'adsb.fi',url:(la,lo,nm)=>`https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/${nm}`},
   {name:'adsb.lol',url:(la,lo,nm)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${nm}`},
-  {name:'airplanes.live',url:(la,lo,nm)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`}];
+  {name:'airplanes.live',url:(la,lo,nm)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`},
+  {name:'adsb.one',url:(la,lo,nm)=>`https://api.adsb.one/v2/point/${la}/${lo}/${nm}`},
+  {name:'OpenSky',url:()=>`https://opensky-network.org/api/states/all?lamin=-27.85&lomin=152.65&lamax=-26.92&lomax=153.6`,
+    conv:j=>(j.states||[]).map(a=>({hex:a[0],flight:a[1],lon:a[5],lat:a[6],alt_baro:a[8]?'ground':(a[7]??a[13]??0)*3.2808,gs:(a[9]||0)*1.9438,track:a[10],baro_rate:(a[11]||0)*196.85,seen_pos:Math.max(0,(j.time||0)-(a[3]||j.time||0))}))}];
 export async function getJSON(url,ms,opt={}){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{signal:c.signal,cache:'no-store',...opt});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(tm)}}
 
 export function makeLive(){
   const L={map:new Map(),ok:false,prov:0,fails:0,routes:new Map(),routesOff:false,busy:false,errs:{}};
-  L.poll=async function(){if(L.busy)return;L.busy=true;
+  L.poll=async function(){if(L.busy)return;if(PROVIDERS[L.prov].name==='OpenSky'&&L.ok&&performance.now()-(L.lastOS||0)<15000)return true;L.busy=true;
     for(let k=0;k<PROVIDERS.length;k++){const i=(L.prov+k)%PROVIDERS.length;
-      try{const j=await getJSON(PROVIDERS[i].url(-27.3842,153.1175,30),7000);const list=j.ac||j.aircraft||j.planes;if(!Array.isArray(list))throw new Error('unexpected reply');L.ingest(list);L.prov=i;L.ok=true;L.fails=0;L.busy=false;delete L.errs[PROVIDERS[i].name];return true}catch(e){L.errs[PROVIDERS[i].name]=String(e&&e.message||e)}}
+      try{const P=PROVIDERS[i];const j=await getJSON(P.url(-27.3842,153.1175,30),7000);const list=P.conv?P.conv(j):(j.ac||j.aircraft||j.planes);if(!Array.isArray(list))throw new Error('unexpected reply');L.ingest(list);L.prov=i;if(P.name==='OpenSky')L.lastOS=performance.now();L.ok=true;L.fails=0;L.busy=false;delete L.errs[PROVIDERS[i].name];return true}catch(e){L.errs[PROVIDERS[i].name]=String(e&&e.message||e)}}
     L.fails++;L.ok=false;L.busy=false;return false};
   L.ingest=function(list){const t=performance.now();
     for(const a of list){if(a.lat==null||a.lon==null)continue;const ty=(a.t||'').toUpperCase(),cat=a.category||'';
