@@ -1,14 +1,12 @@
 // Little BNE live-data proxy (Cloudflare Worker).
 // The free ADS-B feeds don't allow calls from other websites (no CORS header),
-// so this asks three community feeds for aircraft within 30 NM of Brisbane
-// Airport, merges them (each has different receivers, so together they see more
-// planes), and adds the header. POST /routes forwards a route lookup to adsb.lol.
+// so this asks the community feeds listed below for aircraft within 30 NM of
+// Brisbane Airport, merges them, and adds the header. POST /routes forwards a route lookup to adsb.lol.
 // It only ever calls these fixed URLs, so it can't be used as an open proxy.
 const LAT = -27.3842, LON = 153.1175, NM = 30;
 const FEEDS = [
   `https://api.adsb.lol/v2/point/${LAT}/${LON}/${NM}`,
-  `https://opendata.adsb.fi/api/v3/lat/${LAT}/lon/${LON}/dist/${NM}`,
-  `https://api.airplanes.live/v2/point/${LAT}/${LON}/${NM}`,
+  // adsb.fi and airplanes.live refuse requests from Cloudflare (403), so they aren't used here.
 ];
 const ROUTES = 'https://api.adsb.lol/api/0/routeset';
 const ALLOW = ['https://tombawden.dev', 'https://www.tombawden.dev'];
