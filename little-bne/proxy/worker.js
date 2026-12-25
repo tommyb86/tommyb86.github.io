@@ -41,8 +41,11 @@ export default {
         body = JSON.stringify({ planes: cs.map(c => ({ callsign: c, lat: LAT, lng: LON })) });
       } else body = await request.text();
       if (body.length > 20000) return new Response('too big', { status: 413, headers: cors });
-      const r = await fetch(ROUTES, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
-      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+      let r, txt;
+      try { r = await fetch(ROUTES, { method: 'POST', body, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' } }); txt = await r.text(); }
+      catch (e) { txt = JSON.stringify({ error: String(e && e.message || e) }); }
+      if (new URL(request.url).searchParams.get('debug')) txt = JSON.stringify({ status: r && r.status, sent: body, got: (txt || '').slice(0, 2000) });
+      return new Response(txt || '[]', { status: r && r.ok ? 200 : 502, headers: { ...cors, 'Content-Type': 'application/json' } });
     }
     const lists = await Promise.all(FEEDS.map(feed));
     const best = new Map();
