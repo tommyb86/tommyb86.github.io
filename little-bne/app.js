@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {R1,R2,RUNWAYS,N,ADJ,GATES,PIERS,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,taxiSegments} from './core.js?v=8';
-import {paint,placements,AIRTRAIN} from './ground.js?v=8';
+import {R1,R2,RUNWAYS,N,ADJ,GATES,PIERS,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,taxiSegments} from './core.js?v=9';
+import {paint,placements,AIRTRAIN} from './ground.js?v=9';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);

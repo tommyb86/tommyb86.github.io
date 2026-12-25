@@ -209,7 +209,7 @@ export function makeLive(){
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
     const need=[...L.map.values()].filter(o=>o.cs&&/^[A-Z]{3}\d/.test(o.cs)&&!L.routes.has(o.cs)).slice(0,40);if(!need.length)return;
-    try{const j=await getJSON('https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},
+    try{const j=await getJSON(PROXY?PROXY.replace(/\/$/,'')+'/routes':'https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({planes:need.map(o=>({callsign:o.cs,lat:-27.38,lng:153.12}))})});
       for(const o of need)L.routes.set(o.cs,null);
       for(const r of (Array.isArray(j)?j:[])){const codes=String(r._airport_codes_iata||'').split('-').filter(c=>/^[A-Z]{3}$/.test(c));

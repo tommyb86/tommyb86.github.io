@@ -1,6 +1,6 @@
 // Little BNE: paints the ground (land, water, airfield, markings) onto 2D canvases,
 // and lists where 3D trees, houses, sheds and tanks stand so they match the paint.
-import {R1,R2,N,ADJ,GATES,GAPS,DL,PIERS,IG,taxiSegments} from './core.js?v=8';
+import {R1,R2,N,ADJ,GATES,GAPS,DL,PIERS,IG,taxiSegments} from './core.js?v=9';
 
 // ---------- scenery shapes (s,d metres) ----------
 export const BAY=[[8000,14000],[7000,9000],[5500,6500],[4400,4600],[3844,3476],[4300,2500],[4737,1609],[4812,568],[4648,237],[4880,-380],[5170,-950],[5450,-1500],[5823,-2068],[5700,-2600],[6400,-3300],[14000,-4300],[14000,14000]];
