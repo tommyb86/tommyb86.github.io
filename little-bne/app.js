@@ -13,7 +13,7 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 
 // ---------- renderer, scene, camera ----------
 const canvas=$('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('loading').textContent='This browser has 3D graphics (WebGL) turned off, so little BNE cannot load here.';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
