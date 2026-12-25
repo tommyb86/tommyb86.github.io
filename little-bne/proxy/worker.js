@@ -1,14 +1,13 @@
 // Little BNE live-data proxy (Cloudflare Worker).
 // The free ADS-B feeds don't allow calls from other websites (no CORS header),
 // so this asks the community feeds listed below for aircraft within 30 NM of
-// Brisbane Airport, merges them, and adds the header. POST /routes forwards a route lookup to adsb.lol.
+// Brisbane Airport, merges them, and adds the header. GET /routes looks up where flights are going (adsbdb.com).
 // It only ever calls these fixed URLs, so it can't be used as an open proxy.
 const LAT = -27.3842, LON = 153.1175, NM = 30;
 const FEEDS = [
   `https://api.adsb.lol/v2/point/${LAT}/${LON}/${NM}`,
   // adsb.fi and airplanes.live refuse requests from Cloudflare (403), so they aren't used here.
 ];
-const ROUTES = 'https://api.adsb.lol/api/0/routeset';
 const ALLOW = ['https://tombawden.dev', 'https://www.tombawden.dev'];
 
 const status = [];
@@ -34,18 +33,19 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const path = new URL(request.url).pathname;
     if (path === '/routes') {
-      // GET /routes?cs=QFA512,VOZ930 or POST with adsb.lol's routeset body
-      let body;
-      if (request.method === 'GET') {
-        const cs = (new URL(request.url).searchParams.get('cs') || '').split(',').filter(c => /^[A-Z0-9]{3,8}$/.test(c)).slice(0, 40);
-        body = JSON.stringify({ planes: cs.map(c => ({ callsign: c, lat: LAT, lng: LON })) });
-      } else body = await request.text();
-      if (body.length > 20000) return new Response('too big', { status: 413, headers: cors });
-      let r, txt;
-      try { r = await fetch(ROUTES, { method: 'POST', body, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' } }); txt = await r.text(); }
-      catch (e) { txt = JSON.stringify({ error: String(e && e.message || e) }); }
-      if (new URL(request.url).searchParams.get('debug')) txt = JSON.stringify({ status: r && r.status, sent: body, got: (txt || '').slice(0, 2000) });
-      return new Response(txt || '[]', { status: r && r.ok ? 200 : 502, headers: { ...cors, 'Content-Type': 'application/json' } });
+      // GET /routes?cs=QFA512,VOZ930 -> [{callsign, _airport_codes_iata:'SYD-BNE', cities:{SYD:'Sydney',...}}]
+      // Routes come from adsbdb.com (free, no key) and are cached at Cloudflare for a day.
+      const cs = (new URL(request.url).searchParams.get('cs') || '').split(',').filter(c => /^[A-Z0-9]{3,8}$/.test(c)).slice(0, 30);
+      const out = await Promise.all(cs.map(async c => {
+        try {
+          const r = await fetch(`https://api.adsbdb.com/v0/callsign/${c}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+          if (!r.ok) return null;
+          const fr = (await r.json()).response?.flightroute; if (!fr) return null;
+          const o = fr.origin, d = fr.destination; if (!o?.iata_code || !d?.iata_code) return null;
+          return { callsign: c, _airport_codes_iata: o.iata_code + '-' + d.iata_code, cities: { [o.iata_code]: o.municipality || o.name, [d.iata_code]: d.municipality || d.name } };
+        } catch { return null; }
+      }));
+      return new Response(JSON.stringify(out.filter(Boolean)), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=600' } });
     }
     const lists = await Promise.all(FEEDS.map(feed));
     const best = new Map();
