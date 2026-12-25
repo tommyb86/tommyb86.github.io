@@ -9,6 +9,9 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash {0}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -18,7 +21,7 @@ jobs:
     steps:
       - name: Download ${{ matrix.part }} from Overpass
         run: |
-          set -u
+          set +e
           NB='-27.425,153.080,-27.342,153.162'; MB='-27.45,153.04,-27.32,153.19'; FB='-27.513,152.986,-27.257,153.260'
           case "${{ matrix.part }}" in
             air)   Q="(way[aeroway]($NB);node[aeroway]($NB);rel[aeroway]($NB););out geom;" ;;
@@ -30,7 +33,7 @@ jobs:
           esac
           echo "[out:json][timeout:600];$Q" > q.ql; cat q.ql; mkdir out
           for t in 1 2 3 4 5 6; do
-            for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+            for u in https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass-api.de/api/interpreter; do
               echo "try $t $u"; code=$(curl -sS -m 700 -w '%{http_code}' --data-urlencode "data@q.ql" "$u" -o out/${{ matrix.part }}.json || echo fail)
               echo "http $code size $(wc -c < out/${{ matrix.part }}.json 2>/dev/null)"
               if [ "$code" = 200 ] && head -c 400 out/${{ matrix.part }}.json | grep -q '"elements"' && ! grep -q 'runtime error' out/${{ matrix.part }}.json; then echo OK; gzip -9 out/*.json; ls -la out; exit 0; fi
