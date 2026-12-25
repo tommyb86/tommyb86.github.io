@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=10',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=11',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -53,6 +53,17 @@ for(const st of MAP.stands){const kind=standKind(st.r,st.s,st.d);if(kind==='heli
   GATES.push({id:'g'+st.r+'_'+Math.round(st.s),ref:st.r,s:st.s,d:st.d,hs,hd,node:nd,kind,intl:kind==='intl',occ:null})}
 // where a plane of length L stands: nose wheel on the stand mark, nose a few metres beyond
 export function standPos(g,L){const k=L*.42-3;return{s:g.s-g.hs*k,d:g.d-g.hd*k}}
+// segments of taxiways, lead-in lines and runway centrelines, bucketed for quick lookups
+const SEG=[],BUCK=new Map(),BS=60;const bk=(i,j)=>i*100000+j;
+for(const[list,kind]of[[MAP.taxi,'t'],[MAP.leads,'l'],[MAP.rwyLines,'r']])for(const w of list){const p=pts(w.p,10);for(let i=1;i<p.length;i++){const sg=[p[i-1][0],p[i-1][1],p[i][0],p[i][1],kind];const id=SEG.push(sg)-1;
+  const s0=Math.floor(Math.min(sg[0],sg[2])/BS),s1=Math.floor(Math.max(sg[0],sg[2])/BS),d0=Math.floor(Math.min(sg[1],sg[3])/BS),d1=Math.floor(Math.max(sg[1],sg[3])/BS);
+  for(let a=s0;a<=s1;a++)for(let b=d0;b<=d1;b++){const k=bk(a,b);if(!BUCK.has(k))BUCK.set(k,[]);BUCK.get(k).push(id)}}}
+// nearest point on the taxi network within max metres; prefers segments lined up with the given direction
+export function snap(s,d,max,vs,vd){const i0=Math.floor(s/BS),j0=Math.floor(d/BS);let best=null,bd=max;const seen=new Set();
+  for(let a=i0-1;a<=i0+1;a++)for(let b=j0-1;b<=j0+1;b++){const L=BUCK.get(bk(a,b));if(!L)continue;for(const id of L){if(seen.has(id))continue;seen.add(id);const[x0,y0,x1,y1,k]=SEG[id];
+    const dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1;let u=((s-x0)*dx+(d-y0)*dy)/l2;u=Math.max(0,Math.min(1,u));const px=x0+dx*u,py=y0+dy*u;let q=Math.hypot(px-s,py-d);
+    const l=Math.sqrt(l2);if(vs!=null){const al=Math.abs((dx*vs+dy*vd)/l);q+= (1-al)*12}
+    if(q<bd){bd=q;best={s:px,d:py,ux:dx/l,uy:dy/l,kind:k}}}}return best}
 export function taxiSegments(){const out=[];for(const k in EDGE){const[a,b]=k.split('|');out.push([a,b,EDGE[k]])}return out}
 
 // shortest route; runway edges cost a lot so planes only cross runways
@@ -213,21 +224,27 @@ export function makeLive(){
   L.step=function(t){for(const o of L.map.values()){
     const dtp=Math.min(Math.max(0,(t-o.tt)/1000),o.ground?6:14),spd=(o.gs||0)*.5144;
     let ex=o.ts,ed=o.td;if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*dtp;ed+=o.hvd*spd*dtp}
+    // ground positions from older transponders can be 20-30 m out: keep taxiing planes on the taxiway centreline
+    if(o.ground||o.talt<15){if(spd>1.5){const sn=snap(ex,ed,40,o.hvs,o.hvd);if(sn){ex=sn.s;ed=sn.d;if(o.hvs==null){const sg=Math.sign(sn.ux*o.vs+sn.uy*o.vd)||1;o.mvs=sn.ux*sg;o.mvd=sn.uy*sg}}}
+      else{let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const L=(cls(o.type,o.cat)[1]||40);const p=standPos(g,L);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}}}
     const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
     const b=Math.min(1,(t-o.blend)/1500),e=b*b*(3-2*b);
     o.s=o.from.s+(ex-o.from.s)*e;o.d=o.from.d+(ed-o.from.d)*e;o.alt=o.from.alt+(ea-o.from.alt)*e;o.kt=o.gs;
-    if(o.hvs!=null){const ta=Math.atan2(o.hvd,o.hvs),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*.15;o.vs=Math.cos(na);o.vd=Math.sin(na)}
+    const hx=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvs:(o.hvs??o.mvs),hy=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvd:(o.hvd??o.mvd);
+    if(hx!=null){const ta=Math.atan2(hy,hx),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*.15;o.vs=Math.cos(na);o.vd=Math.sin(na)}
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
     const r=L.routes.get(o.cs);if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
-    const need=[...L.map.values()].filter(o=>o.cs&&/^[A-Z]{3}\d/.test(o.cs)&&!L.routes.has(o.cs)).slice(0,40);if(!need.length)return;
-    try{const j=await getJSON(PROXY?PROXY.replace(/\/$/,'')+'/routes':'https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({planes:need.map(o=>({callsign:o.cs,lat:-27.38,lng:153.12}))})});
+    const need=[...L.map.values()].filter(o=>o.cs&&/^[A-Z]{3}\d/.test(o.cs)&&!L.routes.has(o.cs)).slice(0,30);if(!need.length)return;
+    try{let list;
+      if(PROXY){list=await getJSON(PROXY.replace(/\/$/,'')+'/routes?cs='+need.map(o=>o.cs).join(','),12000)}
+      else{list=await getJSON('https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(o=>({callsign:o.cs,lat:-27.38,lng:153.12}))})})}
       for(const o of need)L.routes.set(o.cs,null);
-      for(const r of (Array.isArray(j)?j:[])){const codes=String(r._airport_codes_iata||'').split('-').filter(c=>/^[A-Z]{3}$/.test(c));
+      for(const r of (Array.isArray(list)?list:[])){const codes=String(r._airport_codes_iata||'').split('-').filter(c=>/^[A-Z]{3}$/.test(c));
+        if(r.cities)for(const k in r.cities)if(!CITIES[k]&&r.cities[k])CITIES[k]=String(r.cities[k]).slice(0,24);
         if(r.callsign&&codes.length>=2&&codes.includes('BNE'))L.routes.set(r.callsign,codes)}}
-    catch(e){L.routesOff=true}};
+    catch(e){L.routeFails=(L.routeFails||0)+1;if(L.routeFails>4)L.routesOff=true}};
   return L;
 }
 export function livePhase(o){const dist=Math.hypot(o.s-ARP.s,o.d-ARP.d);

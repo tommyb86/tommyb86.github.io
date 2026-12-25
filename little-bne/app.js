@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=10';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=10';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=11';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=11';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -206,16 +206,7 @@ function dropVisual(id){const v=VIS.get(id);if(!v)return;scene.remove(v.g,v.sh);
 const sim=makeSim(),live=makeLive();
 let mode='demo',userMode=null;
 sim.init();
-// live mode: parked planes don't transmit, so fill empty stands with plausible parked aircraft
-const parked=new Map();let parkedKey='';
-function liveParked(){const hour=Math.floor(Date.now()/3600000);const L=[...live.map.values()];
-  if(parkedKey!==hour+':'+Math.floor(performance.now()/20000)){parkedKey=hour+':'+Math.floor(performance.now()/20000);
-    let x=hour*7919;const r=()=>(x=(x*16807+11)%2147483647)/2147483647;
-    for(const g of GATES){const want=r()<({intl:.6,dom:.65,regional:.5,remote:.35,cargo:.3,ga:.35}[g.kind]||.3);const taken=L.some(o=>o.ground&&Math.hypot(o.s-g.s,o.d-g.d)<45);
-      const id='pk'+g.id;if(want&&!taken&&!GATES.some(o=>o!==g&&parked.has('pk'+o.id)&&Math.hypot(o.s-g.s,o.d-g.d)<38)){if(!parked.has(id)){const f=sim.mkFlight(g);f.id=id;f.static=1;sim.parkAt(f,g);f.ph='park';parked.set(id,f)}}
-      else parked.delete(id)}}
-  return[...parked.values()]}
-function current(){return mode==='live'?[...live.map.values(),...liveParked()]:sim.SIM.flights}
+function current(){return mode==='live'?[...live.map.values()]:sim.SIM.flights}
 function setMode(){const want=userMode||(live.ok?'live':'demo');mode=want==='live'&&!live.ok?'demo':want;
   const n=current().filter(f=>f.ph!=='fly').length;const st=$('status');st.className='status '+mode;
   $('statusTxt').textContent=mode==='live'?`Live · ${live.map.size} aircraft`:'Demo traffic';
