@@ -13,13 +13,15 @@ const FEEDS = [
 const ROUTES = 'https://api.adsb.lol/api/0/routeset';
 const ALLOW = ['https://tombawden.dev', 'https://www.tombawden.dev'];
 
-async function feed(url) {
+const status = [];
+async function feed(url, i) {
   try {
-    const r = await fetch(url, { cf: { cacheTtl: 3, cacheEverything: true }, headers: { 'User-Agent': 'little-bne' } });
+    const r = await fetch(url, { cf: { cacheTtl: 3, cacheEverything: true } });
+    status[i] = r.status;
     if (!r.ok) return [];
     const j = await r.json();
     return j.ac || j.aircraft || [];
-  } catch { return []; }
+  } catch (e) { status[i] = String(e && e.message || e).slice(0, 80); return []; }
 }
 
 export default {
@@ -49,7 +51,7 @@ export default {
       }
     });
     const ac = [...best.values()];
-    return new Response(JSON.stringify({ ac, total: ac.length, sources: lists.map(l => l.length), now: Date.now() }), {
+    return new Response(JSON.stringify({ ac, total: ac.length, sources: lists.map(l => l.length), status, now: Date.now() }), {
       headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2' },
     });
   },
