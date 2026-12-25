@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {R1,R2,RUNWAYS,N,ADJ,GATES,PIERS,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,taxiSegments} from './core.js?v=9';
-import {paint,placements,AIRTRAIN} from './ground.js?v=9';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=10';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=10';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -27,7 +27,7 @@ const sunL=new THREE.DirectionalLight(0xfff1d6,2.2);scene.add(sunL);scene.add(su
 const controls=new MapControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.09;controls.screenSpacePanning=false;
 controls.maxPolarAngle=1.38;controls.minDistance=22;controls.maxDistance=16000;controls.zoomToCursor=true;
-const HOME={t:V(1500,700),p:V(150,-1000,1750)};
+const HOME={t:V(900,650),p:V(-600,-1250,1900)};
 controls.target.copy(HOME.t);camera.position.copy(HOME.p);
 
 // sky dome
@@ -38,80 +38,91 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,dept
 const sky=new THREE.Mesh(skyGeo,skyMat);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
 // ---------- ground ----------
-const NB={s0:-1400,s1:5400,d0:-1300,d1:2800},FB={s0:-9000,s1:13000,d0:-9000,d1:10000};
-const PL=placements();
+const FB=MAP.box,NB={s0:-2900,s1:5700,d0:-1300,d1:2900};
+const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const PL=placements(mkCanvas);
 const groundMats=[];
-function groundPlane(B,tex,y,off){const g=new THREE.PlaneGeometry(B.s1-B.s0,B.d1-B.d0);g.rotateX(-Math.PI/2);
+function groundPlane(B,tex,y,off){const g=new THREE.PlaneGeometry(B.s1-B.s0,B.d1-B.d0,48,48);g.rotateX(-Math.PI/2);
   const m=new THREE.MeshLambertMaterial({map:tex,polygonOffset:off,polygonOffsetFactor:-2,polygonOffsetUnits:-2});groundMats.push(m);
   const mesh=new THREE.Mesh(g,m);mesh.position.set((B.s0+B.s1)/2,y,-(B.d0+B.d1)/2);scene.add(mesh);return mesh}
-function makeTex(B,W,H,hi){const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),B,W,H,{hi,houses:PL.houses});
+function makeTex(B,W,H,hi){const c=mkCanvas(W,H);paint(c.getContext('2d'),B,W,H,{hi,houses:PL.houses});
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t}
-const outer=new THREE.Mesh(new THREE.PlaneGeometry(240000,240000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x8d9a74}));outer.position.y=-8;scene.add(outer);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(120000,120000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x3f86b4}));sea.position.set(13000+60000,-4,-(2000));scene.add(sea);
-groundPlane(FB,makeTex(FB,2048,2048,false),0,false);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(240000,240000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x86a862}));outer.position.y=-8;scene.add(outer);
+const seaMat=new THREE.MeshLambertMaterial({color:0x3f86b4});const sea=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),seaMat);
+// open water beyond the mapped area: east of it, and north-east where the bay continues
+for(const[s0,s1,d0,d1]of[[-120000,120000,-130000,FB.d0+40],[FB.s1-40,130000,-130000,8000]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(s1-s0,d1-d0).rotateX(-Math.PI/2),seaMat);m.position.set((s0+s1)/2,-4,-(d0+d1)/2);scene.add(m)}
+const FT=globalThis.__FT||Math.min(4096,renderer.capabilities.maxTextureSize||4096);
+groundPlane(FB,makeTex(FB,FT,FT,false),0,false);
 groundPlane(NB,makeTex(NB,4096,2048,true),.15,true);
 
 // crisp surfaces and markings over the painted ground (sharp up close)
 const crisp={};
 {const q=(k,s0,d0,s1,d1,w,y)=>{const L=Math.hypot(s1-s0,d1-d0);if(L<.01)return;const g=new THREE.PlaneGeometry(L,w).rotateX(-Math.PI/2);g.rotateY(Math.atan2(d1-d0,s1-s0));g.translate((s0+s1)/2,y,-(d0+d1)/2);(crisp[k]=crisp[k]||[]).push(g)};
-  const disc=(k,s,d,r,y)=>{const g=new THREE.CircleGeometry(r,20).rotateX(-Math.PI/2);g.translate(s,y,-d);(crisp[k]=crisp[k]||[]).push(g)};
-  const segs=taxiSegments().filter(([a,b])=>!(/^(R1_|R2_)/.test(a)&&/^(R1_|R2_)/.test(b))&&!(a[0]==='G'||b[0]==='G'||(a[0]==='I'&&b[0]==='I')||(a[0]==='D'&&b[0]==='D')));
-  const used=new Set();for(const[a,b]of segs){const p=N[a],r=N[b];q('asph',p.s,p.d,r.s,r.d,30,.3);q('line',p.s,p.d,r.s,r.d,.5,.36);used.add(a);used.add(b)}
-  for(const id of used){if(/^(R1_|R2_)/.test(id))continue;disc('asph',N[id].s,N[id].d,15,.3)}
-  for(const g of GATES){const v=N[g.via];q('line',v.s,v.d,g.s,g.d,.35,.36)}
-  for(const R of RUNWAYS){const{s0,s1,d,w}=R;q('rwy',s0-60,d,s1+60,d,w,.32);
-    q('mark',s0-60,d-w/2+1,s1+60,d-w/2+1,.9,.38);q('mark',s0-60,d+w/2-1,s1+60,d+w/2-1,.9,.38);
-    for(let s=s0+420;s<s1-400;s+=60)q('mark',s,d,s+30,d,.9,.38);
+  const disc=(k,s,d,r,y)=>{const g=new THREE.CircleGeometry(r,14).rotateX(-Math.PI/2);g.translate(s,y,-d);(crisp[k]=crisp[k]||[]).push(g)};
+  const polyG=(k,P,holes,y)=>{const sh=new THREE.Shape(P.map(([s,d])=>new THREE.Vector2(s,d)));for(const h of holes||[])sh.holes.push(new THREE.Path(h.map(([s,d])=>new THREE.Vector2(s,d))));
+    const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);g.translate(0,y,0);(crisp[k]=crisp[k]||[]).push(g)};
+  for(const a of APRONS)polyG('apron',a.o,a.i,.24);
+  for(const t of TAXI){for(let i=1;i<t.p.length;i++){const[a,b]=t.p[i-1],[c,e]=t.p[i];q('asph',a,b,c,e,t.w,.3);q('line',a,b,c,e,.45,.36)}for(const[s,d]of t.p)disc('asph',s,d,t.w/2,.3)}
+  for(const L of LEADS)for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,e]=L[i];q('line',a,b,c,e,.35,.36)}
+  for(const S of STOPWAYS)for(let i=1;i<S.length;i++){const[a,b]=S[i-1],[c,e]=S[i];q('asph',a,b,c,e,60,.3)}
+  for(const R of RUNWAYS){const{s0,s1,d,w}=R;q('rwy',s0,d,s1,d,w,.32);
+    q('mark',s0,d-w/2+1,s1,d-w/2+1,.9,.38);q('mark',s0,d+w/2-1,s1,d+w/2-1,.9,.38);
+    for(let s=s0+460;s<s1-440;s+=60)q('mark',s,d,s+30,d,.9,.38);
     for(const[e,g]of[[s0,1],[s1,-1]]){const n=w>50?16:12;for(let k=0;k<n;k++){const dd=d-w/2+3+(k+.27)*(w-6)/n+(k>=n/2?1:-1);q('mark',e+g*6,dd,e+g*51,dd,(w-6)/n*.55,.38)}
-      for(const off of[150,450,600,750,900])for(const sd of[-1,1]){const n2=off<450?3:off<750?2:1;for(let j=0;j<n2;j++)q('mark',e+g*off,d+sd*(w*.14+j*2.2+.6),e+g*(off+22.5),d+sd*(w*.14+j*2.2+.6),1.2,.38)}
-      for(const sd of[-1,1])q('mark',e+g*300,d+sd*w*.24,e+g*360,d+sd*w*.24,w*.16,.38)}}
-  const CM={asph:new THREE.MeshLambertMaterial({color:0x4b4d54,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),
+      for(const off of[190,490,640,790,940])for(const sd of[-1,1]){const n2=off<490?3:off<790?2:1;for(let j=0;j<n2;j++)q('mark',e+g*off,d+sd*(w*.14+j*2.2+.6),e+g*(off+22.5),d+sd*(w*.14+j*2.2+.6),1.2,.38)}
+      for(const sd of[-1,1])q('mark',e+g*340,d+sd*w*.24,e+g*400,d+sd*w*.24,w*.16,.38)}}
+  const CM={apron:new THREE.MeshLambertMaterial({color:0xc4c2bb,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
+    asph:new THREE.MeshLambertMaterial({color:0x4b4d54,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),
     rwy:new THREE.MeshLambertMaterial({color:0x404248,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),
     line:new THREE.MeshLambertMaterial({color:0xf1c232,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),
     mark:new THREE.MeshLambertMaterial({color:0xf4f4f0,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6})};
-  for(const k in crisp){const m=new THREE.Mesh(mergeGeometries(crisp[k].map(g=>g.index?g.toNonIndexed():g)),CM[k]);scene.add(m);crisp[k]=m}}
+  for(const k in crisp){const m=new THREE.Mesh(mergeGeometries(crisp[k].map(g=>{g=g.index?g.toNonIndexed():g;if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g})),CM[k]);scene.add(m);crisp[k]=m}}
 
-// ---------- buildings ----------
+// ---------- buildings (real footprints from OpenStreetMap) ----------
 const M={wall:new THREE.MeshLambertMaterial({color:0xd9d4cb}),roof:new THREE.MeshLambertMaterial({color:0xf2efe8}),roof2:new THREE.MeshLambertMaterial({color:0xb8bcc2}),
   glass:new THREE.MeshLambertMaterial({color:0x6f9cc0,emissive:0x000000}),dark:new THREE.MeshLambertMaterial({color:0x5a5d63}),conc:new THREE.MeshLambertMaterial({color:0xc9c6be}),
-  shed:new THREE.MeshLambertMaterial({color:0xffffff}),tank:new THREE.MeshLambertMaterial({color:0xeeeeea}),house:new THREE.MeshLambertMaterial({color:0xf1ebdf}),
+  bld:new THREE.MeshLambertMaterial({vertexColors:true}),tank:new THREE.MeshLambertMaterial({color:0xeeeeea}),house:new THREE.MeshLambertMaterial({color:0xf1ebdf}),
   roofs:new THREE.MeshLambertMaterial({color:0xffffff}),tree:new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),trunk:new THREE.MeshLambertMaterial({color:0x6b5440})};
-const parts={};const add=(k,g)=>(parts[k]=parts[k]||[]).push(g.toNonIndexed?g.index?g.toNonIndexed():g:g);
+const parts={};const add=(k,g)=>(parts[k]=parts[k]||[]).push(g.index?g.toNonIndexed():g);
 function boxG(s0,d0,s1,d1,y0,y1){const g=new THREE.BoxGeometry(Math.abs(s1-s0),y1-y0,Math.abs(d1-d0));g.translate((s0+s1)/2,(y0+y1)/2,-(d0+d1)/2);return g}
-function bld(s0,d0,s1,d1,h,roofK='roof',wallK='wall'){add(wallK,boxG(s0,d0,s1,d1,0,h-1));add(roofK,boxG(s0-.5,d0-.5,s1+.5,d1+.5,h-1,h))}
-// domestic terminal: curved hall
-{const sh=new THREE.Shape();const pts=[];for(let a=-.55;a<=.551;a+=.05)pts.push([1810+Math.sin(a)*540,1330-Math.cos(a)*540]);
-  const outerPts=pts.map(([s,d])=>[s-(s-1810)*.16,d-(d-1330)*.16]).reverse();const all=[...pts,...outerPts];
-  all.forEach(([s,d],i)=>i?sh.lineTo(s,d):sh.moveTo(s,d));sh.closePath();
-  const g=new THREE.ExtrudeGeometry(sh,{depth:20,bevelEnabled:false});g.rotateX(-Math.PI/2);add('wall',g);
-  const r=new THREE.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:false});r.rotateX(-Math.PI/2);r.translate(0,20,0);add('roof',r);
-  const s2=new THREE.Shape();pts.forEach(([s,d],i)=>i?s2.lineTo(s,d-1):s2.moveTo(s,d-1));[...pts].reverse().forEach(([s,d])=>s2.lineTo(s,d+3));s2.closePath();
-  const gl=new THREE.ExtrudeGeometry(s2,{depth:9,bevelEnabled:false});gl.rotateX(-Math.PI/2);gl.translate(0,7,0);add('glass',gl);}
-for(const p of PIERS){bld(p-17,455,p+17,800,13);add('glass',boxG(p-17.6,460,p+17.6,795,6,10));add('roof2',boxG(p-6,520,p+6,760,13,15))}
-for(const g of GATES){if(g.intl){add('dark',boxG(g.s+4,627,g.s+8,642,4,7.5));add('dark',boxG(g.s+4,627.5,g.s+8,628.5,0,4))}
-  else{const sd=Math.sign(g.s-g.pier);add('dark',boxG(g.pier+sd*17,g.d+7,g.pier+sd*31,g.d+10.5,4,7.5));add('dark',boxG(g.pier+sd*30,g.d+8,g.pier+sd*31,g.d+9,0,4))}}
-bld(-760,640,-40,720,22);add('glass',boxG(-760.6,642,-39.4,718,9,18));bld(-560,720,-240,860,28,'roof2');bld(-520,870,-280,940,14,'roof2','conc');// international + car park building
-bld(3020,1220,3140,1280,10);bld(560,-700,700,-860,22,'roof2');bld(740,-700,900,-880,24,'roof2');bld(3180,940,3260,1060,16,'roof2');bld(-1050,520,-880,700,14,'roof2');
-bld(2250,960,2330,1060,34,'roof2');add('glass',boxG(2249,962,2331,1058,6,32));// hotel
-bld(-1300,620,-1050,860,16,'roof2','conc');bld(1460,1180,1700,1300,15,'roof2','conc');// car park structures
+{const pos=[],nor=[],colr=[];const WALL={t:[.86,.85,.83],h:[.80,.82,.84],r:[.94,.91,.86],i:[.78,.79,.80],c:[.70,.72,.74],o:[.88,.85,.80]},ROOF={t:[.93,.93,.91],h:[.70,.74,.78],r:[.72,.44,.34],i:[.74,.77,.80],c:[.62,.64,.67],o:[.80,.79,.76]};
+  const RR=[[.71,.40,.29],[.78,.48,.35],[.56,.58,.60],[.85,.84,.82],[.43,.45,.47],[.66,.33,.24]];
+  const tri=(a,b,c,n,col)=>{pos.push(...a,...b,...c);for(let i=0;i<3;i++){nor.push(...n);colr.push(...col)}};
+  let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(const b of BLD){const P=b.o.slice();if(P.length>1&&P[0][0]===P[P.length-1][0]&&P[0][1]===P[P.length-1][1])P.pop();if(P.length<3)continue;
+    let ar=0;for(let i=0,j=P.length-1;i<P.length;j=i++)ar+=(P[j][0]+P[i][0])*(P[j][1]-P[i][1]);if(ar>0)P.reverse();// make counter-clockwise
+    const h=Math.max(3,Math.min(b.h,90)),wc=WALL[b.k]||WALL.o;const rc=b.k==='r'?RR[Math.floor(rnd()*RR.length)]:(ROOF[b.k]||ROOF.o);const shade=.94+rnd()*.1;const wcol=wc.map(v=>v*shade);
+    for(let i=0;i<P.length;i++){const[a,c]=P[i],[e,g]=P[(i+1)%P.length];const dx=e-a,dz=g-c,L=Math.hypot(dx,dz)||1;const n=[dz/L,0,dx/L];// outward for ccw in (s,d)
+      const A=[a,0,-c],B=[e,0,-g],C=[e,h,-g],D=[a,h,-c];tri(A,B,C,n,wcol);tri(A,C,D,n,wcol)}
+    const tris=THREE.ShapeUtils.triangulateShape(P.map(([s,d])=>new THREE.Vector2(s,d)),(b.i||[]).map(r=>r.map(([s,d])=>new THREE.Vector2(s,d))));const all=P.concat(...(b.i||[]));
+    for(const[i0,i1,i2]of tris){const p0=all[i0],p1=all[i1],p2=all[i2];tri([p0[0],h,-p0[1]],[p1[0],h,-p1[1]],[p2[0],h,-p2[1]],[0,1,0],rc)}
+    if(b.k==='t'){// glass band on terminals
+      for(let i=0;i<P.length;i++){const[a,c]=P[i],[e,g]=P[(i+1)%P.length];const dx=e-a,dz=g-c,L=Math.hypot(dx,dz)||1;if(L<6)continue;const n=[dz/L,0,dx/L],o=.25;const ox=n[0]*o,oz=n[2]*o;
+        const y0=h*.35,y1=h*.8;const A=[a+ox,y0,-c+oz],B=[e+ox,y0,-g+oz],C=[e+ox,y1,-g+oz],D=[a+ox,y1,-c+oz];const gc=[.44,.61,.75];tri(A,B,C,n,gc);tri(A,C,D,n,gc)}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colr,3));
+  // ShapeUtils winding gives downward faces for some roofs; render both sides
+  M.bld.side=THREE.DoubleSide;scene.add(new THREE.Mesh(g,M.bld))}
+// aerobridges from the mapped jet bridges
+for(const L of BRIDGES)for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,e]=L[i];const len=Math.hypot(c-a,e-b);if(len<1)continue;const g=new THREE.BoxGeometry(len,3,3.4);g.rotateY(Math.atan2(e-b,c-a));g.translate((a+c)/2,5.2,-(b+e)/2);add('dark',g);
+  if(i===L.length-1){const p=new THREE.BoxGeometry(1,3.7,1);p.translate(c-(c-a)/len*2,1.85,-(e-(e-b)/len*2));add('dark',p)}}
 // control tower
-{const T=V(1358,999);const sh=new THREE.CylinderGeometry(4,5.5,72,16);sh.translate(T.x,36,T.z);add('wall',sh);
-  const cab=new THREE.CylinderGeometry(10,8,7,16);cab.translate(T.x,75.5,T.z);add('glass',cab);const rf=new THREE.CylinderGeometry(11,11,1.5,16);rf.translate(T.x,79.7,T.z);add('roof',rf);
-  const ant=new THREE.CylinderGeometry(.4,.4,10,6);ant.translate(T.x,85,T.z);add('dark',ant)}
-// Airtrain viaduct
-for(let i=1;i<AIRTRAIN.length;i++){const[a,b]=AIRTRAIN[i-1],[c,e]=AIRTRAIN[i];const L=Math.hypot(c-a,e-b);const g=new THREE.BoxGeometry(L,1.6,8);
-  g.rotateY(Math.atan2(e-b,c-a));g.translate((a+c)/2,9,-(b+e)/2);add('conc',g);for(let k=0;k<L;k+=40){const t=k/L;const p=new THREE.BoxGeometry(2,8.4,2);p.translate(a+(c-a)*t,4.2,-(b+(e-b)*t));add('conc',p)}}
-for(const k in parts){const g=mergeGeometries(parts[k].map(x=>x.index?x.toNonIndexed():x).map(x=>{for(const a of Object.keys(x.attributes))if(!['position','normal','uv'].includes(a))x.deleteAttribute(a);return x}));scene.add(new THREE.Mesh(g,M[k]))}
+if(MAP.tower){const T=V(MAP.tower.s,MAP.tower.d);const H=MAP.tower.h||75;const sh=new THREE.CylinderGeometry(4,5.5,H-8,16);sh.translate(T.x,(H-8)/2,T.z);add('wall',sh);
+  const cab=new THREE.CylinderGeometry(10,8,7,16);cab.translate(T.x,H-4.5,T.z);add('glass',cab);const rf=new THREE.CylinderGeometry(11,11,1.5,16);rf.translate(T.x,H-.3,T.z);add('roof',rf);
+  const ant=new THREE.CylinderGeometry(.4,.4,10,6);ant.translate(T.x,H+5,T.z);add('dark',ant)}
+// Airtrain and other rail viaducts near the airport
+for(const L of AIRTRAIN){if(!L.some(([s,d])=>s>NB.s0-2000&&s<NB.s1&&d>NB.d0&&d<NB.d1+2000))continue;
+  for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,e]=L[i];const len=Math.hypot(c-a,e-b);if(len<1)continue;const g=new THREE.BoxGeometry(len,1.6,8);
+    g.rotateY(Math.atan2(e-b,c-a));g.translate((a+c)/2,9,-(b+e)/2);add('conc',g);for(let k=0;k<len;k+=40){const t=k/len;const p=new THREE.BoxGeometry(2,8.4,2);p.translate(a+(c-a)*t,4.2,-(b+(e-b)*t));add('conc',p)}}}
+for(const k in parts){const g=mergeGeometries(parts[k].map(x=>{for(const a of Object.keys(x.attributes))if(!['position','normal','uv'].includes(a))x.deleteAttribute(a);if(!x.attributes.uv)x.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(x.attributes.position.count*2),2));return x}));scene.add(new THREE.Mesh(g,M[k]))}
 // instanced scenery
 const dummy=new THREE.Object3D(),col=new THREE.Color();
-function inst(geo,mat,list,fn){const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((it,i)=>{fn(it,dummy,col);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,col)});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;scene.add(m);return m}
+function inst(geo,mat,list,fn){if(!list.length)return null;const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((it,i)=>{fn(it,dummy,col);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,col)});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;scene.add(m);return m}
 const TREEC=[0x4d7d43,0x5b8a4a,0x3f6e3c,0x6a9650,0x547f45];
 inst(new THREE.IcosahedronGeometry(1,0),M.tree,PL.trees,([s,d,r,v],o,c)=>{o.position.set(s,r*1.25,-d);o.scale.set(r,r*1.15,r);o.rotation.set(0,v*6,0);c.setHex(TREEC[Math.floor(v*5)])});
 const ROOFC=[0xb5654a,0xc77a5a,0x8e9499,0xd8d6d0,0x6d7378,0xa8533e,0xe5e1d8,0x7c8a95];
-inst(new THREE.BoxGeometry(1,1,1),M.house,PL.houses,([s,d,w,l,h],o,c)=>{o.position.set(s,h/2,-d);o.scale.set(w,h,l);o.rotation.set(0,0,0);c.setHex(0xf1ebdf)});
+inst(new THREE.BoxGeometry(1,1,1),M.house,PL.houses,([s,d,w,l,h,,a],o,c)=>{o.position.set(s,h/2,-d);o.scale.set(w,h,l);o.rotation.set(0,a||0,0);c.setHex(0xf1ebdf)});
 const roofG=new THREE.ConeGeometry(.75,1,4);roofG.rotateY(Math.PI/4);
-inst(roofG,M.roofs,PL.houses,([s,d,w,l,h,r],o,c)=>{o.position.set(s,h+1.4,-d);o.scale.set(w*1.02,2.8,l*1.02);o.rotation.set(0,0,0);c.setHex(ROOFC[Math.floor(r*ROOFC.length)])});
-inst(new THREE.BoxGeometry(1,1,1),M.shed,PL.sheds,([s,d,w,l,h,r],o,c)=>{o.position.set(s,h/2,-d);o.scale.set(w,h,l);o.rotation.set(0,0,0);c.setHex(r<.5?0xcfd2d6:r<.8?0xb9c4cc:0x9fa8ae)});
+inst(roofG,M.roofs,PL.houses,([s,d,w,l,h,r,a],o,c)=>{o.position.set(s,h+1.4,-d);o.scale.set(w*1.02,2.8,l*1.02);o.rotation.set(0,a||0,0);c.setHex(ROOFC[Math.floor(r*ROOFC.length)])});
 inst(new THREE.CylinderGeometry(1,1,1,18),M.tank,PL.tanks,([s,d,r,h],o,c)=>{o.position.set(s,h/2,-d);o.scale.set(r,h,r);o.rotation.set(0,0,0);c.setHex(0xefefea)});
 
 // ---------- lights on the ground ----------
@@ -121,14 +132,15 @@ const GLOW=glowTex();
 function pointsOf(list,color,size){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(list.flat(),3));
   const m=new THREE.PointsMaterial({color,size,sizeAttenuation:false,map:GLOW,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});const p=new THREE.Points(g,m);scene.add(p);return p}
 const lightSets=[];
-{const edge=[],thr=[],end=[],appr=[],taxi=[];
+{const edge=[],thr=[],appr=[],taxi=[];
   for(const R of RUNWAYS){for(let s=R.s0;s<=R.s1+1;s+=60){edge.push([s,1,-(R.d-R.w/2-2)],[s,1,-(R.d+R.w/2+2)])}
     for(let k=-R.w/2;k<=R.w/2;k+=5){thr.push([R.s0-2,1,-(R.d+k)],[R.s1+2,1,-(R.d+k)])}
     for(const[e,g]of[[R.s0,-1],[R.s1,1]])for(let k=1;k<=15;k++){appr.push([e+g*k*60,2,-R.d]);if(k%5===0)for(let j=-3;j<=3;j++)appr.push([e+g*k*60,2,-(R.d+j*6)])}}
-  for(const[a,b]of taxiSegments()){if(/^(R1_|R2_)/.test(a)&&/^(R1_|R2_)/.test(b))continue;const p=N[a],q=N[b],L=Math.hypot(q.s-p.s,q.d-p.d);for(let x=0;x<L;x+=30)taxi.push([p.s+(q.s-p.s)*x/L,.8,-(p.d+(q.d-p.d)*x/L)])}
+  for(const t of TAXI)for(let i=1;i<t.p.length;i++){const[a,b]=t.p[i-1],[c,e]=t.p[i];const L=Math.hypot(c-a,e-b);for(let x=0;x<L;x+=30)taxi.push([a+(c-a)*x/L,.8,-(b+(e-b)*x/L)])}
   lightSets.push(pointsOf(edge,0xfff3d0,5),pointsOf(thr,0x40ff80,5),pointsOf(appr,0xfff6e0,6),pointsOf(taxi,0x3ad06a,3.5));}
 const strobe=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));strobe.scale.set(60,60,1);scene.add(strobe);
-const apronGlow=[[1800,640,500],[-330,600,450],[3100,1080,180]].map(([s,d,r])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffc070,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.position.set(s,25,-d);sp.scale.set(r*2.2,r*.9,1);scene.add(sp);return sp});
+const apronGlow=APRONS.map(a=>{let s0=1e9,s1=-1e9,d0=1e9,d1=-1e9;for(const[s,d]of a.o){s0=Math.min(s0,s);s1=Math.max(s1,s);d0=Math.min(d0,d);d1=Math.max(d1,d)}return[(s0+s1)/2,(d0+d1)/2,Math.max(s1-s0,d1-d0)/2]})
+  .filter(([,,r])=>r>120).map(([s,d,r])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xffc070,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.position.set(s,25,-d);sp.scale.set(r*2.2,r*.9,1);scene.add(sp);return sp});
 
 // ---------- clouds ----------
 function cloudTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
@@ -194,10 +206,19 @@ function dropVisual(id){const v=VIS.get(id);if(!v)return;scene.remove(v.g,v.sh);
 const sim=makeSim(),live=makeLive();
 let mode='demo',userMode=null;
 sim.init();
-function current(){return mode==='live'?[...live.map.values()]:sim.SIM.flights}
+// live mode: parked planes don't transmit, so fill empty stands with plausible parked aircraft
+const parked=new Map();let parkedKey='';
+function liveParked(){const hour=Math.floor(Date.now()/3600000);const L=[...live.map.values()];
+  if(parkedKey!==hour+':'+Math.floor(performance.now()/20000)){parkedKey=hour+':'+Math.floor(performance.now()/20000);
+    let x=hour*7919;const r=()=>(x=(x*16807+11)%2147483647)/2147483647;
+    for(const g of GATES){const want=r()<({intl:.6,dom:.65,regional:.5,remote:.35,cargo:.3,ga:.35}[g.kind]||.3);const taken=L.some(o=>o.ground&&Math.hypot(o.s-g.s,o.d-g.d)<45);
+      const id='pk'+g.id;if(want&&!taken&&!GATES.some(o=>o!==g&&parked.has('pk'+o.id)&&Math.hypot(o.s-g.s,o.d-g.d)<38)){if(!parked.has(id)){const f=sim.mkFlight(g);f.id=id;f.static=1;sim.parkAt(f,g);f.ph='park';parked.set(id,f)}}
+      else parked.delete(id)}}
+  return[...parked.values()]}
+function current(){return mode==='live'?[...live.map.values(),...liveParked()]:sim.SIM.flights}
 function setMode(){const want=userMode||(live.ok?'live':'demo');mode=want==='live'&&!live.ok?'demo':want;
   const n=current().filter(f=>f.ph!=='fly').length;const st=$('status');st.className='status '+mode;
-  $('statusTxt').textContent=mode==='live'?`Live · ${current().length} aircraft`:'Demo traffic';
+  $('statusTxt').textContent=mode==='live'?`Live · ${live.map.size} aircraft`:'Demo traffic';
   $('abMode').textContent=mode==='live'?`Live positions from ${PROVIDERS[live.prov].name}. Every plane is a real flight near Brisbane Airport right now.`
     :(live.ok?'You switched to demo traffic: made-up flights following Brisbane-style routines.':'The live flight feed could not be reached from this page, so made-up demo flights are moving instead.'+(Object.keys(live.errs).length?' ('+Object.entries(live.errs).map(([k,v])=>k+': '+v).join('; ')+')':''));
   document.querySelectorAll('#modes button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.m===mode));b.disabled=b.dataset.m==='live'&&!live.ok});}
@@ -219,7 +240,7 @@ function updateSun(){const p=sun(Date.now());const a=p.alt*Math.PI/180,z=p.az*Ma
   const day=new THREE.Color(0x8fbbe0),nt=new THREE.Color(0x0b1530),dk=new THREE.Color(0xf0a070);
   const mid=new THREE.Color(0xcfe2f0).lerp(new THREE.Color(0x1a2848),night).lerp(dk,dusk*.6);
   skyMat.uniforms.top.value.copy(day).lerp(nt,night);skyMat.uniforms.mid.value.copy(mid);skyMat.uniforms.low.value.copy(mid).multiplyScalar(.8);
-  scene.fog.color.copy(mid);outer.material.color.setHex(0x8d9a74).lerp(new THREE.Color(0x1b2420),night);sea.material.color.setHex(0x3f86b4).lerp(new THREE.Color(0x0d1c33),night);
+  scene.fog.color.copy(mid);outer.material.color.setHex(0x86a862).lerp(new THREE.Color(0x1b2420),night);seaMat.color.setHex(0x3f86b4).lerp(new THREE.Color(0x0d1c33),night);
   const sd=p.alt>-2?sunDir.clone():new THREE.Vector3(.3,1,.2).normalize();sunL.position.copy(controls.target).addScaledVector(sd,4000);sunL.target.position.copy(controls.target);
   sunL.intensity=2.4*(1-night)+.45;sunL.color.setHex(0xfff1d6).lerp(new THREE.Color(0xffa060),dusk).lerp(new THREE.Color(0x8aa0d0),night);
   hemi.intensity=1.15*(1-night)+.85;hemi.color.setHex(0xdfefff).lerp(new THREE.Color(0x3a4a78),night);hemi.groundColor.setHex(0x6d7a52).lerp(new THREE.Color(0x1a1c28),night);
@@ -248,8 +269,12 @@ function pill(x,y,txt,colr,boxes,force,sel){lx.font=`600 ${sel?13:11.5}px Inter,
   if(!force&&boxes.some(b=>r.x<b.x+b.w&&r.x+r.w>b.x&&r.y<b.y+b.h&&r.y+r.h>b.y))return;boxes.push(r);
   lx.fillStyle=sel?'#6b4fa0':'rgba(30,22,44,.85)';lx.beginPath();lx.roundRect(r.x,r.y,w,h,6);lx.fill();lx.fillStyle=colr;lx.fillRect(r.x+6,r.y+h/2-3,6,6);
   lx.fillStyle='#fff';lx.textBaseline='middle';lx.fillText(txt,r.x+16,r.y+h/2+.5);lx.strokeStyle='rgba(255,255,255,.5)';lx.beginPath();lx.moveTo(x,r.y+h);lx.lineTo(x,r.y+h+6);lx.stroke()}
-const PLACES=[['Domestic terminal',1800,1050,25],['International terminal',-400,800,25],['Control tower',1358,999,90],['Runway 01R/19L',1750,-80,5],['Runway 01L/19R',3100,2080,5],
-  ['General aviation',3100,1300,15],['North remote apron',4400,1350,10],['Moreton Bay',6200,1500,5],['Brisbane River',2600,-2300,5],['Airtrain',-1900,900,15],['Kedron Brook',2300,2600,5]];
+const bldAt=n=>{const b=BLD.find(x=>x.name===n);if(!b)return null;let s=0,d=0;for(const p of b.o){s+=p[0];d+=p[1]}return[s/b.o.length,d/b.o.length]};
+const LL=(la,lo)=>{const p=llToSD(la,lo);return[Math.round(p.s),Math.round(p.d)]};
+const DOMT=bldAt('Brisbane Domestic Terminal')||[1800,1050],INTT=bldAt('Brisbane International Terminal')||[-400,800],GAT=bldAt('General Aviation Terminal')||[3100,1300];
+const PLACES=[['Domestic terminal',DOMT[0],DOMT[1],25],['International terminal',INTT[0],INTT[1],25],['Control tower',MAP.tower?MAP.tower.s:1353,MAP.tower?MAP.tower.d:991,90],
+  ['Runway 01R/19L',(R1.s0+R1.s1)/2,R1.d-60,5],['Runway 01L/19R',(R2.s0+R2.s1)/2,R2.d+60,5],['General aviation',GAT[0],GAT[1],15],
+  ['Moreton Bay',9000,-5000,5],['Brisbane River',...LL(-27.3925,153.0985),5],['Port of Brisbane',...LL(-27.3866,153.1640),5],['Kedron Brook',...LL(-27.3830,153.0985),5],['Airtrain',...LL(-27.4040,153.0840),15]];
 function project(p){tmpV.copy(p).project(camera);if(tmpV.z>1)return null;return[(tmpV.x+1)/2*LW,(1-tmpV.y)/2*LH]}
 function drawLabels(){lx.setTransform(LD,0,0,LD,0,0);lx.clearRect(0,0,LW,LH);const boxes=[];if(camMode==='cockpit'){const f=find(selId);if(f)drawHUD(f)}if(!showLabels)return;
   const camD=camera.position.distanceTo(controls.target);
@@ -372,10 +397,12 @@ let downAt=null;
 renderer.domElement.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:performance.now()};lastUser=performance.now();flight=null});
 renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const mv=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y);if(mv<8&&performance.now()-downAt.t<450)tap(e.clientX,e.clientY);downAt=null});
 controls.addEventListener('start',()=>{lastUser=performance.now()});
-function tap(x,y){if(camMode==='cockpit')return;let best=null,bd=40;for(const f of current()){const v=VIS.get(f.id);if(!v||!v.g.visible)continue;const q=project(v.g.position.clone());if(!q)continue;const dd=Math.hypot(q[0]-x,q[1]-y);if(dd<bd){bd=dd;best=f}}
+function tap(x,y){if(camMode==='cockpit')return;let best=null,bd=40;for(const f of current()){if(f.static&&mode==='live')continue;const v=VIS.get(f.id);if(!v||!v.g.visible)continue;const q=project(v.g.position.clone());if(!q)continue;const dd=Math.hypot(q[0]-x,q[1]-y);if(dd<bd){bd=dd;best=f}}
   if(best)select(best.id);else if(selId&&camMode==='free')deselect()}
 $('bIn').onclick=()=>zoomBy(.6);$('bOut').onclick=()=>zoomBy(1/.6);$('bHome').onclick=()=>{deselect();flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:1500,toT:HOME.t.clone(),toP:HOME.p.clone()}};
 function zoomBy(k){const off=camera.position.clone().sub(controls.target);const n=off.multiplyScalar(k);if(n.length()<controls.minDistance||n.length()>controls.maxDistance)return;flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:450,toT:controls.target.clone(),toP:controls.target.clone().add(n)}}
+const goTerm=n=>{const p=PLACES.find(q=>q[0]===n);deselect();const t=V(p[1],p[2],0);flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:1400,toT:t,toP:t.clone().add(new THREE.Vector3(-420,520,560))}};
+$('bDom').onclick=()=>goTerm('Domestic terminal');$('bInt').onclick=()=>goTerm('International terminal');
 $('bLab').onclick=()=>{showLabels=!showLabels;$('bLab').setAttribute('aria-pressed',String(showLabels))};
 $('bFind').onclick=openFind;$('fClose').onclick=closeFind;$('q').addEventListener('input',()=>renderFind(false));
 document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>{findTab=b.dataset.t;document.querySelectorAll('#ftabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('q').placeholder=findTab==='flights'?'Flight, airline, city or type':'Place';renderFind(true)});
@@ -442,7 +469,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
         const na=cur+da*Math.min(1,dt*.9);const hr=Math.hypot(off.x,off.z);off.x=Math.cos(na)*hr;off.z=Math.sin(na)*hr;camera.position.copy(controls.target).add(off)}}
     controls.update()}
   else{if(flight&&flight.toT){const u=Math.min(1,(t-flight.t0)/flight.dur),e=ease(u);controls.target.lerpVectors(flight.fromT,flight.toT,e);camera.position.lerpVectors(flight.from,flight.toP,e);if(u>=1)flight=null}
-    controls.target.x=Math.max(-6000,Math.min(10000,controls.target.x));controls.target.z=Math.max(-8000,Math.min(7000,controls.target.z));controls.target.y=0;controls.update()}
+    controls.target.x=Math.max(-8000,Math.min(12000,controls.target.x));controls.target.z=Math.max(-9000,Math.min(8000,controls.target.z));controls.target.y=0;controls.update()}
   if(camera.position.y<3)camera.position.y=3;
   {const cd=camera.position.y;crisp.line.visible=crisp.mark.visible=cd<1400||camMode!=='free';}
   sky.position.copy(camera.position);
@@ -450,7 +477,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
   if(t-lastUI>250){lastUI=t;if(selId)renderPanel(false);if($('find').classList.contains('on')&&t-lastBoard>3000){lastBoard=t;renderFind(false)}}
   if(t-boardT>3000){boardT=t;updateBoard();setModeText()}}
 let boardT=0;
-function setModeText(){if(mode==='live')$('statusTxt').textContent=`Live · ${current().length} aircraft`}
+function setModeText(){if(mode==='live')$('statusTxt').textContent=`Live · ${live.map.size} aircraft`}
 
 // ---------- boot ----------
 updateSun();renderWx();setMode();updateBoard();

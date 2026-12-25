@@ -54,7 +54,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 /* controls */
 #ctl{position:fixed;right:calc(8px + var(--sar));bottom:calc(10px + var(--sab));display:flex;padding:3px;gap:2px;z-index:3}
 #ctl button{width:44px;height:44px;border:0;background:none;border-radius:8px;display:grid;place-items:center}
-#ctl button svg{width:22px;height:22px}#ctl button[aria-pressed=false]{opacity:.45}
+#ctl button svg{width:22px;height:22px}#ctl .tb{width:auto;padding:0 9px;font:600 13px/1 'Martian Mono',monospace;letter-spacing:.04em;color:inherit}#ctl button[aria-pressed=false]{opacity:.45}
 #ctl button:hover{background:var(--board2)}
 #credit{position:fixed;left:calc(8px + var(--sal));bottom:calc(12px + var(--sab));font-size:11px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:2;max-width:46vw}
 #credit button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font-size:11px}
@@ -160,6 +160,8 @@ body.sel #board{display:none}
 </div>
 
 <div id="ctl" class="sign">
+  <button id="bDom" class="tb" type="button" aria-label="Go to the domestic terminal">DOM</button>
+  <button id="bInt" class="tb" type="button" aria-label="Go to the international terminal">INT</button>
   <button id="bOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
   <button id="bIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
   <button id="bHome" type="button" aria-label="Show whole airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -208,6 +210,6 @@ body.sel #board{display:none}
 </div></div>
 
 <script>window.LITTLE_BNE_PROXY='https://tommyb86-github-io.tomwbawden.workers.dev'; // URL of your live-data proxy (see proxy/worker.js); leave empty to use the public feeds directly</script>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

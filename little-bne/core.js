@@ -13,54 +13,56 @@ export function trackToSD(deg){ const t=deg*Math.PI/180, E=Math.sin(t), N=Math.c
 export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (Math.atan2(E,N)*180/Math.PI+360)%360; }
 export const ARP = llToSD(-27.3842, 153.1175);
 
-export const R1 = {name:['01R','19L'], d:0, s0:0, s1:llToSD(R19L.lat,R19L.lon).s, w:45};
-const r2a = llToSD(-27.383,153.10683), r2b = llToSD(-27.3565,153.122);
-export const R2 = {name:['01L','19R'], d:(r2a.d+r2b.d)/2, s0:r2a.s, s1:r2b.s, w:60};
-export const RUNWAYS = [R1, R2];
-const S1E = R1.s1, S2A = R2.s0, S2B = R2.s1, D2 = R2.d, DP = D2-200;
+// ---------- map data (OpenStreetMap, converted by build.mjs) ----------
+export const MAP=await fetch(new URL('map.json?v=10',import.meta.url)).then(r=>r.json());
+// point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
+export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
-// ---------- taxi graph ----------
-export const N = {}, ADJ = {};
-const node=(id,s,d)=>{N[id]={s,d};ADJ[id]=ADJ[id]||[];return id};
-const link=(a,b)=>{ADJ[a].push(b);ADJ[b].push(a)};
-const chain=ids=>{for(let i=1;i<ids.length;i++)link(ids[i-1],ids[i])};
-const A_S=[-800,-750,0,60,700,1300,1400,1900,2200,2300,2550,2800,2900,S1E,S1E+140];
-chain(A_S.map(s=>node('A'+Math.round(s),s,190)));
-export const R1X=[0,700,1300,1900,2300,2900,S1E];
-R1X.forEach(s=>{node('R1_'+Math.round(s),s,0);link('R1_'+Math.round(s),'A'+Math.round(s))});
-const P_S=[S2A,2200,2550,2800,3000,3700,4400,S2B];
-chain(P_S.map(s=>node('P'+Math.round(s),s,DP)));
-export const R2X=[S2A,2200,3000,3700,4400,S2B];
-R2X.forEach(s=>{node('R2_'+Math.round(s),s,D2);link('R2_'+Math.round(s),'P'+Math.round(s))});
-link('A2550','P2550');link('A2800','P2800');
-export const PIERS=[1600,1810,2020], GAPS=[1490,1705,1915,2130], GD=[520,600,680];
-export const DL=[1400,...GAPS,2200];
-chain(DL.map(s=>node('D'+s,s,420)));link('D1400','A1400');link('D2200','A2200');
-GAPS.forEach(g=>{chain(['D'+g,...GD.map(dg=>node('G'+g+'_'+dg,g,dg))])});
-export const IG=[-660,-580,-500,-420,-340,-260,-180,-100];
-chain([-750,...IG,60].map(s=>node('I'+s,s,480)));link('I-750','A-750');link('I60','A60');
-node('NR',4400,1250);link('NR','P4400');
+// ---------- runways ----------
+const rw=n=>MAP.runways.find(r=>r.name[0]===n);
+export const R1={...rw('01R')}, R2={...rw('01L')};
+export const RUNWAYS=[R1,R2];
 
+// ---------- taxi graph from the real taxiways ----------
+export const N={}, ADJ={};
+const K=(s,d)=>Math.round(s*2)+','+Math.round(d*2);
+function node(s,d){const k=K(s,d);if(!N[k]){N[k]={s,d,rw:null};ADJ[k]=[]}return k}
+const EDGE={};// 'a|b' -> kind
+function link(a,b,kind){if(a===b)return;if(!ADJ[a].includes(b)){ADJ[a].push(b);ADJ[b].push(a)}const k=a<b?a+'|'+b:b+'|'+a;if(!EDGE[k]||kind==='twy')EDGE[k]=kind}
+export const edgeKind=(a,b)=>EDGE[a<b?a+'|'+b:b+'|'+a];
+function addLine(p,kind,rwName){let prev=null;for(const[s,d]of p){const k=node(s,d);if(rwName)N[k].rw=rwName;if(prev)link(prev,k,kind);prev=k}}
+for(const t of MAP.taxi)addLine(pts(t.p,10),'twy');
+for(const l of MAP.leads)addLine(pts(l.p,10),'lead');
+for(const r of MAP.rwyLines)addLine(pts(r.p,10),'rwy',r.r);
+// runway nodes that taxiways join: entries and exits
+export const RWNODES={};for(const k in N){const r=N[k].rw;if(!r)continue;if(ADJ[k].some(b=>!N[b].rw))(RWNODES[r]=RWNODES[r]||[]).push(k)}
+for(const r in RWNODES)RWNODES[r].sort((a,b)=>N[a].s-N[b].s);
+export function nearestNode(s,d,filter){let best=null,bd=1e18;for(const k in N){if(filter&&!filter(k))continue;const v=N[k],q=(v.s-s)**2+(v.d-d)**2;if(q<bd){bd=q;best=k}}return best}
+
+// ---------- stands ----------
+const leadEnds=MAP.leads.map(l=>pts(l.p,10));
+function standKind(ref,s,d){const n=parseInt(ref,10),pre=ref.replace(/[0-9].*$/,'');
+  if(pre==='G')return'ga';if(pre==='L'||pre==='P')return'cargo';if(pre==='R'||pre==='E'||pre==='ER')return'remote';if(/F3$/.test(ref))return'heli';
+  if(!pre&&n>=75&&n<=87)return'intl';if(!pre&&n>=69&&n<=74)return'intl';if(!pre&&n>=100&&n<=112)return'remote';if(!pre&&n>=53&&n<=64)return'regional';if(!pre)return'dom';return'remote'}
 export const GATES=[];
-PIERS.forEach((p,pi)=>[-1,1].forEach(side=>GD.forEach(dg=>{
-  const s=p+side*48, gap=side<0?GAPS[pi]:GAPS[pi+1];
-  GATES.push({id:'d'+p+side+dg,s,d:dg,via:'G'+gap+'_'+dg,hs:-side,hd:0,intl:false,occ:null,pier:p,fs:p+side*17,fd:dg});
-})));
-IG.forEach(s=>GATES.push({id:'i'+s,s,d:620,via:'I'+s,hs:0,hd:1,intl:true,occ:null,fs:s,fd:640}));
-// where a plane of length L stops at a gate: nose 6 m short of the building
-export function standPos(g,L){const k=6+L/2;return{s:g.fs-g.hs*k,d:g.fd-g.hd*k}}
+for(const st of MAP.stands){const kind=standKind(st.r,st.s,st.d);if(kind==='heli')continue;
+  // nose direction: along the lead-in line that ends at this stand
+  let hs=0,hd=0,best=12;for(const L of leadEnds)for(const[i,j]of[[L.length-1,L.length-2],[0,1]]){if(!L[j])continue;const q=Math.hypot(L[i][0]-st.s,L[i][1]-st.d);if(q<best){best=q;const v=[L[i][0]-L[j][0],L[i][1]-L[j][1]],l=Math.hypot(...v)||1;hs=v[0]/l;hd=v[1]/l}}
+  if(!hs&&!hd){hs=0;hd=1}
+  const nd=nearestNode(st.s,st.d);
+  GATES.push({id:'g'+st.r+'_'+Math.round(st.s),ref:st.r,s:st.s,d:st.d,hs,hd,node:nd,kind,intl:kind==='intl',occ:null})}
+// where a plane of length L stands: nose wheel on the stand mark, nose a few metres beyond
+export function standPos(g,L){const k=L*.42-3;return{s:g.s-g.hs*k,d:g.d-g.hd*k}}
+export function taxiSegments(){const out=[];for(const k in EDGE){const[a,b]=k.split('|');out.push([a,b,EDGE[k]])}return out}
 
-export function taxiSegments(){const seen=new Set(),out=[];
-  for(const a in ADJ)for(const b of ADJ[a]){const k=a<b?a+'|'+b:b+'|'+a;if(seen.has(k))continue;seen.add(k);out.push([a,b])}return out}
-
-export function route(a,b){
-  const dist={[a]:0},prev={},Q=new Set(Object.keys(N));
-  while(Q.size){let u=null,best=Infinity;for(const k of Q){const v=dist[k]??Infinity;if(v<best){best=v;u=k}}
-    if(u===null||u===b)break;Q.delete(u);
-    for(const v of ADJ[u]){if(!Q.has(v))continue;const w=best+Math.hypot(N[u].s-N[v].s,N[u].d-N[v].d);if(w<(dist[v]??Infinity)){dist[v]=w;prev[v]=u}}}
-  const out=[];let c=b;while(c){out.unshift(c);if(c===a)break;c=prev[c]}
-  return out[0]===a?out:[a,b];
-}
+// shortest route; runway edges cost a lot so planes only cross runways
+export function route(a,b,rwOk){const dist=new Map([[a,0]]),prev=new Map(),done=new Set();const H=[[0,a]];
+  const push=(w,k)=>{H.push([w,k]);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+  const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return top};
+  while(H.length){const[w,u]=pop();if(done.has(u))continue;done.add(u);if(u===b)break;
+    for(const v of ADJ[u]){if(done.has(v))continue;const kind=edgeKind(u,v);let c=Math.hypot(N[u].s-N[v].s,N[u].d-N[v].d);if(kind==='rwy'&&!rwOk)c*=40;if(kind==='lead'&&u!==a&&v!==b&&!(N[v]&&v===b))c*=6;
+      const nw=w+c;if(nw<(dist.get(v)??Infinity)){dist.set(v,nw);prev.set(v,u);push(nw,v)}}}
+  if(!done.has(b))return null;const out=[b];let c=b;while(c!==a){c=prev.get(c);out.unshift(c)}return out}
 
 // ---------- aircraft & airline tables ----------
 // class, length m, span m, name, engines
@@ -107,31 +109,44 @@ const POOL={dom:[['QFA',[500,899],['B738','B738','A21N'],['SYD','MEL','ADL','PER
 export function rwyEnds(R,dir){return dir==='19'?{thr:R.s1,sg:-1,name:R.name[1]}:{thr:R.s0,sg:1,name:R.name[0]}}
 const wp=(s,d,kt,alt,o={})=>({s,d,kt,alt,...o});
 const nodesToWps=(ids,kt)=>ids.map(id=>wp(N[id].s,N[id].d,kt,0));
-
+const FIT={intl:['h','h','h','m'],dom:['m','m','m','r'],regional:['r','r','m'],remote:['h','m','r'],cargo:['m','h','r'],ga:['l','r','l']};
+const SMALL={r:['DH8D','DH8C','AT76','SF34','E190'],l:['C208','PC12','B350','PC24','C172']};
 export function makeSim(){
   const SIM={flights:[],t:0,next:5,id:0,rwy:'19'};
-  function mkFlight(intl){const[al,[lo,hi],types,dests]=pick(intl?POOL.intl:POOL.dom);return{id:'sim'+(++SIM.id),cs:al+(lo+Math.floor(Math.random()*(hi-lo+1))),type:pick(types),seed:Math.random(),other:pick(dests),alt:0,kt:0,vs:1,vd:0,vrate:0}}
+  function mkFlight(g){const cl=pick(FIT[g.kind]||['m']);const intl=g.kind==='intl'||(g.kind==='remote'&&cl==='h');
+    let[al,[lo,hi],types,dests]=pick(intl?POOL.intl:POOL.dom);let type=pick(types);
+    if(cl==='h'&&!intl){[al,[lo,hi],types,dests]=pick(POOL.intl.filter(p=>p[2].some(t=>TYPES[t]&&TYPES[t][0]==='h')));type=pick(types.filter(t=>TYPES[t]&&TYPES[t][0]==='h'))}
+    if(cl==='h'&&TYPES[type]&&TYPES[type][0]!=='h')type=pick(['A333','B789','A359']);
+    if(cl==='r'){al=pick(['QLK','QLK','RXA','VOZ','LNK']);type=pick(SMALL.r);dests=['ROK','GLT','BDB','EMD','MKY','TSV','ISA','TMW','CFS','LRE'];lo=1000;hi=2999}
+    if(cl==='l'){al=pick(['RFD','NWK','FDA']);type=pick(SMALL.l);dests=['WTB','MCY','OOL','BDB','LRE'];lo=100;hi=999}
+    return{id:'sim'+(++SIM.id),cs:al+(lo+Math.floor(Math.random()*(hi-lo+1))),type,seed:Math.random(),other:pick(dests),alt:0,kt:0,vs:1,vd:0,vrate:0}}
   function startLeg(f,wps){f.wps=wps;f.i=0;f.u=0;f.s=wps[0].s;f.d=wps[0].d;f.alt=wps[0].alt;f.kt=wps[0].kt;f.hold=wps[0].hold||0;
     const n=wps[1]||wps[0];f.vs=(n.s-f.s)||1e-6;f.vd=(n.d-f.d);const l=Math.hypot(f.vs,f.vd)||1;f.vs/=l;f.vd/=l;if(wps[0].rev){f.vs=-f.vs;f.vd=-f.vd}}
-  function freeGate(intl){const g=GATES.filter(g=>!g.occ&&g.intl===intl);return g.length?pick(g):null}
-  function spawnArrival(){const intl=Math.random()<.3;const gate=freeGate(intl);if(!gate)return;
-    const f=mkFlight(intl);const R=Math.random()<.45?R2:R1;const E=rwyEnds(R,SIM.rwy);gate.occ=f;f.gate=gate;f.rw=E.name;f.kind='arr';
-    const td=E.thr+E.sg*380;const exits=(R===R1?R1X:R2X).filter(s=>(s-td)*E.sg>1250&&(s-E.thr)*E.sg<R.s1-R.s0-200);
-    const xs=exits.length?exits.reduce((a,b)=>Math.abs(b-td)<Math.abs(a-td)?b:a):(R===R1?1900:3000);
-    const exitN=(R===R1?'R1_':'R2_')+Math.round(xs),onTx=R===R1?'A'+Math.round(xs):'P'+Math.round(xs);
+  const busyStands=g=>GATES.some(o=>o!==g&&o.occ&&Math.hypot(o.s-g.s,o.d-g.d)<38);
+  function freeGate(kinds){const g=GATES.filter(g=>!g.occ&&kinds.includes(g.kind)&&!busyStands(g));return g.length?pick(g):null}
+  function spawnArrival(){const gate=freeGate(Math.random()<.3?['intl','remote']:['dom','dom','regional','ga','cargo']);if(!gate)return;
+    const f=mkFlight(gate);const R=Math.random()<.45?R2:R1;const E=rwyEnds(R,SIM.rwy);
+    const td=E.thr+E.sg*420;const exits=(RWNODES[R.name.join('/')]||[]).filter(k=>(N[k].s-td)*E.sg>1100&&(N[k].s-E.thr)*E.sg<(R.s1-R.s0)-150);
+    let ex=exits.sort((a,b)=>Math.abs(N[a].s-td)-Math.abs(N[b].s-td))[0];if(!ex)return;
+    const path=route(ex,gate.node);if(!path)return;gate.occ=f;f.gate=gate;f.rw=E.name;f.kind='arr';
     const far=18000;const w=[wp(E.thr-E.sg*far,R.d,180,far*.0524+18),wp(E.thr-E.sg*5000,R.d,150,5000*.0524+15),wp(E.thr,R.d,140,15),wp(td,R.d,132,0,{land:1}),
-      wp(xs-E.sg*120,R.d,30,0),wp(N[exitN].s,N[exitN].d,18,0)];
-    w.push(...nodesToWps(route(onTx,gate.via),16));const sp=standPos(gate,cls(f.type)[1]);w.push(wp(sp.s,sp.d,4,0,{gate:1}));
+      wp(N[ex].s-E.sg*160,R.d,30,0)];
+    w.push(...nodesToWps(path,16));const sp=standPos(gate,cls(f.type)[1]);w.push(wp(sp.s,sp.d,4,0,{gate:1}));
+    // slow down on the lead-in
+    for(let i=w.length-1,dd=0;i>5;i--){dd+=Math.hypot(w[i].s-w[i-1].s,w[i].d-w[i-1].d);if(dd<90)w[i].kt=Math.min(w[i].kt,6)}
     startLeg(f,w);f.ph='arr';SIM.flights.push(f);}
   function parkAt(f,gate){const sp=standPos(gate,cls(f.type)[1]);f.wps=null;f.ph='park';f.s=sp.s;f.d=sp.d;f.alt=0;f.kt=0;f.vs=gate.hs||1e-6;f.vd=gate.hd;f.parked=SIM.t;f.dwell=200+Math.random()*420;f.vrate=0;}
   function spawnDeparture(){const c=SIM.flights.filter(f=>f.ph==='park'&&!f.static&&SIM.t-f.parked>f.dwell);if(!c.length)return false;
-    const f=c.sort((a,b)=>a.parked-b.parked)[0];const g=f.gate;const R=Math.random()<.5?R2:R1;const E=rwyEnds(R,SIM.rwy);f.rw=E.name;
-    if(f.kind==='arr'){f.other=pick((POOL.dom.concat(POOL.intl).find(p=>p[0]===f.cs.slice(0,3))||POOL.dom[0])[3])}
-    const hold=(R===R1?'A':'P')+Math.round(E.thr),lineUp=(R===R1?'R1_':'R2_')+Math.round(E.thr);
-    const v=N[g.via];const w=[wp(f.s,f.d,2.5,0,{rev:1,hold:8}),wp(v.s,v.d,2.5,0,{rev:1}),wp(v.s,v.d,0,0,{hold:25})];
-    w.push(...nodesToWps(route(g.via,hold).slice(1),17));w[w.length-1].hold=12;w[w.length-1].chk=1;
-    w.push(wp(N[lineUp].s,N[lineUp].d,6,0,{hold:14}));
-    const isH=cls(f.type)[0]==='h',rot=E.thr+E.sg*(isH?2300:1650);
+    const f=c.sort((a,b)=>a.parked-b.parked)[0];const g=f.gate;const R=Math.random()<.5?R2:R1;const E=rwyEnds(R,SIM.rwy);
+    const ents=(RWNODES[R.name.join('/')]||[]);const lineUp=ents.slice().sort((a,b)=>Math.abs(N[a].s-E.thr)-Math.abs(N[b].s-E.thr))[0];if(!lineUp)return false;
+    const path=route(g.node,lineUp);if(!path){f.dwell+=120;return false}
+    f.rw=E.name;if(f.kind==='arr'){f.other=pick((POOL.dom.concat(POOL.intl).find(p=>p[0]===f.cs.slice(0,3))||POOL.dom[0])[3])}
+    // pushback along the lead-in, then taxi forward
+    let j=0;while(j<path.length-1&&edgeKind(path[j],path[j+1])==='lead')j++;j=Math.max(1,Math.min(j,path.length-1));
+    const w=[wp(f.s,f.d,2.5,0,{rev:1,hold:8})];for(let i=0;i<=j;i++)w.push(wp(N[path[i]].s,N[path[i]].d,2.5,0,{rev:1}));w.push(wp(N[path[j]].s,N[path[j]].d,0,0,{hold:20}));
+    w.push(...nodesToWps(path.slice(j+1,-1),17));if(w.length)w[w.length-1].hold=12,w[w.length-1].chk=1;
+    w.push(wp(N[lineUp].s,R.d,6,0,{hold:14}));
+    const isH=cls(f.type)[0]==='h',rot=N[lineUp].s+E.sg*(isH?2300:1650);
     w.push(wp(rot,R.d,150,0),wp(rot+E.sg*1600,R.d,175,215),wp(rot+E.sg*18000,R.d,250,2150,{end:1}));
     g.occ=null;f.gate=null;startLeg(f,w);f.kind='dep';f.ph='taxi';return true;}
   function rwyBusy(f){const R=f.rw===R1.name[0]||f.rw===R1.name[1]?R1:R2,E=rwyEnds(R,SIM.rwy);
@@ -154,16 +169,14 @@ export function makeSim(){
     if(Math.hypot(vs,vd)>.5){const ta=Math.atan2(vd,vs),ca=Math.atan2(f.vd,f.vs);let dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*Math.min(1,dt*2.2);f.vs=Math.cos(na);f.vd=Math.sin(na)}
     setPh(f,a);}
   function tick(dt){SIM.t+=dt;for(const f of SIM.flights)step(f,dt);SIM.flights=SIM.flights.filter(f=>!f.dead);
-    SIM.next-=dt;if(SIM.next<=0){SIM.next=30+Math.random()*30;
+    SIM.next-=dt;if(SIM.next<=0){SIM.next=25+Math.random()*25;
       const air=SIM.flights.filter(f=>f.kind==='arr'&&f.wps&&f.alt>1).length,gd=SIM.flights.filter(f=>f.kind==='dep'&&f.wps&&f.alt<=1).length;
       const canA=air<2,canD=gd<3;
       if(canA&&(!canD||Math.random()<.5))spawnArrival();else if(canD&&!spawnDeparture()&&canA)spawnArrival();}}
   function init(){SIM.flights=[];GATES.forEach(g=>g.occ=null);
-    GATES.forEach(g=>{if(Math.random()<.6){const f=mkFlight(g.intl);g.occ=f;f.gate=g;f.kind='park';parkAt(f,g);f.parked=-Math.random()*600;SIM.flights.push(f)}});
-    for(let i=0;i<4;i++){const f=mkFlight(false);f.type=pick(['DH8D','SF34','B350','PC12']);f.cs=pick(['QLK','RXA','RFD','NWK'])+(1000+Math.floor(Math.random()*8999));
-      f.ph='park';f.s=4300+i*60;f.d=1180;f.vs=1e-6;f.vd=-1;f.static=1;f.parked=1e9;f.dwell=1e9;SIM.flights.push(f)}
+    GATES.forEach(g=>{if(Math.random()<(g.kind==='ga'||g.kind==='cargo'?.35:.55)&&!busyStands(g)){const f=mkFlight(g);g.occ=f;f.gate=g;f.kind='park';parkAt(f,g);f.parked=-Math.random()*600;SIM.flights.push(f)}});
     for(let k=0;k<420;k++)tick(1);}
-  return {SIM,tick,init};
+  return {SIM,tick,init,mkFlight,parkAt:(f,g)=>parkAt(f,g)};
 }
 
 // ---------- live data ----------
