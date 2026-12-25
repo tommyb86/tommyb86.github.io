@@ -167,7 +167,10 @@ export function makeSim(){
 }
 
 // ---------- live data ----------
+// Optional: a small proxy that adds browser access (CORS) in front of adsb.lol. See proxy/worker.js.
+export const PROXY=globalThis.LITTLE_BNE_PROXY||'';
 export const PROVIDERS=[
+  {name:'proxy',url:()=>PROXY},
   {name:'adsb.fi',url:(la,lo,nm)=>`https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/${nm}`},
   {name:'adsb.lol',url:(la,lo,nm)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${nm}`},
   {name:'airplanes.live',url:(la,lo,nm)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`},
@@ -181,7 +184,7 @@ export function makeLive(){
   const L={map:new Map(),ok:false,prov:0,fails:0,routes:new Map(),routesOff:false,busy:false,errs:{}};
   L.poll=async function(){if(L.busy)return;if(PROVIDERS[L.prov].name==='OpenSky'&&L.ok&&performance.now()-(L.lastOS||0)<15000)return true;L.busy=true;
     for(let k=0;k<PROVIDERS.length;k++){const i=(L.prov+k)%PROVIDERS.length;
-      try{const P=PROVIDERS[i];const j=await getJSON(P.url(-27.3842,153.1175,30),7000);const list=P.conv?P.conv(j):(j.ac||j.aircraft||j.planes);if(!Array.isArray(list))throw new Error('unexpected reply');L.ingest(list);L.prov=i;if(P.name==='OpenSky')L.lastOS=performance.now();L.ok=true;L.fails=0;L.busy=false;delete L.errs[PROVIDERS[i].name];return true}catch(e){L.errs[PROVIDERS[i].name]=String(e&&e.message||e)}}
+      try{const P=PROVIDERS[i];if(P.name==='proxy'&&!PROXY)continue;const j=await getJSON(P.url(-27.3842,153.1175,30),P.name==='OpenSky'?14000:7000);const list=P.conv?P.conv(j):(j.ac||j.aircraft||j.planes);if(!Array.isArray(list))throw new Error('unexpected reply');L.ingest(list);L.prov=i;if(P.name==='OpenSky')L.lastOS=performance.now();L.ok=true;L.fails=0;L.busy=false;delete L.errs[PROVIDERS[i].name];return true}catch(e){L.errs[PROVIDERS[i].name]=String(e&&e.message||e)}}
     L.fails++;L.ok=false;L.busy=false;return false};
   L.ingest=function(list){const t=performance.now();
     for(const a of list){if(a.lat==null||a.lon==null)continue;const ty=(a.t||'').toUpperCase(),cat=a.category||'';
