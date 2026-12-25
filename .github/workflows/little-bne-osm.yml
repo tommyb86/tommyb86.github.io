@@ -1,36 +1,45 @@
-# Temporary: downloads OpenStreetMap data for Little BNE into the osm-data branch.
+# Temporary: downloads OpenStreetMap data for Little BNE as workflow artifacts.
 name: Little BNE map data
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/little-bne-osm.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [air, bld, land, water, roads, streets]
     steps:
-      - name: Download from Overpass
+      - name: Download ${{ matrix.part }} from Overpass
         run: |
           set -u
           NB='-27.425,153.080,-27.342,153.162'; MB='-27.45,153.04,-27.32,153.19'; FB='-27.513,152.986,-27.257,153.260'
-          mkdir out
-          q() { echo "[out:json][timeout:300];$2" > "$1.ql"; }
-          q air  "(way[\"aeroway\"]($NB);node[\"aeroway\"]($NB);rel[\"aeroway\"]($NB););out geom;"
-          q bld  "(way[\"building\"]($MB);rel[\"building\"]($MB););out geom;"
-          q land "(nwr[\"landuse\"]($FB);nwr[\"natural\"]($FB);nwr[\"leisure\"]($FB);nwr[\"amenity\"=\"parking\"]($MB);nwr[\"man_made\"]($FB);nwr[\"place\"~\"island|islet\"]($FB););out geom;"
-          q water "(way[\"natural\"=\"coastline\"]($FB);way[\"waterway\"]($FB);rel[\"waterway\"]($FB););out geom;"
-          q roads "(way[\"highway\"]($FB);way[\"railway\"]($FB);way[\"bridge\"]($FB););out geom;"
-          for f in air bld land water roads; do
-            for t in $(seq 1 12); do
-              for u in https://overpass-api.de/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass.private.coffee/api/interpreter; do
-                if curl -sS -m 400 --data-urlencode "data@$f.ql" "$u" -o out/$f.json && head -c 300 out/$f.json | grep -q '"elements"' && ! grep -q '"remark".*\(runtime error\|timed out\)' out/$f.json; then echo "$f ok from $u $(wc -c < out/$f.json)"; break 2; fi
-                echo "$f failed at $u"; sleep 20
-              done
+          case "${{ matrix.part }}" in
+            air)   Q="(way[aeroway]($NB);node[aeroway]($NB);rel[aeroway]($NB););out geom;" ;;
+            bld)   Q="(way[building]($MB);rel[building]($MB););out geom;" ;;
+            land)  Q="(wr[landuse]($FB);wr[natural]($FB);wr[leisure]($FB);wr[amenity=parking]($MB);wr[man_made]($FB););out geom;" ;;
+            water) Q="(way[natural=coastline]($FB);way[waterway]($FB);rel[waterway]($FB););out geom;" ;;
+            roads) Q="(way[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link)$\"]($FB);way[railway]($FB););out geom;" ;;
+            streets) Q="way[highway~\"^(residential|unclassified|living_street|service)$\"]($FB);out geom;" ;;
+          esac
+          echo "[out:json][timeout:600];$Q" > q.ql; cat q.ql; mkdir out
+          for t in 1 2 3 4 5 6; do
+            for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+              echo "try $t $u"; code=$(curl -sS -m 700 -w '%{http_code}' --data-urlencode "data@q.ql" "$u" -o out/${{ matrix.part }}.json || echo fail)
+              echo "http $code size $(wc -c < out/${{ matrix.part }}.json 2>/dev/null)"
+              if [ "$code" = 200 ] && head -c 400 out/${{ matrix.part }}.json | grep -q '"elements"' && ! grep -q 'runtime error' out/${{ matrix.part }}.json; then echo OK; gzip -9 out/*.json; ls -la out; exit 0; fi
+              head -c 300 out/${{ matrix.part }}.json 2>/dev/null; echo; sleep 30
             done
           done
-          gzip -9 out/*.json; ls -la out
-      - name: Save to the osm-data branch
-        run: |
-          cd out && git init -q && git checkout -q -b osm-data && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "OSM data"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" osm-data
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-${{ matrix.part }}
+          path: out/
+          retention-days: 3
