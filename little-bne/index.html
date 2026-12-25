@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Little BNE</title>
+<meta name="claude:search" content="A live 3D miniature of Brisbane Airport where real aircraft land, taxi to their gates and take off among model terminals, trees and drifting clouds. Tap a plane to follow it with a chase camera or ride along in the cockpit, read its instruments, and search flights on a split-flap departures board. Like a model airport or a 3D flight tracker for one airfield, lit by the Brisbane sun.">
+<meta name="description" content="A live 3D miniature of Brisbane Airport. Real flights land, taxi and take off.">
+<meta name="theme-color" content="#231c33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600;700&family=Martian+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3ead7;--board:#231c33;--board2:#2f2742;--cell:#3a3150;--jac:#6b4fa0;--jac2:#8a6cc4;--amber:#f2b84b;--mute:#b7accb;--line:rgba(255,255,255,.08);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#1c1726;color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.sign{background:var(--board);border:1px solid rgba(255,255,255,.1);border-radius:12px;box-shadow:0 8px 24px rgba(10,5,20,.35)}
+/* top */
+#top{position:fixed;top:calc(8px + var(--sat));left:calc(8px + var(--sal));right:calc(8px + var(--sar));display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:3;max-width:620px}
+#top>*{pointer-events:auto}
+.row{display:flex;gap:6px;align-items:stretch}
+#brand{background:var(--jac);border-radius:12px;padding:6px 12px 6px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(10,5,20,.35);border:1px solid rgba(255,255,255,.18)}
+#brand svg{width:30px;height:30px;flex:none}
+#brand h1{margin:0;font:600 23px/1 Fredoka,Inter,sans-serif;color:#fff;white-space:nowrap}
+#brand h1 b{color:var(--amber);font-weight:600}
+#status{display:flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0 0;font-size:11.5px;color:#e6ddf5;white-space:nowrap}
+#status i{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+#status.live i{background:#3ddc84;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#wx{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 10px;flex:1 1 0;min-width:96px;white-space:nowrap;overflow:hidden}
+#wx .l1{display:flex;align-items:baseline;gap:6px}#wx .t{font:700 19px/1 Inter,sans-serif}#wx .c{font-size:11.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+#wx .l2{font:600 12px/1.2 Inter,sans-serif;color:var(--amber);overflow:hidden;text-overflow:ellipsis}
+#brand{flex:0 1 auto}
+#clock{width:48px;height:48px;flex:none;border-radius:50%;background:#f3ead7;border:3px solid var(--board);box-shadow:0 8px 24px rgba(10,5,20,.35)}
+/* board */
+#board{display:flex;padding:5px;gap:5px}
+#board .rows{flex:1;display:flex;flex-direction:column;gap:4px}
+.brow,.frow{display:flex;align-items:center;gap:5px;border:0;background:none;padding:0;width:100%;text-align:left;min-height:30px}
+.tilewrap{width:30px;height:26px;flex:none}
+.tile{display:grid;place-items:center;width:30px;height:26px;border-radius:4px;font:700 11px/1 Inter,sans-serif;letter-spacing:.3px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.tile.place{background:var(--jac)!important;color:var(--amber)}
+.flap{display:flex;gap:2px}
+.fc{display:inline-grid;place-items:center;width:17px;height:26px;background:var(--cell);border-radius:3px;font:700 15px/1 "Martian Mono",ui-monospace,monospace;color:var(--ink);position:relative;overflow:hidden}
+.fc::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.45)}
+.fc.fl{background:#463c5e}
+.f-ic{width:22px;height:22px;flex:none;margin-left:auto}.f-ic svg{width:100%;height:100%}
+#bFind{flex:none;width:56px;border:0;border-radius:8px;background:var(--amber);color:#231c33;font:700 12px/1 Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#bFind svg{width:20px;height:20px}
+/* controls */
+#ctl{position:fixed;right:calc(8px + var(--sar));bottom:calc(10px + var(--sab));display:flex;padding:3px;gap:2px;z-index:3}
+#ctl button{width:44px;height:44px;border:0;background:none;border-radius:8px;display:grid;place-items:center}
+#ctl button svg{width:22px;height:22px}#ctl button[aria-pressed=false]{opacity:.45}
+#ctl button:hover{background:var(--board2)}
+#credit{position:fixed;left:calc(8px + var(--sal));bottom:calc(12px + var(--sab));font-size:11px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:2;max-width:46vw}
+#credit button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font-size:11px}
+body.sel #ctl,body.sel #credit{display:none}
+/* flight panel */
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--board);border-top:1px solid rgba(255,255,255,.12);padding:0 0 calc(6px + var(--sab));transform:translateY(105%);transition:transform .35s ease;max-height:70vh;overflow:auto}
+#panel.on{transform:none}
+#phead{background:var(--jac);display:flex;align-items:center;gap:9px;padding:8px calc(10px + var(--sar)) 8px calc(12px + var(--sal))}
+#phead h2{margin:0;font:700 21px/1 Inter,sans-serif;color:#fff}
+#pAl{font-size:12px;color:#e6ddf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phead .who{min-width:0}#phead .sp{flex:1}
+.seg{display:flex;background:rgba(0,0,0,.25);border-radius:9px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;background:none;color:#f3ead7;padding:6px 10px;border-radius:7px;font-weight:600;font-size:13px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--amber);color:#231c33}
+#pX{width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px;border-radius:8px;flex:none}
+#pbody{padding:8px calc(12px + var(--sar)) 0 calc(12px + var(--sal))}
+#trip{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+#trip #rA,#trip #rB{font:700 20px/1.1 "Martian Mono",monospace}
+#trip .arrow{color:var(--amber);font-weight:700}
+#rCity{color:var(--mute);font-size:13px}
+#pPh{margin-left:auto;font:600 12px/1 Inter,sans-serif;color:#231c33;background:var(--amber);border-radius:999px;padding:4px 9px}
+#steps{list-style:none;display:flex;margin:8px 0 6px;padding:0;position:relative}
+#steps li{flex:1;text-align:center;font-size:11px;color:var(--mute);position:relative;padding-top:14px}
+#steps li::before{content:"";position:absolute;top:3px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#4a4060;z-index:1}
+#steps li::after{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:#4a4060}
+#steps li:first-child::after{display:none}
+#steps li.done{color:var(--ink)}#steps li.done::before,#steps li.done::after,#steps li.now::after{background:var(--amber)}
+#steps li.now{color:var(--amber);font-weight:700}#steps li.now::before{background:var(--amber);box-shadow:0 0 0 4px rgba(242,184,75,.25)}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.st{background:var(--board2);border-radius:10px;padding:6px 8px 4px;position:relative;overflow:hidden}
+.st small{display:block;color:var(--mute);font-size:11px}
+.st b{font:700 19px/1.15 "Martian Mono",monospace;display:block;white-space:nowrap}.st b i{font:500 11px Inter,sans-serif;color:var(--mute);margin-left:3px;font-style:normal}
+.st em{font-style:normal;font-size:11px;color:var(--mute);display:block}
+.spark{display:block;width:100%;height:20px;margin-top:2px}
+#compass{position:absolute;right:6px;top:6px;width:34px;height:34px}
+#needle{transition:transform .5s;transform-origin:20px 20px}
+#more{display:none}#panel.more #more{display:block}
+#profile{display:block;width:100%;height:120px;margin-top:8px;background:#1a1426;border-radius:10px}
+#facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+#facts div{background:var(--board2);border-radius:8px;padding:5px 8px}#facts small{display:block;color:var(--mute);font-size:11px}#facts b{font-size:13px}
+#pMore{display:block;margin:2px auto 0;border:0;background:none;color:var(--amber);font:600 14px Inter,sans-serif;padding:6px 14px;min-height:36px}
+body.cock #pbody{display:none}
+body.cock #top{display:none}
+body.sel #board{display:none}
+@media (min-width:700px){body.sel #board{display:flex}}
+/* find */
+#find{position:fixed;inset:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));z-index:5;display:none;flex-direction:column;padding:8px;max-width:640px}
+#find.on{display:flex}
+#fhead{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#ftabs{display:flex;gap:4px}
+#ftabs button{border:0;background:none;color:var(--amber);font:600 18px Inter,sans-serif;padding:8px 12px;border-radius:8px;min-height:42px}
+#ftabs button[aria-selected=true]{background:var(--amber);color:var(--board)}
+#fTime{margin-left:auto;font:500 13px "Martian Mono",monospace;color:var(--ink)}
+#fClose{border:0;background:none;color:var(--amber);font-size:26px;width:44px;height:44px}
+#qwrap{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+#qwrap span{width:40px;height:34px;border-radius:6px;background:var(--amber);display:grid;place-items:center;color:var(--board);flex:none}
+#q{flex:1;height:34px;border-radius:6px;border:0;background:var(--cell);color:var(--ink);font:500 16px "Martian Mono",monospace;padding:0 10px;text-transform:uppercase}
+#q::placeholder{color:#8d82a3;text-transform:uppercase}
+#frows{overflow:auto;flex:1;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+.frow{border-radius:6px}.frow:hover{background:var(--board2)}
+#fempty{color:var(--mute);padding:14px 6px}
+/* about */
+#about{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,6,20,.55);padding:16px;z-index:6}
+#about.on{display:grid}
+#about .sign{max-width:520px;width:100%;padding:18px 20px;max-height:85vh;overflow:auto}
+#about h2{font:600 22px/1.2 Fredoka,Inter,sans-serif;margin:0 0 8px;color:var(--amber)}
+#about a{color:#c9b5f0}#about li{margin:4px 0}
+#modes{display:flex;gap:6px;margin:10px 0}
+#modes button,.btn{border:1px solid rgba(255,255,255,.2);background:var(--board2);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
+#modes button[aria-pressed=true]{background:var(--amber);color:var(--board);border-color:var(--amber)}
+#modes button:disabled{opacity:.4;cursor:default}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#231c33;z-index:9;transition:opacity .6s;font:600 22px Fredoka,Inter,sans-serif;color:var(--amber)}
+#loading.done{opacity:0;pointer-events:none}
+@media (min-width:900px){#panel{left:calc(12px + var(--sal));right:auto;bottom:12px;width:430px;border-radius:14px;overflow:hidden auto;border:1px solid rgba(255,255,255,.12)}}
+@media (max-width:430px){.fc{width:11.5px;height:22px;font-size:12px}.flap{gap:1.5px}.brow,.frow{gap:4px}.f-ic{width:16px;height:16px}#bFind{width:46px}.tile,.tilewrap{width:24px;height:22px;font-size:10px}#brand h1{font-size:20px}#wx .t{font-size:17px}#clock{width:44px;height:44px}#facts{grid-template-columns:repeat(2,minmax(0,1fr))}.st b{font-size:16px}}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}#status.live i{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading">Building little BNE…</div>
+<canvas id="gl" aria-label="3D model of Brisbane Airport with live aircraft"></canvas>
+<canvas id="labels" aria-hidden="true"></canvas>
+
+<div id="top">
+  <div class="row">
+    <div id="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31h30" stroke="#f2b84b" stroke-width="3" stroke-linecap="round"/><path d="M6 21l3-1 4 3 6-2-6-9 3-1 10 8 5-1.5a2 2 0 0 1 1 4L9 28z" fill="#fff"/></svg>
+      <div><h1>little <b>BNE</b></h1><button id="status" class="status demo" type="button" aria-label="About and data source"><i></i><span id="statusTxt">Starting…</span></button></div>
+    </div>
+    <div id="wx" class="sign" aria-live="polite"><div class="l1"><span class="t" id="wxT">—°</span><span class="c" id="wxC"></span></div><div class="l2"><span id="wxW">— kt</span> · <span id="wxR">Rwy 19</span></div></div>
+    <svg id="clock" viewBox="0 0 40 40" role="img" aria-label="Brisbane time"><g stroke="#231c33" stroke-linecap="round"><path d="M20 3v3M20 34v3M3 20h3M34 20h3" stroke-width="1.6"/>
+      <path id="hh" d="M20 20V11" stroke-width="3"/><path id="mh" d="M20 20V6.5" stroke-width="2"/><path id="sh" d="M20 23V6" stroke="#c0392b" stroke-width="1"/></g><circle cx="20" cy="20" r="1.8" fill="#231c33"/></svg>
+  </div>
+  <div id="board" class="sign">
+    <div class="rows">
+      <button class="brow" type="button" aria-label="Arriving flight"><span class="tilewrap"></span><span class="flap f-cs"></span><span class="flap f-city"></span><span class="flap f-rw"></span><span class="f-ic"></span></button>
+      <button class="brow" type="button" aria-label="Departing flight"><span class="tilewrap"></span><span class="flap f-cs"></span><span class="flap f-city"></span><span class="flap f-rw"></span><span class="f-ic"></span></button>
+    </div>
+    <button id="bFind" type="button" aria-label="Find a flight or place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>find</button>
+  </div>
+</div>
+
+<div id="ctl" class="sign">
+  <button id="bOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+  <button id="bIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+  <button id="bHome" type="button" aria-label="Show whole airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="bLab" type="button" aria-label="Show labels" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 12l8-8h9v9l-8 8z"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></button>
+</div>
+<div id="credit">© OpenStreetMap · ADS‑B · Open‑Meteo · <button id="creditBtn" type="button">About</button></div>
+
+<section id="panel" aria-label="Selected flight" aria-live="polite">
+  <div id="phead"><span id="pTile"></span><div class="who"><h2 id="pCs">—</h2><div id="pAl">—</div></div><span class="sp"></span>
+    <div class="seg" role="group" aria-label="Camera"><button id="bChase" type="button" aria-pressed="true">Follow</button><button id="bCock" type="button" aria-pressed="false">Cockpit</button></div>
+    <button id="pX" type="button" aria-label="Stop following">×</button></div>
+  <div id="pbody">
+    <div id="trip"><span id="rA">BNE</span><span class="arrow" aria-hidden="true">→</span><span id="rB">—</span><span id="rCity">—</span><span id="pPh">—</span></div>
+    <ol id="steps" aria-label="Journey"></ol>
+    <div id="stats">
+      <div class="st"><small>Speed</small><b><span id="vKt">—</span><i>kt</i></b><em id="vKmh">—</em><canvas class="spark" id="spKt"></canvas></div>
+      <div class="st"><small>Height</small><b><span id="vFt">—</span><i>ft</i></b><em id="vM">—</em><canvas class="spark" id="spFt"></canvas></div>
+      <div class="st"><small>Heading</small><b><span id="vHdg">—</span><i>°</i></b><em id="vVs">—</em><svg id="compass" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#4a4060" stroke-width="2"/><text x="20" y="9" text-anchor="middle" font-size="7" fill="#b7accb">N</text><path id="needle" d="M20 7l4 15h-8z" fill="#f2b84b"/></svg></div>
+    </div>
+    <div id="more"><canvas id="profile" aria-label="Side view of the flight path"></canvas>
+      <div id="facts"><div><small>Aircraft</small><b id="pType">—</b></div><div><small>Registration</small><b id="pReg">—</b></div><div><small>Runway</small><b id="pRw">—</b></div><div><small>From BNE</small><b id="pDist">—</b></div></div></div>
+    <button id="pMore" type="button" aria-expanded="false">Side view and details</button>
+  </div>
+</section>
+
+<section id="find" class="sign" role="dialog" aria-label="Find a flight or place">
+  <div id="fhead"><div id="ftabs" role="tablist"><button type="button" role="tab" data-t="flights" aria-selected="true">flights</button><button type="button" role="tab" data-t="places" aria-selected="false">places</button></div>
+    <span id="fTime">--:--:--</span><button id="fClose" type="button" aria-label="Close">×</button></div>
+  <div id="qwrap"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg></span>
+    <label class="vh" for="q">Search</label><input id="q" type="search" placeholder="Flight, airline, city or type" autocomplete="off"></div>
+  <div id="frows"></div><div id="fempty" hidden>Nothing matches that.</div>
+</section>
+
+<div id="about" role="dialog" aria-modal="true" aria-labelledby="abH"><div class="sign">
+  <h2 id="abH">About little BNE</h2>
+  <p id="abMode">—</p>
+  <div id="modes"><button type="button" data-m="live" aria-pressed="false">Live flights</button><button type="button" data-m="demo" aria-pressed="false">Demo traffic</button></div>
+  <ul>
+    <li>Tap a plane to follow it. Switch to <b>Cockpit</b> to ride along from the pilot's seat. Drag to move, pinch or scroll to zoom, two fingers or right-drag to turn.</li>
+    <li>Positions: community ADS‑B feeds (<a href="https://adsb.fi">adsb.fi</a>, <a href="https://adsb.lol">adsb.lol</a>, <a href="https://airplanes.live">airplanes.live</a>). Routes: the adsb.lol route database where it knows the flight.</li>
+    <li>Weather and the runway in use: <a href="https://open-meteo.com">Open‑Meteo</a> wind. Light and shadows follow the Brisbane sun.</li>
+    <li>Airfield: simplified from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> and Airservices runway data. Suburbs, coast and buildings are a hand-made sketch.</li>
+    <li>Instruments are estimated from position reports, not read from the aircraft. Not for navigation.</li>
+  </ul>
+  <button class="btn" id="abClose" type="button">Back to the airport</button>
+</div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

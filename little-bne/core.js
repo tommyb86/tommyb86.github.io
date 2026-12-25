@@ -1,0 +1,227 @@
+// Little BNE: airfield geometry, taxi graph, demo traffic and live data.
+// Coordinates are metres in a runway-aligned frame: s runs along the runways
+// (south to north, about 27° east of true north) from the 01R threshold, d runs
+// to the west of the main runway centreline.
+
+export const REF = {lat:-27.40283, lon:153.11817};       // runway 01R threshold
+const MLAT = 110810, MLON = 98906;
+const R19L = {lat:-27.37467, lon:153.13433};
+export const BRG = Math.atan2((R19L.lon-REF.lon)*MLON, (R19L.lat-REF.lat)*MLAT);
+const SA = Math.sin(BRG), CA = Math.cos(BRG);
+export function llToSD(lat, lon){ const E=(lon-REF.lon)*MLON, N=(lat-REF.lat)*MLAT; return {s:E*SA+N*CA, d:-E*CA+N*SA}; }
+export function trackToSD(deg){ const t=deg*Math.PI/180, E=Math.sin(t), N=Math.cos(t); return {s:E*SA+N*CA, d:-E*CA+N*SA}; }
+export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (Math.atan2(E,N)*180/Math.PI+360)%360; }
+export const ARP = llToSD(-27.3842, 153.1175);
+
+export const R1 = {name:['01R','19L'], d:0, s0:0, s1:llToSD(R19L.lat,R19L.lon).s, w:45};
+const r2a = llToSD(-27.383,153.10683), r2b = llToSD(-27.3565,153.122);
+export const R2 = {name:['01L','19R'], d:(r2a.d+r2b.d)/2, s0:r2a.s, s1:r2b.s, w:60};
+export const RUNWAYS = [R1, R2];
+const S1E = R1.s1, S2A = R2.s0, S2B = R2.s1, D2 = R2.d, DP = D2-200;
+
+// ---------- taxi graph ----------
+export const N = {}, ADJ = {};
+const node=(id,s,d)=>{N[id]={s,d};ADJ[id]=ADJ[id]||[];return id};
+const link=(a,b)=>{ADJ[a].push(b);ADJ[b].push(a)};
+const chain=ids=>{for(let i=1;i<ids.length;i++)link(ids[i-1],ids[i])};
+const A_S=[-800,-750,0,60,700,1300,1400,1900,2200,2300,2550,2800,2900,S1E,S1E+140];
+chain(A_S.map(s=>node('A'+Math.round(s),s,190)));
+export const R1X=[0,700,1300,1900,2300,2900,S1E];
+R1X.forEach(s=>{node('R1_'+Math.round(s),s,0);link('R1_'+Math.round(s),'A'+Math.round(s))});
+const P_S=[S2A,2200,2550,2800,3000,3700,4400,S2B];
+chain(P_S.map(s=>node('P'+Math.round(s),s,DP)));
+export const R2X=[S2A,2200,3000,3700,4400,S2B];
+R2X.forEach(s=>{node('R2_'+Math.round(s),s,D2);link('R2_'+Math.round(s),'P'+Math.round(s))});
+link('A2550','P2550');link('A2800','P2800');
+export const PIERS=[1600,1810,2020], GAPS=[1490,1705,1915,2130], GD=[520,600,680];
+export const DL=[1400,...GAPS,2200];
+chain(DL.map(s=>node('D'+s,s,420)));link('D1400','A1400');link('D2200','A2200');
+GAPS.forEach(g=>{chain(['D'+g,...GD.map(dg=>node('G'+g+'_'+dg,g,dg))])});
+export const IG=[-660,-580,-500,-420,-340,-260,-180,-100];
+chain([-750,...IG,60].map(s=>node('I'+s,s,480)));link('I-750','A-750');link('I60','A60');
+node('NR',4400,1250);link('NR','P4400');
+
+export const GATES=[];
+PIERS.forEach((p,pi)=>[-1,1].forEach(side=>GD.forEach(dg=>{
+  const s=p+side*48, gap=side<0?GAPS[pi]:GAPS[pi+1];
+  GATES.push({id:'d'+p+side+dg,s,d:dg,via:'G'+gap+'_'+dg,hs:-side,hd:0,intl:false,occ:null,pier:p,fs:p+side*17,fd:dg});
+})));
+IG.forEach(s=>GATES.push({id:'i'+s,s,d:620,via:'I'+s,hs:0,hd:1,intl:true,occ:null,fs:s,fd:640}));
+// where a plane of length L stops at a gate: nose 6 m short of the building
+export function standPos(g,L){const k=6+L/2;return{s:g.fs-g.hs*k,d:g.fd-g.hd*k}}
+
+export function taxiSegments(){const seen=new Set(),out=[];
+  for(const a in ADJ)for(const b of ADJ[a]){const k=a<b?a+'|'+b:b+'|'+a;if(seen.has(k))continue;seen.add(k);out.push([a,b])}return out}
+
+export function route(a,b){
+  const dist={[a]:0},prev={},Q=new Set(Object.keys(N));
+  while(Q.size){let u=null,best=Infinity;for(const k of Q){const v=dist[k]??Infinity;if(v<best){best=v;u=k}}
+    if(u===null||u===b)break;Q.delete(u);
+    for(const v of ADJ[u]){if(!Q.has(v))continue;const w=best+Math.hypot(N[u].s-N[v].s,N[u].d-N[v].d);if(w<(dist[v]??Infinity)){dist[v]=w;prev[v]=u}}}
+  const out=[];let c=b;while(c){out.unshift(c);if(c===a)break;c=prev[c]}
+  return out[0]===a?out:[a,b];
+}
+
+// ---------- aircraft & airline tables ----------
+// class, length m, span m, name, engines
+export const TYPES={A388:['h',73,80,'Airbus A380',4],B77W:['h',74,65,'Boeing 777-300ER',2],B77L:['h',64,65,'Boeing 777-200LR',2],A35K:['h',74,65,'Airbus A350-1000',2],A359:['h',67,65,'Airbus A350-900',2],
+  B789:['h',63,60,'Boeing 787-9',2],B78X:['h',68,60,'Boeing 787-10',2],B788:['h',57,60,'Boeing 787-8',2],A332:['h',59,60,'Airbus A330-200',2],A333:['h',64,60,'Airbus A330-300',2],A339:['h',64,64,'Airbus A330-900neo',2],
+  B744:['h',71,64,'Boeing 747-400',4],B748:['h',76,68,'Boeing 747-8',4],B763:['h',55,48,'Boeing 767-300',2],
+  B738:['m',40,36,'Boeing 737-800',2],B38M:['m',40,36,'Boeing 737 MAX 8',2],B737:['m',34,36,'Boeing 737-700',2],A320:['m',38,36,'Airbus A320',2],A20N:['m',38,36,'Airbus A320neo',2],A321:['m',45,36,'Airbus A321',2],A21N:['m',45,36,'Airbus A321neo',2],
+  BCS3:['m',38,35,'Airbus A220-300',2],E190:['m',36,29,'Embraer E190',2],E195:['m',39,29,'Embraer E195',2],B712:['m',37,28,'Boeing 717',2],F100:['m',35,28,'Fokker 100',2],
+  DH8D:['r',33,28,'Dash 8-400',2],DH8C:['r',26,27,'Dash 8-300',2],AT76:['r',27,27,'ATR 72-600',2],AT72:['r',27,27,'ATR 72',2],SF34:['r',20,21,'Saab 340',2],B350:['r',14,18,'King Air 350',2],B190:['r',18,17,'Beech 1900',2],
+  C172:['l',8,11,'Cessna 172',1],PC12:['l',14,16,'Pilatus PC-12',1],C208:['l',12,16,'Cessna Caravan',1],PC24:['m',17,17,'Pilatus PC-24',2],
+  A139:['x',16,14,'Leonardo AW139',2],EC35:['x',12,10,'Airbus H135',2],B412:['x',17,14,'Bell 412',2],AS50:['x',11,11,'Airbus H125',1],R44:['x',9,10,'Robinson R44',1],EC45:['x',13,11,'Airbus H145',2]};
+export function cls(t,cat){if(TYPES[t])return TYPES[t];if(cat==='A5'||cat==='A4')return['h',60,60,t||'Wide-body',2];if(cat==='A7')return['x',14,12,t||'Helicopter',1];if(cat==='A1')return['l',9,11,t||'Light aircraft',1];if(cat==='A2')return['r',22,22,t||'Regional',2];return['m',38,34,t||'Aircraft',2]}
+// name, tail colour, body colour, accent
+export const AIRLINES={QFA:['Qantas','#e0001b','#f4f4f4','#e0001b'],QLK:['QantasLink','#e0001b','#f4f4f4','#e0001b'],JST:['Jetstar','#ff6a13','#f4f4f4','#1e1e2a'],VOZ:['Virgin Australia','#5b1f69','#f4f4f4','#c8102e'],
+  RXA:['Rex','#1f6fb2','#f4f4f4','#1f6fb2'],ANZ:['Air New Zealand','#111111','#f4f4f4','#111111'],UAE:['Emirates','#d71921','#f4f4f4','#a88b52'],SIA:['Singapore Airlines','#1b2a5a','#f4f4f4','#f2a900'],
+  QTR:['Qatar Airways','#5c0632','#e8e6e2','#5c0632'],CPA:['Cathay Pacific','#00645a','#f4f4f4','#00645a'],FJI:['Fiji Airways','#1e7f9e','#f4f4f4','#1e7f9e'],
+  NZM:['Air New Zealand','#111111','#f4f4f4','#111111'],ETD:['Etihad','#bd8b13','#efe6d6','#bd8b13'],CES:['China Eastern','#1c3a87','#f4f4f4','#c8102e'],CSN:['China Southern','#1a6fc4','#f4f4f4','#c8102e'],
+  THA:['Thai','#5b2a86','#f4f4f4','#d4a017'],MAS:['Malaysia Airlines','#0b3a7d','#f4f4f4','#c8102e'],PAL:['Philippine Airlines','#0038a8','#f4f4f4','#c8102e'],UAL:['United','#0a3a7a','#e9ecf1','#0a3a7a'],
+  DAL:['Delta','#0b2c64','#f4f4f4','#c8102e'],AAL:['American','#b8c0c8','#cfd5db','#2a6fbf'],ANA:['ANA','#13448f','#f4f4f4','#13448f'],JAL:['Japan Airlines','#f4f4f4','#f4f4f4','#c8102e'],
+  VJT:['VietJet','#e31b23','#f4f4f4','#f6c200'],HVN:['Vietnam Airlines','#00818a','#f4f4f4','#d4a017'],GIA:['Garuda','#00668f','#f4f4f4','#00668f'],ANG:['Air Niugini','#d2232a','#f4f4f4','#111111'],
+  ACI:['Aircalin','#004b8d','#f4f4f4','#004b8d'],SOL:['Solomon Airlines','#1c7c3c','#f4f4f4','#1c7c3c'],VOA:['Air Vanuatu','#0b3a7d','#f4f4f4','#d4a017'],LNK:['Alliance','#003c71','#f4f4f4','#003c71'],
+  UTY:['Alliance','#003c71','#f4f4f4','#003c71'],NWK:['Network Aviation','#e0001b','#f4f4f4','#e0001b'],RFD:['Royal Flying Doctor','#c8102e','#f4f4f4','#c8102e'],FDA:['Royal Flying Doctor','#c8102e','#f4f4f4','#c8102e'],
+  TGW:['Scoot','#f6c200','#f4f4f4','#f6c200'],KAL:['Korean Air','#7fb8e6','#dce9f5','#0b3a7d'],EVA:['EVA Air','#1d6b3a','#f4f4f4','#f39200'],CAL:['China Airlines','#c9a0b5','#f4f4f4','#1d3f7a'],
+  ACA:['Air Canada','#111111','#f4f4f4','#c8102e'],HAL:['Hawaiian','#5b2a86','#f4f4f4','#e2387a'],BTK:['Batik Air','#c8102e','#f4f4f4','#c8102e'],AXM:['AirAsia','#e31b23','#f4f4f4','#e31b23'],XAX:['AirAsia X','#e31b23','#f4f4f4','#e31b23']};
+export function airline(cs){return AIRLINES[(cs||'').slice(0,3)]||null}
+export const CITIES={SYD:'Sydney',MEL:'Melbourne',ADL:'Adelaide',PER:'Perth',CBR:'Canberra',CNS:'Cairns',TSV:'Townsville',MKY:'Mackay',ROK:'Rockhampton',DRW:'Darwin',HBA:'Hobart',NTL:'Newcastle',
+  PPP:'Proserpine',HTI:'Hamilton Island',ISA:'Mount Isa',BDB:'Bundaberg',GLT:'Gladstone',EMD:'Emerald',LRE:'Longreach',TMW:'Tamworth',CFS:'Coffs Harbour',ABX:'Albury',LST:'Launceston',AVV:'Avalon',
+  OOL:'Gold Coast',MCY:'Sunshine Coast',ASP:'Alice Springs',BME:'Broome',WTB:'Toowoomba',MOV:'Moranbah',CNJ:'Cloncurry',KTA:'Karratha',
+  AKL:'Auckland',CHC:'Christchurch',WLG:'Wellington',ZQN:'Queenstown',NAN:'Nadi',NOU:'Noumea',VLI:'Port Vila',HIR:'Honiara',POM:'Port Moresby',APW:'Apia',TBU:"Nuku'alofa",RAR:'Rarotonga',
+  SIN:'Singapore',DXB:'Dubai',DOH:'Doha',HKG:'Hong Kong',LAX:'Los Angeles',SFO:'San Francisco',IAH:'Houston',DFW:'Dallas',YVR:'Vancouver',HNL:'Honolulu',HND:'Tokyo',NRT:'Tokyo',
+  ICN:'Seoul',TPE:'Taipei',KUL:'Kuala Lumpur',DPS:'Bali',MNL:'Manila',CGK:'Jakarta',SGN:'Ho Chi Minh City',HAN:'Hanoi',PVG:'Shanghai',CAN:'Guangzhou',BKK:'Bangkok',DEL:'Delhi',AUH:'Abu Dhabi',BNE:'Brisbane'};
+export const city=c=>CITIES[c]||c||'';
+
+// ---------- demo traffic ----------
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const POOL={dom:[['QFA',[500,899],['B738','B738','A21N'],['SYD','MEL','ADL','PER','CBR','CNS','TSV','DRW','HBA','MKY','ROK']],
+    ['VOZ',[300,999],['B738','B38M'],['SYD','MEL','ADL','PER','CBR','CNS','TSV','HTI','NTL','HBA']],
+    ['JST',[500,899],['A320','A321','A21N'],['SYD','MEL','AVV','ADL','CNS','PPP','HBA','NTL']],
+    ['QLK',[2000,2399],['DH8D','BCS3','E190'],['ROK','GLT','BDB','EMD','MKY','TSV','ISA','TMW','CFS']],
+    ['RXA',[7000,7299],['B738','SF34'],['SYD','MEL','ADL','CBR']]],
+  intl:[['QFA',[15,99],['A332','B789','A333'],['LAX','HND','SIN','AKL','DFW','SFO','HNL']],['ANZ',[130,149],['A21N','B789'],['AKL','CHC','WLG','ZQN']],
+    ['UAE',[434,435],['A388','B77W'],['DXB']],['SIA',[235,256],['A359','B78X'],['SIN']],['QTR',[898,899],['B77W','A35K'],['DOH']],['CPA',[157,158],['A359','A333'],['HKG']],
+    ['FJI',[916,917],['A359','A21N'],['NAN']],['VOZ',[40,99],['B738','B38M'],['NAN','DPS','AKL','NOU','VLI']],['UAL',[38,39],['B789'],['SFO','IAH']]]};
+export function rwyEnds(R,dir){return dir==='19'?{thr:R.s1,sg:-1,name:R.name[1]}:{thr:R.s0,sg:1,name:R.name[0]}}
+const wp=(s,d,kt,alt,o={})=>({s,d,kt,alt,...o});
+const nodesToWps=(ids,kt)=>ids.map(id=>wp(N[id].s,N[id].d,kt,0));
+
+export function makeSim(){
+  const SIM={flights:[],t:0,next:5,id:0,rwy:'19'};
+  function mkFlight(intl){const[al,[lo,hi],types,dests]=pick(intl?POOL.intl:POOL.dom);return{id:'sim'+(++SIM.id),cs:al+(lo+Math.floor(Math.random()*(hi-lo+1))),type:pick(types),seed:Math.random(),other:pick(dests),alt:0,kt:0,vs:1,vd:0,vrate:0}}
+  function startLeg(f,wps){f.wps=wps;f.i=0;f.u=0;f.s=wps[0].s;f.d=wps[0].d;f.alt=wps[0].alt;f.kt=wps[0].kt;f.hold=wps[0].hold||0;
+    const n=wps[1]||wps[0];f.vs=(n.s-f.s)||1e-6;f.vd=(n.d-f.d);const l=Math.hypot(f.vs,f.vd)||1;f.vs/=l;f.vd/=l;if(wps[0].rev){f.vs=-f.vs;f.vd=-f.vd}}
+  function freeGate(intl){const g=GATES.filter(g=>!g.occ&&g.intl===intl);return g.length?pick(g):null}
+  function spawnArrival(){const intl=Math.random()<.3;const gate=freeGate(intl);if(!gate)return;
+    const f=mkFlight(intl);const R=Math.random()<.45?R2:R1;const E=rwyEnds(R,SIM.rwy);gate.occ=f;f.gate=gate;f.rw=E.name;f.kind='arr';
+    const td=E.thr+E.sg*380;const exits=(R===R1?R1X:R2X).filter(s=>(s-td)*E.sg>1250&&(s-E.thr)*E.sg<R.s1-R.s0-200);
+    const xs=exits.length?exits.reduce((a,b)=>Math.abs(b-td)<Math.abs(a-td)?b:a):(R===R1?1900:3000);
+    const exitN=(R===R1?'R1_':'R2_')+Math.round(xs),onTx=R===R1?'A'+Math.round(xs):'P'+Math.round(xs);
+    const far=18000;const w=[wp(E.thr-E.sg*far,R.d,180,far*.0524+18),wp(E.thr-E.sg*5000,R.d,150,5000*.0524+15),wp(E.thr,R.d,140,15),wp(td,R.d,132,0,{land:1}),
+      wp(xs-E.sg*120,R.d,30,0),wp(N[exitN].s,N[exitN].d,18,0)];
+    w.push(...nodesToWps(route(onTx,gate.via),16));const sp=standPos(gate,cls(f.type)[1]);w.push(wp(sp.s,sp.d,4,0,{gate:1}));
+    startLeg(f,w);f.ph='arr';SIM.flights.push(f);}
+  function parkAt(f,gate){const sp=standPos(gate,cls(f.type)[1]);f.wps=null;f.ph='park';f.s=sp.s;f.d=sp.d;f.alt=0;f.kt=0;f.vs=gate.hs||1e-6;f.vd=gate.hd;f.parked=SIM.t;f.dwell=200+Math.random()*420;f.vrate=0;}
+  function spawnDeparture(){const c=SIM.flights.filter(f=>f.ph==='park'&&!f.static&&SIM.t-f.parked>f.dwell);if(!c.length)return false;
+    const f=c.sort((a,b)=>a.parked-b.parked)[0];const g=f.gate;const R=Math.random()<.5?R2:R1;const E=rwyEnds(R,SIM.rwy);f.rw=E.name;
+    if(f.kind==='arr'){f.other=pick((POOL.dom.concat(POOL.intl).find(p=>p[0]===f.cs.slice(0,3))||POOL.dom[0])[3])}
+    const hold=(R===R1?'A':'P')+Math.round(E.thr),lineUp=(R===R1?'R1_':'R2_')+Math.round(E.thr);
+    const v=N[g.via];const w=[wp(f.s,f.d,2.5,0,{rev:1,hold:8}),wp(v.s,v.d,2.5,0,{rev:1}),wp(v.s,v.d,0,0,{hold:25})];
+    w.push(...nodesToWps(route(g.via,hold).slice(1),17));w[w.length-1].hold=12;w[w.length-1].chk=1;
+    w.push(wp(N[lineUp].s,N[lineUp].d,6,0,{hold:14}));
+    const isH=cls(f.type)[0]==='h',rot=E.thr+E.sg*(isH?2300:1650);
+    w.push(wp(rot,R.d,150,0),wp(rot+E.sg*1600,R.d,175,215),wp(rot+E.sg*18000,R.d,250,2150,{end:1}));
+    g.occ=null;f.gate=null;startLeg(f,w);f.kind='dep';f.ph='taxi';return true;}
+  function rwyBusy(f){const R=f.rw===R1.name[0]||f.rw===R1.name[1]?R1:R2,E=rwyEnds(R,SIM.rwy);
+    return SIM.flights.some(o=>o!==f&&o.wps&&o.rw===f.rw&&((o.kind==='arr'&&(o.ph==='roll'||(o.ph==='arr'&&Math.abs(o.s-E.thr)<7000)))||(o.kind==='dep'&&(o.ph==='roll'||(o.ph==='dep'&&o.alt<180)))))}
+  function setPh(f,a){if(f.kind==='arr')f.ph=f.alt>1?'arr':(f.kt>35?'roll':'taxi');else f.ph=(a&&a.rev)?'taxi':(f.alt>1?'dep':(f.kt>35?'roll':'taxi'))}
+  function arrive(f){const last=f.wps[f.wps.length-1];if(last.end){f.dead=1;f.wps=null;return}if(last.gate)parkAt(f,f.gate)}
+  function step(f,dt){
+    if(!f.wps)return;
+    if(f.hold>0){f.hold-=dt;f.kt=Math.max(0,f.kt-dt*4);if(f.hold<=0&&f.wps[f.i].chk&&rwyBusy(f))f.hold=4;setPh(f,f.wps[f.i]);f.vrate=0;return}
+    const alt0=f.alt;let rem=Math.max(f.kt,1.5)*.5144*dt;
+    while(rem>0&&f.wps){const a=f.wps[f.i],b=f.wps[f.i+1];if(!b){arrive(f);return}
+      const L=Math.hypot(b.s-a.s,b.d-a.d)||.01,left=L*(1-f.u);
+      if(rem<left){f.u+=rem/L;rem=0}else{rem-=left;f.i++;f.u=0;if(f.wps[f.i].hold)f.hold=f.wps[f.i].hold;
+        if(!f.wps[f.i+1]){arrive(f);return}if(f.hold>0)break;}}
+    if(!f.wps)return;
+    const a=f.wps[f.i],b=f.wps[f.i+1]||a;f.s=a.s+(b.s-a.s)*f.u;f.d=a.d+(b.d-a.d)*f.u;
+    f.kt=Math.sqrt(Math.max(0,a.kt*a.kt+(b.kt*b.kt-a.kt*a.kt)*f.u));f.alt=a.alt+(b.alt-a.alt)*f.u;
+    f.vrate=dt>0?(f.alt-alt0)/dt*196.85:0; // ft/min
+    let vs=b.s-a.s,vd=b.d-a.d;if(a.rev&&b.rev){vs=-vs;vd=-vd}
+    if(Math.hypot(vs,vd)>.5){const ta=Math.atan2(vd,vs),ca=Math.atan2(f.vd,f.vs);let dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*Math.min(1,dt*2.2);f.vs=Math.cos(na);f.vd=Math.sin(na)}
+    setPh(f,a);}
+  function tick(dt){SIM.t+=dt;for(const f of SIM.flights)step(f,dt);SIM.flights=SIM.flights.filter(f=>!f.dead);
+    SIM.next-=dt;if(SIM.next<=0){SIM.next=30+Math.random()*30;
+      const air=SIM.flights.filter(f=>f.kind==='arr'&&f.wps&&f.alt>1).length,gd=SIM.flights.filter(f=>f.kind==='dep'&&f.wps&&f.alt<=1).length;
+      const canA=air<2,canD=gd<3;
+      if(canA&&(!canD||Math.random()<.5))spawnArrival();else if(canD&&!spawnDeparture()&&canA)spawnArrival();}}
+  function init(){SIM.flights=[];GATES.forEach(g=>g.occ=null);
+    GATES.forEach(g=>{if(Math.random()<.6){const f=mkFlight(g.intl);g.occ=f;f.gate=g;f.kind='park';parkAt(f,g);f.parked=-Math.random()*600;SIM.flights.push(f)}});
+    for(let i=0;i<4;i++){const f=mkFlight(false);f.type=pick(['DH8D','SF34','B350','PC12']);f.cs=pick(['QLK','RXA','RFD','NWK'])+(1000+Math.floor(Math.random()*8999));
+      f.ph='park';f.s=4300+i*60;f.d=1180;f.vs=1e-6;f.vd=-1;f.static=1;f.parked=1e9;f.dwell=1e9;SIM.flights.push(f)}
+    for(let k=0;k<420;k++)tick(1);}
+  return {SIM,tick,init};
+}
+
+// ---------- live data ----------
+export const PROVIDERS=[
+  {name:'adsb.fi',url:(la,lo,nm)=>`https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}`},
+  {name:'adsb.lol',url:(la,lo,nm)=>`https://api.adsb.lol/v2/point/${la}/${lo}/${nm}`},
+  {name:'airplanes.live',url:(la,lo,nm)=>`https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`}];
+export async function getJSON(url,ms,opt={}){const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store',...opt});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(tm)}}
+
+export function makeLive(){
+  const L={map:new Map(),ok:false,prov:0,fails:0,routes:new Map(),routesOff:false,busy:false};
+  L.poll=async function(){if(L.busy)return;L.busy=true;
+    for(let k=0;k<PROVIDERS.length;k++){const i=(L.prov+k)%PROVIDERS.length;
+      try{const j=await getJSON(PROVIDERS[i].url(-27.3842,153.1175,30),7000);L.ingest(j.ac||j.aircraft||[]);L.prov=i;L.ok=true;L.fails=0;L.busy=false;return true}catch(e){}}
+    L.fails++;L.ok=false;L.busy=false;return false};
+  L.ingest=function(list){const t=performance.now();
+    for(const a of list){if(a.lat==null||a.lon==null)continue;const ty=(a.t||'').toUpperCase(),cat=a.category||'';
+      if(cat[0]==='C'||ty==='GND'||ty==='TWR'||ty==='SERV')continue;
+      const id=a.hex,p=llToSD(a.lat,a.lon),ground=a.alt_baro==='ground';
+      const alt=ground?0:Math.max(0,(+a.alt_baro||+a.alt_geom||0)-15)*.3048;
+      const trk=a.true_heading??a.track??a.mag_heading,age=a.seen_pos||0;
+      let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0};L.map.set(id,o)}
+      Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,gs:a.gs||0,trk,vrate:a.baro_rate??a.geom_rate??0,ground,
+        ts:p.s,td:p.d,talt:alt,tt:t-age*1000,last:t,from:{s:o.s,d:o.d,alt:o.alt},blend:t});
+      if(trk!=null){const v=trackToSD(trk);o.hvs=v.s;o.hvd=v.d}}
+    for(const[id,o]of L.map)if(t-o.last>60000)L.map.delete(id);};
+  L.step=function(t){for(const o of L.map.values()){
+    const dtp=Math.min(Math.max(0,(t-o.tt)/1000),o.ground?6:14),spd=(o.gs||0)*.5144;
+    let ex=o.ts,ed=o.td;if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*dtp;ed+=o.hvd*spd*dtp}
+    const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
+    const b=Math.min(1,(t-o.blend)/1500),e=b*b*(3-2*b);
+    o.s=o.from.s+(ex-o.from.s)*e;o.d=o.from.d+(ed-o.from.d)*e;o.alt=o.from.alt+(ea-o.from.alt)*e;o.kt=o.gs;
+    if(o.hvs!=null){const ta=Math.atan2(o.hvd,o.hvs),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*.15;o.vs=Math.cos(na);o.vd=Math.sin(na)}
+    o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
+    const r=L.routes.get(o.cs);if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
+  // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
+  L.lookupRoutes=async function(){if(L.routesOff)return;
+    const need=[...L.map.values()].filter(o=>o.cs&&/^[A-Z]{3}\d/.test(o.cs)&&!L.routes.has(o.cs)).slice(0,40);if(!need.length)return;
+    try{const j=await getJSON('https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({planes:need.map(o=>({callsign:o.cs,lat:-27.38,lng:153.12}))})});
+      for(const o of need)L.routes.set(o.cs,null);
+      for(const r of (Array.isArray(j)?j:[])){const codes=String(r._airport_codes_iata||'').split('-').filter(c=>/^[A-Z]{3}$/.test(c));
+        if(r.callsign&&codes.length>=2&&codes.includes('BNE'))L.routes.set(r.callsign,codes)}}
+    catch(e){L.routesOff=true}};
+  return L;
+}
+export function livePhase(o){const dist=Math.hypot(o.s-ARP.s,o.d-ARP.d);
+  if(o.ground||(o.alt<40&&o.gs<70&&dist<4500)){if(o.gs<3)return'park';if(o.gs<38)return'taxi';return'roll'}
+  if(dist<30000&&o.alt<2800){if(o.vrate<-250)return'arr';if(o.vrate>250)return'dep';
+    const toA=(ARP.s-o.s)*o.vs+(ARP.d-o.d)*o.vd;return o.alt<1200?(toA>0?'arr':'dep'):'fly'}
+  return'fly';}
+
+// ---------- sun ----------
+export function sun(date){const lat=-27.38*Math.PI/180,lon=153.12;const d=(date-Date.UTC(2000,0,1,12))/864e5;
+  const g=(357.529+.98560028*d)*Math.PI/180,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*Math.PI/180,e=(23.439-3.6e-7*d)*Math.PI/180;
+  const dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L));
+  const gmst=(18.697374558+24.06570982441908*d)%24,ha=(gmst*15+lon)*Math.PI/180-ra;
+  const alt=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha));
+  const az=Math.atan2(-Math.sin(ha),Math.tan(dec)*Math.cos(lat)-Math.sin(lat)*Math.cos(ha)); // from north, clockwise
+  return {alt:alt*180/Math.PI,az:(az*180/Math.PI+360)%360};}
