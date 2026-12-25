@@ -33,8 +33,13 @@ export default {
     };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const path = new URL(request.url).pathname;
-    if (path === '/routes' && request.method === 'POST') {
-      const body = await request.text();
+    if (path === '/routes') {
+      // GET /routes?cs=QFA512,VOZ930 or POST with adsb.lol's routeset body
+      let body;
+      if (request.method === 'GET') {
+        const cs = (new URL(request.url).searchParams.get('cs') || '').split(',').filter(c => /^[A-Z0-9]{3,8}$/.test(c)).slice(0, 40);
+        body = JSON.stringify({ planes: cs.map(c => ({ callsign: c, lat: LAT, lng: LON })) });
+      } else body = await request.text();
       if (body.length > 20000) return new Response('too big', { status: 413, headers: cors });
       const r = await fetch(ROUTES, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });
