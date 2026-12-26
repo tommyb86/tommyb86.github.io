@@ -1,6 +1,6 @@
 // Little BNE: paints the ground from real OpenStreetMap shapes (land, water, suburbs,
 // roads, airfield) onto 2D canvases, and lists where 3D trees and houses stand.
-import {MAP,pts,R1,R2,RUNWAYS,GATES} from './core.js?v=12';
+import {MAP,pts,R1,R2,RUNWAYS,GATES} from './core.js?v=13';
 
 const BOX=MAP.box;
 // decode once
