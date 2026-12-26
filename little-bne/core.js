@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=16',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=17',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -224,26 +224,46 @@ export function makeLive(){
         ts:p.s,td:p.d,talt:alt,tt:t-age*1000,last:t,from:{s:o.s,d:o.d,alt:o.alt},blend:t});
       if(trk!=null){const v=trackToSD(trk);o.hvs=v.s;o.hvd=v.d}}
     for(const[id,o]of L.map)if(t-o.last>60000)L.map.delete(id);};
+  const D2R=Math.PI/180,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+  // a plane rolling along a runway: lock it to the centreline and the runway's own direction
+  const onRunway=(s,d,h)=>{for(const R of[R1,R2])if(s>R.s0-80&&s<R.s1+80&&Math.abs(d-R.d)<R.w/2+18&&Math.abs(Math.cos(h))>Math.cos(22*D2R))return R;return null};
   L.step=function(t){for(const o of L.map.values()){
     const dt=Math.min(.25,Math.max(0,(t-(o.lt??t))/1000));o.lt=t;
-    const dtp=Math.min(Math.max(0,(t-o.tt)/1000),o.ground?8:14),spd=(o.gs||0)*.5144;
-    // dead-reckon from the latest fix along the reported track
-    let ex=o.ts,ed=o.td;if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*dtp;ed+=o.hvd*spd*dtp}
-    // ground positions from older transponders can be 20-30 m out: keep taxiing planes on the taxiway centreline
-    if(o.ground||o.talt<15){if(spd>1.5){const sn=snap(ex,ed,40,o.hvs??o.vs,o.hvd??o.vd);if(sn){ex=sn.s;ed=sn.d}}
-      else{let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const L=(cls(o.type,o.cat)[1]||40);const p=standPos(g,L);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}else o.mvs=null}}
-    const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
-    // glide towards the target instead of jumping, so speed stays even between updates
-    if(!o.placed){o.s=ex;o.d=ed;o.alt=ea;o.placed=1}
-    const ps=o.s,pd=o.d;const fresh=o.ltt!==o.tt;o.ltt=o.tt;
-    // move with the target's own motion, then ease out any leftover error slowly
-    if(!fresh&&o.lex!=null){const ds=ex-o.lex,dd=ed-o.led;if(Math.hypot(ds,dd)<spd*dt*1.6+.03){o.s+=ds;o.d+=dd}}o.lex=ex;o.led=ed;
-    const k=1-Math.exp(-dt/(o.ground?1.5:1.1));
-    o.s+=(ex-o.s)*k;o.d+=(ed-o.d)*k;o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));o.kt=o.gs;
-    // nose follows the way the plane is actually moving on the ground; in the air, the reported track
-    let hx=null,hy=null;const mv=Math.hypot(o.s-ps,o.d-pd);
-    if(o.ground&&spd>2&&mv>dt*1.5){hx=o.s-ps;hy=o.d-pd}else if(o.ground&&spd<=1.5&&o.mvs!=null){hx=o.mvs;hy=o.mvd}else if(o.hvs!=null){hx=o.hvs;hy=o.hvd}
-    if(hx!=null){const ta=Math.atan2(hy,hx),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*(1-Math.exp(-dt/(o.ground?.45:.8)));o.vs=Math.cos(na);o.vd=Math.sin(na)}
+    const gnd=o.ground||o.talt<8,dtp=Math.min(Math.max(0,(t-o.tt)/1000),gnd?15:14),spd=(o.gs||0)*.5144;
+    let ex=o.ts,ed=o.td;const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
+    if(!o.placed){o.s=ex;o.d=ed;o.alt=ea;o.placed=1;if(o.hvs!=null){o.vs=o.hvs;o.vd=o.hvd}}
+    let ca=Math.atan2(o.vd,o.vs);
+    if(gnd&&spd>1.5){
+      // where the nose should point: the reported track, unless it suddenly disagrees by more than 100° (noisy ground tracks)
+      let th=o.hvs!=null?Math.atan2(o.hvd,o.hvs):ca;
+      if(Math.abs(wrap(th-ca))>100*D2R){o.flip=o.flip??t;if(t-o.flip<6000)th=ca}else o.flip=null;
+      // dead-reckon the latest fix along that direction
+      ex+=Math.cos(th)*spd*dtp;ed+=Math.sin(th)*spd*dtp;
+      const R=onRunway(ex,ed,th);
+      if(R){ed=R.d;th=Math.cos(th)>0?0:Math.PI}
+      else{const sn=snap(ex,ed,40,Math.cos(th),Math.sin(th));if(sn){ex=sn.s;ed=sn.d;let sa=Math.atan2(sn.uy,sn.ux);if(Math.cos(sa-th)<0)sa+=Math.PI;if(Math.cos(sa-th)>Math.cos(25*D2R))th=sa}}
+      // turn the nose smoothly, no faster than a real aircraft turns on the ground
+      let dA=wrap(th-ca)*(1-Math.exp(-dt/.6));const mx=(R?6:28)*D2R*dt;dA=Math.max(-mx,Math.min(mx,dA));ca+=dA;
+      const hx=Math.cos(ca),hy=Math.sin(ca);
+      // roll forward at the reported speed, then nudge towards the fix: never backwards, never sliding sideways fast
+      o.s+=hx*spd*dt;o.d+=hy*spd*dt;
+      const es=ex-o.s,ee=ed-o.d;
+      if(Math.hypot(es,ee)>200){o.s=ex;o.d=ed}
+      else{let al=es*hx+ee*hy,la=-es*hy+ee*hx;
+        al*=1-Math.exp(-dt/2);al=Math.max(-.6*spd*dt,Math.min(spd*dt,al));
+        la*=1-Math.exp(-dt/1.2);const lm=(R?1.5:2.5)*dt;la=Math.max(-lm,Math.min(lm,la));
+        o.s+=al*hx-la*hy;o.d+=al*hy+la*hx}
+      o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));o.vs=hx;o.vd=hy;o.mvs=null;o.lex=null}
+    else{
+      if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*Math.min(dtp,gnd?8:14);ed+=o.hvd*spd*Math.min(dtp,gnd?8:14)}
+      if(gnd){let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const Ln=(cls(o.type,o.cat)[1]||40);const p=standPos(g,Ln);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}else o.mvs=null}
+      const fresh=o.ltt!==o.tt;o.ltt=o.tt;
+      if(!fresh&&o.lex!=null){const ds=ex-o.lex,dd=ed-o.led;if(Math.hypot(ds,dd)<spd*dt*1.6+.03){o.s+=ds;o.d+=dd}}o.lex=ex;o.led=ed;
+      const k=1-Math.exp(-dt/(gnd?1.5:1.1));
+      o.s+=(ex-o.s)*k;o.d+=(ed-o.d)*k;o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));
+      let hx=null,hy=null;if(gnd){if(o.mvs!=null){hx=o.mvs;hy=o.mvd}}else if(o.hvs!=null){hx=o.hvs;hy=o.hvd}
+      if(hx!=null){const dA=wrap(Math.atan2(hy,hx)-ca);ca+=dA*(1-Math.exp(-dt/(gnd?.6:.8)));o.vs=Math.cos(ca);o.vd=Math.sin(ca)}}
+    o.kt=o.gs;
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
