@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=14',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=15',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -225,16 +225,25 @@ export function makeLive(){
       if(trk!=null){const v=trackToSD(trk);o.hvs=v.s;o.hvd=v.d}}
     for(const[id,o]of L.map)if(t-o.last>60000)L.map.delete(id);};
   L.step=function(t){for(const o of L.map.values()){
-    const dtp=Math.min(Math.max(0,(t-o.tt)/1000),o.ground?6:14),spd=(o.gs||0)*.5144;
+    const dt=Math.min(.25,Math.max(0,(t-(o.lt??t))/1000));o.lt=t;
+    const dtp=Math.min(Math.max(0,(t-o.tt)/1000),o.ground?8:14),spd=(o.gs||0)*.5144;
+    // dead-reckon from the latest fix along the reported track
     let ex=o.ts,ed=o.td;if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*dtp;ed+=o.hvd*spd*dtp}
     // ground positions from older transponders can be 20-30 m out: keep taxiing planes on the taxiway centreline
-    if(o.ground||o.talt<15){if(spd>1.5){const sn=snap(ex,ed,40,o.hvs,o.hvd);if(sn){ex=sn.s;ed=sn.d;if(o.hvs==null){const sg=Math.sign(sn.ux*o.vs+sn.uy*o.vd)||1;o.mvs=sn.ux*sg;o.mvd=sn.uy*sg}}}
-      else{let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const L=(cls(o.type,o.cat)[1]||40);const p=standPos(g,L);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}}}
+    if(o.ground||o.talt<15){if(spd>1.5){const sn=snap(ex,ed,40,o.hvs??o.vs,o.hvd??o.vd);if(sn){ex=sn.s;ed=sn.d}}
+      else{let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const L=(cls(o.type,o.cat)[1]||40);const p=standPos(g,L);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}else o.mvs=null}}
     const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
-    const b=Math.min(1,(t-o.blend)/1500),e=b*b*(3-2*b);
-    o.s=o.from.s+(ex-o.from.s)*e;o.d=o.from.d+(ed-o.from.d)*e;o.alt=o.from.alt+(ea-o.from.alt)*e;o.kt=o.gs;
-    const hx=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvs:(o.hvs??o.mvs),hy=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvd:(o.hvd??o.mvd);
-    if(hx!=null){const ta=Math.atan2(hy,hx),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*.15;o.vs=Math.cos(na);o.vd=Math.sin(na)}
+    // glide towards the target instead of jumping, so speed stays even between updates
+    if(!o.placed){o.s=ex;o.d=ed;o.alt=ea;o.placed=1}
+    const ps=o.s,pd=o.d;const fresh=o.ltt!==o.tt;o.ltt=o.tt;
+    // move with the target's own motion, then ease out any leftover error slowly
+    if(!fresh&&o.lex!=null){const ds=ex-o.lex,dd=ed-o.led;if(Math.hypot(ds,dd)<spd*dt*1.6+.03){o.s+=ds;o.d+=dd}}o.lex=ex;o.led=ed;
+    const k=1-Math.exp(-dt/(o.ground?1.5:1.1));
+    o.s+=(ex-o.s)*k;o.d+=(ed-o.d)*k;o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));o.kt=o.gs;
+    // nose follows the way the plane is actually moving on the ground; in the air, the reported track
+    let hx=null,hy=null;const mv=Math.hypot(o.s-ps,o.d-pd);
+    if(o.ground&&spd>2&&mv>dt*1.5){hx=o.s-ps;hy=o.d-pd}else if(o.ground&&spd<=1.5&&o.mvs!=null){hx=o.mvs;hy=o.mvd}else if(o.hvs!=null){hx=o.hvs;hy=o.hvd}
+    if(hx!=null){const ta=Math.atan2(hy,hx),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*(1-Math.exp(-dt/(o.ground?.45:.8)));o.vs=Math.cos(na);o.vd=Math.sin(na)}
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
