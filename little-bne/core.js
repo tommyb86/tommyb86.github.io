@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=15',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=16',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 

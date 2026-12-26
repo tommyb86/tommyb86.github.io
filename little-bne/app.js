@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=15';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=15';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=16';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=16';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -280,12 +280,12 @@ const pri=f=>({arr:0,dep:1,roll:2,taxi:3,fly:4,park:5}[f.ph]??6);
 let showLabels=true;
 
 // ---------- split-flap ----------
-const NB=c=>c===' '?'\u00a0':c;const FLAP=' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.·/';
+const NBSP=c=>c===' '?'\u00a0':c;const FLAP=' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.·/';
 const flapQ=new Set();
 function flapRow(el,len){el.textContent='';const cells=[];for(let i=0;i<len;i++){const c=document.createElement('span');c.className='fc';c.textContent='\u00a0';el.append(c);cells.push({el:c,cur:' ',tgt:' ',n:0})}return cells}
 function flapSet(cells,str,quick){str=(str||'').toUpperCase();for(let i=0;i<cells.length;i++){const ch=str[i]||' ';const c=cells[i];if(c.tgt===ch&&c.cur===ch)continue;c.tgt=ch;
-  if(quick||matchMedia('(prefers-reduced-motion:reduce)').matches){c.cur=ch;c.el.textContent=NB(ch);continue}c.n=3+Math.floor(Math.random()*5)+i%4;flapQ.add(c)}}
-setInterval(()=>{for(const c of flapQ){if(c.n-->0){c.cur=FLAP[Math.floor(Math.random()*FLAP.length)];c.el.textContent=NB(c.cur);c.el.classList.toggle('fl',c.n%2===0)}else{c.cur=c.tgt;c.el.textContent=NB(c.tgt);c.el.classList.remove('fl');flapQ.delete(c)}}},55);
+  if(quick||matchMedia('(prefers-reduced-motion:reduce)').matches){c.cur=ch;c.el.textContent=NBSP(ch);continue}c.n=3+Math.floor(Math.random()*5)+i%4;flapQ.add(c)}}
+setInterval(()=>{for(const c of flapQ){if(c.n-->0){c.cur=FLAP[Math.floor(Math.random()*FLAP.length)];c.el.textContent=NBSP(c.cur);c.el.classList.toggle('fl',c.n%2===0)}else{c.cur=c.tgt;c.el.textContent=NBSP(c.tgt);c.el.classList.remove('fl');flapQ.delete(c)}}},55);
 function tile(f){const al=airline(f.cs);const t=document.createElement('span');t.className='tile'+(f.intl?' intl':'');t.style.background=al?al[1]:'#5a5d63';t.style.color=al&&al[1]==='#f4f4f4'?'#c8102e':'#fff';t.textContent=(f.cs||'??').slice(0,2);return t}
 const ICON={arr:'<svg viewBox="0 0 24 24"><path d="M3 20h18M4.5 11.5l2.2-.6 3.6 2.6 3.7-1 -4.6-6.4 2.4-.6 7 5.6 3-.8a1.6 1.6 0 0 1 .8 3.1L6 17.2 3.5 12z" fill="currentColor"/></svg>',
   dep:'<svg viewBox="0 0 24 24"><path d="M3 20h18M3.6 13.8l2.2-.6 2.4 1.8 3.6-1-3.8-5.8 2.4-.6 6.2 4.8 3.6-1a1.6 1.6 0 0 1 .8 3.1L5.4 18.6z" fill="currentColor"/></svg>',
