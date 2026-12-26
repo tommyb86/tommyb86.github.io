@@ -273,7 +273,7 @@ function drawLabels(){lx.setTransform(LD,0,0,LD,0,0);lx.clearRect(0,0,LW,LH);con
     for(const[n,s,d,h]of PLACES.slice(0,5)){const q=project(V(s,d,h));if(!q)continue;lx.fillStyle='rgba(255,255,255,.88)';const w=lx.measureText(n).width+14;lx.fillRect(q[0]-w/2,q[1]-11,w,20);lx.fillStyle='#2b2238';lx.fillText(n,q[0],q[1]-.5);boxes.push({x:q[0]-w/2,y:q[1]-11,w,h:20})}lx.textAlign='left'}
   const list=current().slice().sort((a,b)=>(b.id===selId)-(a.id===selId)||pri(a)-pri(b));
   for(const f of list){if(camMode==='cockpit'&&f.id===selId)continue;const v=VIS.get(f.id);if(!v||!v.g.visible)continue;
-    const d=camera.position.distanceTo(v.g.position);if(f.ph==='park'&&(d>2600||camMode!=='free')&&f.id!==selId)continue;if(f.static&&f.id!==selId)continue;
+    const d=camera.position.distanceTo(v.g.position);if(f.ph==='park'&&(d>2600||camMode!=='free')&&f.id!==selId)continue;if(d>32000&&f.id!==selId)continue;if(f.static&&f.id!==selId)continue;
     const q=project(tmpV.set(v.g.position.x,v.g.position.y+v.S*.25*v.k+4,v.g.position.z).clone());if(!q||q[0]<-50||q[0]>LW+50||q[1]<-20||q[1]>LH+30)continue;
     const txt=(f.cs||f.reg||'—')+(d<3500||f.id===selId?' · '+(f.type||''):'');pill(q[0],q[1]-6,txt.trim(),PHC[f.ph]||'#fff',boxes,f.id===selId,f.id===selId)}}
 const pri=f=>({arr:0,dep:1,roll:2,taxi:3,fly:4,park:5}[f.ph]??6);
@@ -439,7 +439,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
     // shadow on the ground along the sun
     const sd=sunDir.y>.12?sunDir:null;const off=sd?Math.min(f.alt/sd.y,6000):0;v.sh.position.set(p.x-(sd?sd.x*off:0),.6,p.z-(sd?sd.z*off:0));
     v.sh.rotation.set(0,yaw,0);v.sh.scale.set(v.L*k*1.05,1,v.S*k*1.05);v.sh.material.opacity=(sd?.32:.12)*Math.max(0,1-f.alt/2500);v.sh.visible=v.sh.material.opacity>.02;
-    v.g.visible=!(camMode==='cockpit'&&f.id===selId)&&!(f.ph==='fly'&&dCam>26000)}
+    v.g.visible=!(camMode==='cockpit'&&f.id===selId)&&!(dCam>32000&&f.id!==selId)}
   for(const id of[...VIS.keys()])if(!seen.has(id))dropVisual(id);
   // runway strobe
   if(night>.25){const R=RUNWAYS[Math.floor(t/1400)%2];const e=RWY==='19'?R.s1:R.s0,g=RWY==='19'?1:-1;const run=Math.floor(t/70)%20;strobe.visible=run<15;strobe.position.set(e+g*(15-run)*60,4,-R.d);strobe.material.opacity=night}else strobe.visible=false;
