@@ -3,7 +3,7 @@
 // so this asks the community feeds listed below for aircraft within 30 NM of
 // Brisbane Airport, merges them, and adds the header. GET /routes looks up where flights are going (adsbdb.com).
 // It only ever calls these fixed URLs, so it can't be used as an open proxy.
-const LAT = -27.3842, LON = 153.1175, NM = 30;
+const LAT = -27.3842, LON = 153.1175, NM = 60;
 const FEEDS = [
   `https://api.adsb.lol/v2/point/${LAT}/${LON}/${NM}`,
   // adsb.fi and airplanes.live refuse requests from Cloudflare (403), so they aren't used here.

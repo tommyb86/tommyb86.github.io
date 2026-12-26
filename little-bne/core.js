@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=11',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=12',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -233,7 +233,9 @@ export function makeLive(){
     const hx=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvs:(o.hvs??o.mvs),hy=o.ground&&o.mvs!=null&&(o.gs||0)<1.5?o.mvd:(o.hvd??o.mvd);
     if(hx!=null){const ta=Math.atan2(hy,hx),ca=Math.atan2(o.vd,o.vs);const dA=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));const na=ca+dA*.15;o.vs=Math.cos(na);o.vd=Math.sin(na)}
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
-    const r=L.routes.get(o.cs);if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
+    const r=L.routes.get(o.cs);
+    // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
+    if(r&&o.ph==='fly'){const dd=Math.hypot(o.s-ARP.s,o.d-ARP.d);if(dd<130000){if(r[r.length-1]==='BNE')o.ph='arr';else if(r[0]==='BNE')o.ph='dep'}}if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
     const need=[...L.map.values()].filter(o=>o.cs&&/^[A-Z]{3}\d/.test(o.cs)&&!L.routes.has(o.cs)).slice(0,30);if(!need.length)return;
