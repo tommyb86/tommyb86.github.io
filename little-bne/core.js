@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=13',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=14',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -106,6 +106,9 @@ export const CITIES={SYD:'Sydney',MEL:'Melbourne',ADL:'Adelaide',PER:'Perth',CBR
   SIN:'Singapore',DXB:'Dubai',DOH:'Doha',HKG:'Hong Kong',LAX:'Los Angeles',SFO:'San Francisco',IAH:'Houston',DFW:'Dallas',YVR:'Vancouver',HNL:'Honolulu',HND:'Tokyo',NRT:'Tokyo',
   ICN:'Seoul',TPE:'Taipei',KUL:'Kuala Lumpur',DPS:'Bali',MNL:'Manila',CGK:'Jakarta',SGN:'Ho Chi Minh City',HAN:'Hanoi',PVG:'Shanghai',CAN:'Guangzhou',BKK:'Bangkok',DEL:'Delhi',AUH:'Abu Dhabi',BNE:'Brisbane'};
 export const city=c=>CITIES[c]||c||'';
+// country of each airport code, from route lookups; Australian codes we already know
+export const CC={};const AU='SYD MEL ADL PER CBR CNS TSV MKY ROK DRW HBA NTL PPP HTI ISA BDB GLT EMD LRE TMW CFS ABX LST AVV OOL MCY ASP BME WTB MOV CNJ KTA BNE'.split(' ');AU.forEach(k=>CC[k]='AU');
+export function isIntl(o){const k=o.other;if(k&&CC[k])return CC[k]!=='AU';if(k&&CITIES[k])return true;return !!(o.reg&&!/^VH-/.test(o.reg))}
 
 // ---------- demo traffic ----------
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -130,7 +133,7 @@ export function makeSim(){
     if(cl==='h'&&TYPES[type]&&TYPES[type][0]!=='h')type=pick(['A333','B789','A359']);
     if(cl==='r'){al=pick(['QLK','QLK','RXA','VOZ','LNK']);type=pick(SMALL.r);dests=['ROK','GLT','BDB','EMD','MKY','TSV','ISA','TMW','CFS','LRE'];lo=1000;hi=2999}
     if(cl==='l'){al=pick(['RFD','NWK','FDA']);type=pick(SMALL.l);dests=['WTB','MCY','OOL','BDB','LRE'];lo=100;hi=999}
-    return{id:'sim'+(++SIM.id),cs:al+(lo+Math.floor(Math.random()*(hi-lo+1))),type,seed:Math.random(),other:pick(dests),alt:0,kt:0,vs:1,vd:0,vrate:0}}
+    const f={id:'sim'+(++SIM.id),cs:al+(lo+Math.floor(Math.random()*(hi-lo+1))),type,seed:Math.random(),other:pick(dests),alt:0,kt:0,vs:1,vd:0,vrate:0};f.intl=isIntl(f);return f}
   function startLeg(f,wps){f.wps=wps;f.i=0;f.u=0;f.s=wps[0].s;f.d=wps[0].d;f.alt=wps[0].alt;f.kt=wps[0].kt;f.hold=wps[0].hold||0;
     const n=wps[1]||wps[0];f.vs=(n.s-f.s)||1e-6;f.vd=(n.d-f.d);const l=Math.hypot(f.vs,f.vd)||1;f.vs/=l;f.vd/=l;if(wps[0].rev){f.vs=-f.vs;f.vd=-f.vd}}
   const busyStands=g=>GATES.some(o=>o!==g&&o.occ&&Math.hypot(o.s-g.s,o.d-g.d)<38);
@@ -235,6 +238,7 @@ export function makeLive(){
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
+    o.intl=isIntl(o);
     if(r&&o.ph==='fly'){const dd=Math.hypot(o.s-ARP.s,o.d-ARP.d);if(dd<130000){if(r[r.length-1]==='BNE')o.ph='arr';else if(r[0]==='BNE')o.ph='dep'}}if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
@@ -244,7 +248,7 @@ export function makeLive(){
       else{list=await getJSON('https://api.adsb.lol/api/0/routeset',8000,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(o=>({callsign:o.cs,lat:-27.38,lng:153.12}))})})}
       for(const o of need)L.routes.set(o.cs,null);
       for(const r of (Array.isArray(list)?list:[])){const codes=String(r._airport_codes_iata||'').split('-').filter(c=>/^[A-Z]{3}$/.test(c));
-        if(r.cities)for(const k in r.cities)if(!CITIES[k]&&r.cities[k])CITIES[k]=String(r.cities[k]).slice(0,24);
+        if(r.cities)for(const k in r.cities)if(!CITIES[k]&&r.cities[k])CITIES[k]=String(r.cities[k]).slice(0,24);if(r.cc)for(const k in r.cc)CC[k]=r.cc[k];
         if(r.callsign&&codes.length>=2&&codes.includes('BNE'))L.routes.set(r.callsign,codes)}}
     catch(e){L.routeFails=(L.routeFails||0)+1;if(L.routeFails>4)L.routesOff=true}};
   return L;

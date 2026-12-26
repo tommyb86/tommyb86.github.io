@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
 #board .rows{flex:1;display:flex;flex-direction:column;gap:4px}
 .brow,.frow{display:flex;align-items:center;gap:5px;border:0;background:none;padding:0;width:100%;text-align:left;min-height:30px}
 .tilewrap{width:30px;height:26px;flex:none}
-.tile{display:grid;place-items:center;width:30px;height:26px;border-radius:4px;font:700 11px/1 Inter,sans-serif;letter-spacing:.3px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.tile.intl{box-shadow:0 0 0 2px #f2b84b}.tile{display:grid;place-items:center;width:30px;height:26px;border-radius:4px;font:700 11px/1 Inter,sans-serif;letter-spacing:.3px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
 .tile.place{background:var(--jac)!important;color:var(--amber)}
 .flap{display:flex;gap:2px}
 .fc{display:inline-grid;place-items:center;width:17px;height:26px;background:var(--cell);border-radius:3px;font:700 15px/1 "Martian Mono",ui-monospace,monospace;color:var(--ink);position:relative;overflow:hidden}
@@ -210,6 +210,6 @@ body.sel #board{display:none}
 </div></div>
 
 <script>window.LITTLE_BNE_PROXY='https://tommyb86-github-io.tomwbawden.workers.dev'; // URL of your live-data proxy (see proxy/worker.js); leave empty to use the public feeds directly</script>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>

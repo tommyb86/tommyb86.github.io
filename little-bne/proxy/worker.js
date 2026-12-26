@@ -42,7 +42,7 @@ export default {
           if (!r.ok) return null;
           const fr = (await r.json()).response?.flightroute; if (!fr) return null;
           const o = fr.origin, d = fr.destination; if (!o?.iata_code || !d?.iata_code) return null;
-          return { callsign: c, _airport_codes_iata: o.iata_code + '-' + d.iata_code, cities: { [o.iata_code]: o.municipality || o.name, [d.iata_code]: d.municipality || d.name } };
+          return { callsign: c, _airport_codes_iata: o.iata_code + '-' + d.iata_code, cities: { [o.iata_code]: o.municipality || o.name, [d.iata_code]: d.municipality || d.name }, cc: { [o.iata_code]: o.country_iso_name, [d.iata_code]: d.country_iso_name } };
         } catch { return null; }
       }));
       return new Response(JSON.stringify(out.filter(Boolean)), { headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=600' } });
