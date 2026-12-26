@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=17',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=18',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -213,57 +213,85 @@ export function makeLive(){
     for(let k=0;k<PROVIDERS.length;k++){const i=(L.prov+k)%PROVIDERS.length;
       try{const P=PROVIDERS[i];if(P.name==='proxy'&&!PROXY)continue;const j=await getJSON(P.url(-27.3842,153.1175,30),P.name==='OpenSky'?14000:7000);const list=P.conv?P.conv(j):(j.ac||j.aircraft||j.planes);if(!Array.isArray(list))throw new Error('unexpected reply');L.ingest(list);L.prov=i;if(P.name==='OpenSky')L.lastOS=performance.now();L.ok=true;L.fails=0;L.busy=false;delete L.errs[PROVIDERS[i].name];return true}catch(e){L.errs[PROVIDERS[i].name]=String(e&&e.message||e)}}
     L.fails++;L.ok=false;L.busy=false;return false};
+  const D2R=Math.PI/180,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+  const polyLen=p=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L};
+  const pointAt=(p,a)=>{for(let i=1;i<p.length;i++){const[x0,y0]=p[i-1],[x1,y1]=p[i];const l=Math.hypot(x1-x0,y1-y0);if(a<=l||i===p.length-1){const u=l?Math.min(1,Math.max(0,a/l)):0;return[x0+(x1-x0)*u,y0+(y1-y0)*u]}a-=l}return p[0]};
+  // round the corners so the plane follows a curve, like a real taxi turn
+  const round=p=>{let q=p;for(let it=0;it<2;it++){const r=[q[0]];for(let i=1;i<q.length-1;i++){const[a0,a1]=q[i-1],[b0,b1]=q[i],[c0,c1]=q[i+1];const l1=Math.hypot(b0-a0,b1-a1)||1,l2=Math.hypot(c0-b0,c1-b1)||1;const k1=Math.min(.25,10/l1),k2=Math.min(.25,10/l2);r.push([b0+(a0-b0)*k1,b1+(a1-b1)*k1],[b0+(c0-b0)*k2,b1+(c1-b1)*k2])}r.push(q[q.length-1]);q=r}return q};
+  const EDGES=Object.keys(EDGE).map(k=>k.split('|'));
+  // put a ground report on the nearest taxiway, lead-in or runway line, preferring lines that match its direction
+  function onNet(s,d,vx,vy){let best=null,bd=45;for(const[a,b]of EDGES){const A=N[a],B=N[b],dx=B.s-A.s,dy=B.d-A.d,l=Math.hypot(dx,dy)||1;let u=((s-A.s)*dx+(d-A.d)*dy)/(l*l);u=Math.max(0,Math.min(1,u));
+    let q=Math.hypot(A.s+dx*u-s,A.d+dy*u-d);if(vx!=null)q+=(1-Math.abs((dx*vx+dy*vy)/l))*15;if(q<bd){bd=q;best={s:A.s+dx*u,d:A.d+dy*u,a,b}}}return best}
+  // the way a taxiing plane went between two reports: along the taxiways, not across the grass
+  function legPath(A,B){const straight=[[A.s,A.d],[B.s,B.d]];
+    if(!A.net||!B.net)return straight;const sl=Math.hypot(B.s-A.s,B.d-A.d);
+    if((A.net.a===B.net.a&&A.net.b===B.net.b)||sl<3)return straight;
+    let best=null,bl=1e18;
+    for(const ai of[A.net.a,A.net.b])for(const bj of[B.net.a,B.net.b]){const r=ai===bj?[ai]:route(ai,bj,true);if(!r)continue;
+      const p=[[A.s,A.d],...r.map(k=>[N[k].s,N[k].d]),[B.s,B.d]];let L=polyLen(p);
+      // a route that starts or ends going against the plane's reported direction is the wrong one
+      const back=(h,x0,y0,x1,y1)=>{if(!h)return 0;const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);return l>1&&(dx*h[0]+dy*h[1])/l<-.3?l*3+40:0};
+      const sc=L+back(A.hv,p[0][0],p[0][1],p[1][0],p[1][1])+back(B.hv,p[p.length-2][0],p[p.length-2][1],p[p.length-1][0],p[p.length-1][1]);
+      if(sc<bl){bl=sc;best=p}}
+    if(!best||polyLen(best)>sl*3+80)return straight;
+    // drop points that make the path double back on itself
+    const out=[best[0]];for(let i=1;i<best.length;i++){const p=best[i];if(i<best.length-1){const q=out[out.length-1],n=best[i+1];if(((p[0]-q[0])*(n[0]-p[0])+(p[1]-q[1])*(n[1]-p[1]))<0&&Math.hypot(p[0]-q[0],p[1]-q[1])<15)continue}out.push(p)}
+    return round(out)}
+  // Live planes are shown a few seconds behind the feed. Knowing the next report as well as the last one lets
+  // every plane glide smoothly between real positions, along the real taxiways, instead of guessing ahead.
   L.ingest=function(list){const t=performance.now();
     for(const a of list){if(a.lat==null||a.lon==null)continue;const ty=(a.t||'').toUpperCase(),cat=a.category||'';
       if(cat[0]==='C'||ty==='GND'||ty==='TWR'||ty==='SERV')continue;
       const id=a.hex,p=llToSD(a.lat,a.lon),ground=a.alt_baro==='ground';
       const alt=ground?0:Math.max(0,(+a.alt_baro||+a.alt_geom||0)-15)*.3048;
-      const trk=a.true_heading??a.track??a.mag_heading,age=a.seen_pos||0;
-      let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0};L.map.set(id,o)}
-      Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,gs:a.gs||0,trk,vrate:a.baro_rate??a.geom_rate??0,ground,
-        ts:p.s,td:p.d,talt:alt,tt:t-age*1000,last:t,from:{s:o.s,d:o.d,alt:o.alt},blend:t});
-      if(trk!=null){const v=trackToSD(trk);o.hvs=v.s;o.hvd=v.d}}
+      const trk=a.true_heading??a.track??a.mag_heading,age=a.seen_pos||0,ft=t-age*1000;
+      let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0,fx:[],delay:7000};L.map.set(id,o)}
+      Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,trk,vrate:a.baro_rate??a.geom_rate??0,last:t,talt:alt,tt:ft});
+      const fx=o.fx,prev=fx[fx.length-1];if(prev&&ft-prev.t<800)continue;
+      const gs=a.gs||0;let hv=null;if(trk!=null){const v=trackToSD(trk);hv=[v.s,v.d]}
+      const F={t:ft,s:p.s,d:p.d,alt,gs,ground,hv};
+      if(ground||alt<8){
+        if(gs<2.5){let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-p.s,G.d-p.d);if(q<gd){gd=q;g=G}}
+          if(g){const sp=standPos(g,cls(ty,cat)[1]||40);F.s=sp.s;F.d=sp.d;F.hv=[g.hs,g.hd];F.stand=1}
+          else{const n=onNet(p.s,p.d);if(n&&Math.hypot(n.s-p.s,n.d-p.d)<25){F.s=n.s;F.d=n.d;F.net=n}}}
+        else{const n=gs>5&&hv?onNet(p.s,p.d,hv[0],hv[1]):onNet(p.s,p.d);if(n){F.s=n.s;F.d=n.d;F.net=n}}}
+      // a ground report that steps backwards a little is noise: hold position instead
+      if(prev&&prev.hv&&F.ground&&prev.ground&&!F.stand){const ds=F.s-prev.s,dd=F.d-prev.d;if(ds*prev.hv[0]+dd*prev.hv[1]<0&&Math.hypot(ds,dd)<20){F.s=prev.s;F.d=prev.d;F.net=prev.net}}
+      F.path=prev?(F.ground&&prev.ground||F.net&&prev.net?legPath(prev,F):null):null;if(F.path)F.len=polyLen(F.path);
+      fx.push(F);if(fx.length>12)fx.shift();
+      // show the plane far enough behind the feed that the next report has usually arrived
+      if(prev){const gap=ft-prev.t;o.gap=o.gap?o.gap*.7+gap*.3:gap}}
     for(const[id,o]of L.map)if(t-o.last>60000)L.map.delete(id);};
-  const D2R=Math.PI/180,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-  // a plane rolling along a runway: lock it to the centreline and the runway's own direction
-  const onRunway=(s,d,h)=>{for(const R of[R1,R2])if(s>R.s0-80&&s<R.s1+80&&Math.abs(d-R.d)<R.w/2+18&&Math.abs(Math.cos(h))>Math.cos(22*D2R))return R;return null};
   L.step=function(t){for(const o of L.map.values()){
-    const dt=Math.min(.25,Math.max(0,(t-(o.lt??t))/1000));o.lt=t;
-    const gnd=o.ground||o.talt<8,dtp=Math.min(Math.max(0,(t-o.tt)/1000),gnd?15:14),spd=(o.gs||0)*.5144;
-    let ex=o.ts,ed=o.td;const ea=Math.max(0,o.talt+(o.ground?0:(o.vrate||0)*.3048/60*dtp));
-    if(!o.placed){o.s=ex;o.d=ed;o.alt=ea;o.placed=1;if(o.hvs!=null){o.vs=o.hvs;o.vd=o.hvd}}
-    let ca=Math.atan2(o.vd,o.vs);
-    if(gnd&&spd>1.5){
-      // where the nose should point: the reported track, unless it suddenly disagrees by more than 100° (noisy ground tracks)
-      let th=o.hvs!=null?Math.atan2(o.hvd,o.hvs):ca;
-      if(Math.abs(wrap(th-ca))>100*D2R){o.flip=o.flip??t;if(t-o.flip<6000)th=ca}else o.flip=null;
-      // dead-reckon the latest fix along that direction
-      ex+=Math.cos(th)*spd*dtp;ed+=Math.sin(th)*spd*dtp;
-      const R=onRunway(ex,ed,th);
-      if(R){ed=R.d;th=Math.cos(th)>0?0:Math.PI}
-      else{const sn=snap(ex,ed,40,Math.cos(th),Math.sin(th));if(sn){ex=sn.s;ed=sn.d;let sa=Math.atan2(sn.uy,sn.ux);if(Math.cos(sa-th)<0)sa+=Math.PI;if(Math.cos(sa-th)>Math.cos(25*D2R))th=sa}}
-      // turn the nose smoothly, no faster than a real aircraft turns on the ground
-      let dA=wrap(th-ca)*(1-Math.exp(-dt/.6));const mx=(R?6:28)*D2R*dt;dA=Math.max(-mx,Math.min(mx,dA));ca+=dA;
-      const hx=Math.cos(ca),hy=Math.sin(ca);
-      // roll forward at the reported speed, then nudge towards the fix: never backwards, never sliding sideways fast
-      o.s+=hx*spd*dt;o.d+=hy*spd*dt;
-      const es=ex-o.s,ee=ed-o.d;
-      if(Math.hypot(es,ee)>200){o.s=ex;o.d=ed}
-      else{let al=es*hx+ee*hy,la=-es*hy+ee*hx;
-        al*=1-Math.exp(-dt/2);al=Math.max(-.6*spd*dt,Math.min(spd*dt,al));
-        la*=1-Math.exp(-dt/1.2);const lm=(R?1.5:2.5)*dt;la=Math.max(-lm,Math.min(lm,la));
-        o.s+=al*hx-la*hy;o.d+=al*hy+la*hx}
-      o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));o.vs=hx;o.vd=hy;o.mvs=null;o.lex=null}
+    const dt=Math.min(.25,Math.max(0,(t-(o.lt??t))/1000));o.lt=t;const fx=o.fx;if(!fx.length)continue;
+    const want=Math.min(16000,Math.max(6500,(o.gap||5000)+2500));o.delay+=Math.max(-100*dt,Math.min(100*dt,want-o.delay));
+    const T=t-o.delay;let i=fx.length-1;while(i>0&&fx[i].t>T)i--;
+    const A=fx[i],B=fx[i+1];let s,d,alt,gs,hx=null,hy=null,ground=A.ground;
+    if(T<=A.t||!B){
+      // no newer report yet: in the air keep flying on, on the ground wait where the last report was
+      const ex=Math.max(0,Math.min(12,(T-A.t)/1000));s=A.s;d=A.d;alt=A.alt;gs=A.gs;
+      if(!A.ground&&A.alt>=8&&A.hv&&T>A.t){const v=A.gs*.5144*ex;s+=A.hv[0]*v;d+=A.hv[1]*v;alt=Math.max(0,alt+(o.vrate||0)*.3048/60*ex)}
+      if(A.hv&&(!A.ground||A.gs>2.5||A.stand)){hx=A.hv[0];hy=A.hv[1]}}
     else{
-      if(o.hvs!=null&&spd>1){ex+=o.hvs*spd*Math.min(dtp,gnd?8:14);ed+=o.hvd*spd*Math.min(dtp,gnd?8:14)}
-      if(gnd){let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-ex,G.d-ed);if(q<gd){gd=q;g=G}}if(g){const Ln=(cls(o.type,o.cat)[1]||40);const p=standPos(g,Ln);ex=p.s;ed=p.d;o.mvs=g.hs;o.mvd=g.hd}else o.mvs=null}
-      const fresh=o.ltt!==o.tt;o.ltt=o.tt;
-      if(!fresh&&o.lex!=null){const ds=ex-o.lex,dd=ed-o.led;if(Math.hypot(ds,dd)<spd*dt*1.6+.03){o.s+=ds;o.d+=dd}}o.lex=ex;o.led=ed;
-      const k=1-Math.exp(-dt/(gnd?1.5:1.1));
-      o.s+=(ex-o.s)*k;o.d+=(ed-o.d)*k;o.alt+=(ea-o.alt)*(1-Math.exp(-dt/.9));
-      let hx=null,hy=null;if(gnd){if(o.mvs!=null){hx=o.mvs;hy=o.mvd}}else if(o.hvs!=null){hx=o.hvs;hy=o.hvd}
-      if(hx!=null){const dA=wrap(Math.atan2(hy,hx)-ca);ca+=dA*(1-Math.exp(-dt/(gnd?.6:.8)));o.vs=Math.cos(ca);o.vd=Math.sin(ca)}}
-    o.kt=o.gs;
+      const D=(B.t-A.t)/1000,u=Math.min(1,Math.max(0,(T-A.t)/(B.t-A.t)));alt=A.alt+(B.alt-A.alt)*u;gs=A.gs+(B.gs-A.gs)*u;
+      if(B.path){
+        // distance along the leg, eased with the reported speeds at both ends (never overshooting)
+        const L=B.len,m=L/D;let v0=A.gs*.5144,v1=B.gs*.5144;v0=Math.min(v0,3*m);v1=Math.min(v1,3*m);
+        const h00=2*u**3-3*u**2+1,h10=u**3-2*u**2+u,h01=-2*u**3+3*u**2,h11=u**3-u**2;
+        let a=Math.max(0,Math.min(L,h10*D*v0+h01*L+h11*D*v1));if(o.lastLeg===B&&a<o.la)a=o.la;o.lastLeg=B;o.la=a;
+        [s,d]=pointAt(B.path,a);const f=pointAt(B.path,Math.min(L,a+5)),b=pointAt(B.path,Math.max(0,a-3));
+        if(L>2&&Math.hypot(f[0]-b[0],f[1]-b[1])>1){hx=f[0]-b[0];hy=f[1]-b[1]}else if(B.hv&&(B.stand||B.gs>2.5)){hx=B.hv[0];hy=B.hv[1]}}
+      else{
+        s=A.s+(B.s-A.s)*u;d=A.d+(B.d-A.d)*u;
+        if(A.hv&&B.hv){const a0=Math.atan2(A.hv[1],A.hv[0]),a1=a0+wrap(Math.atan2(B.hv[1],B.hv[0])-a0)*u;hx=Math.cos(a1);hy=Math.sin(a1)}
+        else if(Math.hypot(B.s-A.s,B.d-A.d)>2){hx=B.s-A.s;hy=B.d-A.d}}
+      ground=u<.5?A.ground:B.ground}
+    if(!o.placed){o.s=s;o.d=d;o.alt=alt;o.placed=1;if(hx!=null){const n=Math.hypot(hx,hy);o.vs=hx/n;o.vd=hy/n}}
+    // small smoothing on top, mostly to soften a fresh plane or a corrected report
+    const k=1-Math.exp(-dt/.15);o.s+=(s-o.s)*k;o.d+=(d-o.d)*k;o.alt+=(alt-o.alt)*(1-Math.exp(-dt/.4));
+    if(Math.hypot(s-o.s,d-o.d)>300){o.s=s;o.d=d}
+    if(hx!=null){const ca=Math.atan2(o.vd,o.vs);let dA=wrap(Math.atan2(hy,hx)-ca)*(1-Math.exp(-dt/(ground?.3:.6)));const mx=(ground?60:20)*D2R*dt;dA=Math.max(-mx,Math.min(mx,dA));const na=ca+dA;o.vs=Math.cos(na);o.vd=Math.sin(na)}
+    o.ground=ground;o.gs=gs;o.kt=gs;
     o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
