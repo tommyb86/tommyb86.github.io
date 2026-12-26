@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=18',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=19',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -231,11 +231,11 @@ export function makeLive(){
       const p=[[A.s,A.d],...r.map(k=>[N[k].s,N[k].d]),[B.s,B.d]];let L=polyLen(p);
       // a route that starts or ends going against the plane's reported direction is the wrong one
       const back=(h,x0,y0,x1,y1)=>{if(!h)return 0;const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);return l>1&&(dx*h[0]+dy*h[1])/l<-.3?l*3+40:0};
-      const sc=L+back(A.hv,p[0][0],p[0][1],p[1][0],p[1][1])+back(B.hv,p[p.length-2][0],p[p.length-2][1],p[p.length-1][0],p[p.length-1][1]);
+      const sc=L+back(A.dir||A.hv,p[0][0],p[0][1],p[1][0],p[1][1])+back(B.hv,p[p.length-2][0],p[p.length-2][1],p[p.length-1][0],p[p.length-1][1]);
       if(sc<bl){bl=sc;best=p}}
     if(!best||polyLen(best)>sl*3+80)return straight;
     // drop points that make the path double back on itself
-    const out=[best[0]];for(let i=1;i<best.length;i++){const p=best[i];if(i<best.length-1){const q=out[out.length-1],n=best[i+1];if(((p[0]-q[0])*(n[0]-p[0])+(p[1]-q[1])*(n[1]-p[1]))<0&&Math.hypot(p[0]-q[0],p[1]-q[1])<15)continue}out.push(p)}
+    const out=[best[0]];for(let i=1;i<best.length;i++){const p=best[i];if(i<best.length-1){const q=out[out.length-1],n=best[i+1];if(((p[0]-q[0])*(n[0]-p[0])+(p[1]-q[1])*(n[1]-p[1]))<0&&Math.hypot(p[0]-q[0],p[1]-q[1])<25)continue}out.push(p)}
     return round(out)}
   // Live planes are shown a few seconds behind the feed. Knowing the next report as well as the last one lets
   // every plane glide smoothly between real positions, along the real taxiways, instead of guessing ahead.
@@ -252,12 +252,17 @@ export function makeLive(){
       const F={t:ft,s:p.s,d:p.d,alt,gs,ground,hv};
       if(ground||alt<8){
         if(gs<2.5){let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-p.s,G.d-p.d);if(q<gd){gd=q;g=G}}
-          if(g){const sp=standPos(g,cls(ty,cat)[1]||40);F.s=sp.s;F.d=sp.d;F.hv=[g.hs,g.hd];F.stand=1}
+          if(g){const sp=standPos(g,cls(ty,cat)[1]||40);F.s=sp.s;F.d=sp.d;F.hv=[g.hs,g.hd];F.stand=1;F.net={s:sp.s,d:sp.d,a:g.node,b:g.node}}
           else{const n=onNet(p.s,p.d);if(n&&Math.hypot(n.s-p.s,n.d-p.d)<25){F.s=n.s;F.d=n.d;F.net=n}}}
-        else{const n=gs>5&&hv?onNet(p.s,p.d,hv[0],hv[1]):onNet(p.s,p.d);if(n){F.s=n.s;F.d=n.d;F.net=n}}}
+        else{const n=gs>3&&hv?onNet(p.s,p.d,hv[0],hv[1]):onNet(p.s,p.d);if(n){F.s=n.s;F.d=n.d;F.net=n}}}
       // a ground report that steps backwards a little is noise: hold position instead
-      if(prev&&prev.hv&&F.ground&&prev.ground&&!F.stand){const ds=F.s-prev.s,dd=F.d-prev.d;if(ds*prev.hv[0]+dd*prev.hv[1]<0&&Math.hypot(ds,dd)<20){F.s=prev.s;F.d=prev.d;F.net=prev.net}}
+      const pdir=prev&&(prev.dir||prev.hv);
+      if(pdir&&F.ground&&prev.ground&&!F.stand&&!prev.stand&&!prev.push){const ds=F.s-prev.s,dd=F.d-prev.d;const q=Math.hypot(ds,dd);if((ds*pdir[0]+dd*pdir[1]<0&&q<35)||(gs<8&&q<8)){F.s=prev.s;F.d=prev.d;F.net=prev.net}}
       F.path=prev?(F.ground&&prev.ground||F.net&&prev.net?legPath(prev,F):null):null;if(F.path)F.len=polyLen(F.path);
+      // the direction the plane arrived from, steadier than a slow plane's reported track
+      if(F.path&&F.len>3){const p=F.path,e=p[p.length-1];let k=p.length-2;while(k>0&&Math.hypot(e[0]-p[k][0],e[1]-p[k][1])<4)k--;const dx=e[0]-p[k][0],dy=e[1]-p[k][1],l=Math.hypot(dx,dy);if(l>1)F.dir=[dx/l,dy/l]}else if(prev&&prev.dir&&!F.stand)F.dir=prev.dir;
+      // leaving a stand slowly is a pushback: the plane moves tail first until it stops
+      if(prev&&F.ground&&!F.stand&&F.gs<8&&(prev.stand||prev.push&&F.gs>=1&&(prev.pushd||0)<150)){F.push=1;F.pushd=(prev.pushd||0)+(F.len||0)}
       fx.push(F);if(fx.length>12)fx.shift();
       // show the plane far enough behind the feed that the next report has usually arrived
       if(prev){const gap=ft-prev.t;o.gap=o.gap?o.gap*.7+gap*.3:gap}}
@@ -280,7 +285,7 @@ export function makeLive(){
         const h00=2*u**3-3*u**2+1,h10=u**3-2*u**2+u,h01=-2*u**3+3*u**2,h11=u**3-u**2;
         let a=Math.max(0,Math.min(L,h10*D*v0+h01*L+h11*D*v1));if(o.lastLeg===B&&a<o.la)a=o.la;o.lastLeg=B;o.la=a;
         [s,d]=pointAt(B.path,a);const f=pointAt(B.path,Math.min(L,a+5)),b=pointAt(B.path,Math.max(0,a-3));
-        if(L>2&&Math.hypot(f[0]-b[0],f[1]-b[1])>1){hx=f[0]-b[0];hy=f[1]-b[1]}else if(B.hv&&(B.stand||B.gs>2.5)){hx=B.hv[0];hy=B.hv[1]}}
+        if(L>=8&&Math.hypot(f[0]-b[0],f[1]-b[1])>1){hx=f[0]-b[0];hy=f[1]-b[1];if(B.push){hx=-hx;hy=-hy}}else if(B.hv&&(B.stand||B.gs>2.5)){hx=B.hv[0];hy=B.hv[1]}}
       else{
         s=A.s+(B.s-A.s)*u;d=A.d+(B.d-A.d)*u;
         if(A.hv&&B.hv){const a0=Math.atan2(A.hv[1],A.hv[0]),a1=a0+wrap(Math.atan2(B.hv[1],B.hv[0])-a0)*u;hx=Math.cos(a1);hy=Math.sin(a1)}
