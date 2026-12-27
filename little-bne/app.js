@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD,standPos} from './core.js?v=22';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS,ROADS,STREETS,COVER} from './ground.js?v=22';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD,standPos} from './core.js?v=23';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS,ROADS,STREETS,COVER} from './ground.js?v=23';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -409,6 +409,8 @@ function sampleHist(t){if(t-lastHist<1000)return;lastHist=t;for(const f of curre
   h.kt.push(f.kt||0);h.ft.push(f.alt*3.2808);h.pos.push([f.s,f.d,f.alt]);for(const k of['kt','ft','pos'])if(h[k].length>150)h[k].shift()}
   if(HIST.size>300)for(const id of HIST.keys())if(!find(id))HIST.delete(id)}
 function journey(f){const arrived=f.kind==='arr'||(f.airAt&&performance.now()-f.airAt<20*60000);
+  // a live plane on the ground that we can't place as arriving or departing gets neutral stages
+  if(mode!=='demo'&&!f.kind&&!arrived&&(f.ph==='taxi'||f.ph==='roll'||f.ph==='park'))return{stops:['Stand','Taxiing','Runway'],i:{park:0,taxi:1,roll:2}[f.ph]??1,arr:null};
   if(f.ph==='fly')return{stops:['Passing BNE'],i:0};
   if(f.ph==='arr'||(arrived&&f.ph!=='dep'))return{stops:['Approach','Landing','Taxi in','Gate'],i:{arr:0,roll:1,taxi:2,park:3}[f.ph]??0,arr:true};
   return{stops:['Gate','Taxi out','Take-off','Climb'],i:{park:0,taxi:1,roll:2,dep:3}[f.ph]??0,arr:false}}
@@ -417,7 +419,7 @@ function renderPanel(full){const f=find(selId);if(!f){deselect();return}const al
   if(full){$('pCs').textContent=f.cs||f.reg||'—';$('pTile').textContent='';$('pTile').append(tile(f));stepKey=''}
   $('pAl').textContent=(al?al[0]:(f.reg||'Aircraft'))+' · '+(info[3]||f.type||'');
   const J=journey(f);const code=f.other||'';const there=city(f.other);
-  $('rA').textContent=J.arr?(code||'···'):'BNE';$('rB').textContent=J.arr?'BNE':(code||'···');$('rCity').textContent=there||(code?'':'Route unknown');
+  $('rA').textContent=J.arr===null?'BNE':J.arr?(code||'···'):'BNE';$('rB').textContent=J.arr===null?'':J.arr?'BNE':(code||'···');$('rCity').textContent=there||(code?'':J.arr===null?'Route unknown':'Route unknown');
   const ph=$('pPh');ph.textContent=PHN[f.ph]||'';ph.style.background=PHC[f.ph]||'#ccc';
   const key=J.stops.join()+J.i;if(key!==stepKey){stepKey=key;const ol=$('steps');ol.textContent='';J.stops.forEach((n,i)=>{const li=document.createElement('li');li.textContent=n;if(i<J.i)li.className='done';if(i===J.i)li.className='now';ol.append(li)})}
   const kt=f.kt||0,ft=f.alt*3.2808,hdg=sdToTrack(f.vs,f.vd),vs=f.vrate||0;

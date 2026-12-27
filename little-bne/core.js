@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=22',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=23',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -239,6 +239,7 @@ export function makeLive(){
     return round(out)}
   // Live planes are shown a few seconds behind the feed. Knowing the next report as well as the last one lets
   // every plane glide smoothly between real positions, along the real taxiways, instead of guessing ahead.
+  const prev0=o=>o.fx[o.fx.length-1];
   L.ingest=function(list){const t=performance.now();
     for(const a of list){if(a.lat==null||a.lon==null)continue;const ty=(a.t||'').toUpperCase(),cat=a.category||'';
       if(cat[0]==='C'||ty==='GND'||ty==='TWR'||ty==='SERV')continue;
@@ -248,10 +249,19 @@ export function makeLive(){
       let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0,fx:[],delay:7000};L.map.set(id,o)}
       Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,trk,vrate:a.baro_rate??a.geom_rate??0,last:t,talt:alt,tt:ft});
       const fx=o.fx,prev=fx[fx.length-1];if(prev&&ft-prev.t<800)continue;
-      const gs=a.gs||0;let hv=null;if(trk!=null){const v=trackToSD(trk);hv=[v.s,v.d]}
-      const F={t:ft,s:p.s,d:p.d,alt,gs,ground,hv};
+      const gs=a.gs||0;let hv=null;
+      // direction of motion: the reported track if there is one. On the ground many transponders send only the nose
+      // heading (and older ones send nonsense), so otherwise use the way the plane actually moved, and the nose only as a last resort.
+      const nose=a.true_heading??a.mag_heading;
+      if(a.track!=null){const v=trackToSD(a.track);hv=[v.s,v.d]}
+      else if(prev0(o)&&Math.hypot(p.s-prev0(o).s,p.d-prev0(o).d)>12&&gs>2){const q=prev0(o),dx=p.s-q.s,dy=p.d-q.d,l=Math.hypot(dx,dy);hv=[dx/l,dy/l]}
+      else if(nose!=null&&(ground?a.version===2:true)){const v=trackToSD(nose);hv=[v.s,v.d]}
+      // a reported track pointing the opposite way to a trustworthy nose heading, at walking pace, is a pushback
+      const tug=ground&&a.version===2&&a.track!=null&&a.true_heading!=null&&gs<8&&Math.abs(((a.track-a.true_heading+540)%360)-180)>150;
+      const F={t:ft,s:p.s,d:p.d,alt,gs,ground,hv,tug};
       if(ground||alt<8){
-        if(gs<2.5){let g=null,gd=30;for(const G of GATES){const q=Math.hypot(G.s-p.s,G.d-p.d);if(q<gd){gd=q;g=G}}
+        if(gs<2.5){let g=null,gd=30;const gone=prev&&(prev.push||prev.left);
+          for(const G of GATES){const q=Math.hypot(G.s-p.s,G.d-p.d);if(q<(gone?10:gd)){gd=q;g=G}}
           if(g){const sp=standPos(g,cls(ty,cat)[1]||40);F.s=sp.s;F.d=sp.d;F.hv=[g.hs,g.hd];F.stand=1;F.net={s:sp.s,d:sp.d,a:g.node,b:g.node}}
           else{const n=onNet(p.s,p.d);if(n&&Math.hypot(n.s-p.s,n.d-p.d)<25){F.s=n.s;F.d=n.d;F.net=n}}}
         else{const n=gs>3&&hv?onNet(p.s,p.d,hv[0],hv[1]):onNet(p.s,p.d);if(n){F.s=n.s;F.d=n.d;F.net=n}}}
@@ -262,7 +272,9 @@ export function makeLive(){
       // the direction the plane arrived from, steadier than a slow plane's reported track
       if(F.path&&F.len>3){const p=F.path,e=p[p.length-1];let k=p.length-2;while(k>0&&Math.hypot(e[0]-p[k][0],e[1]-p[k][1])<4)k--;const dx=e[0]-p[k][0],dy=e[1]-p[k][1],l=Math.hypot(dx,dy);if(l>1)F.dir=[dx/l,dy/l]}else if(prev&&prev.dir&&!F.stand&&gs>=2.5)F.dir=prev.dir;
       // leaving a stand slowly is a pushback: the plane moves tail first until it stops
-      if(prev&&F.ground&&!F.stand&&F.gs<8&&(prev.stand||prev.push&&F.gs>=1&&(prev.pushd||0)<150)){F.push=1;F.pushd=(prev.pushd||0)+(F.len||0)}
+      if(prev&&F.ground&&!F.stand&&F.gs<8&&(F.tug||prev.stand||prev.push&&F.gs>=1&&(prev.pushd||0)<150)){F.push=1;F.pushd=(prev.pushd||0)+(F.len||0)}
+      // remember that this plane has left a stand: it is departing, and must not be snapped back onto a gate
+      if(prev&&!F.stand&&(prev.stand||prev.left||F.push))F.left=1;if(F.left||F.push)o.leftStand=1;if(F.stand)o.seenAtStand=1;
       if(F.push||gs<2.5)F.dir=null;
       fx.push(F);if(fx.length>12)fx.shift();
       // show the plane far enough behind the feed that the next report has usually arrived
@@ -302,6 +314,9 @@ export function makeLive(){
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
     o.intl=isIntl(o);
+    // arriving or departing: from the route when known, otherwise from what we've seen the plane do
+    {const air=o.airAt&&t-o.airAt<30*60000;o.kind=r&&r[r.length-1]==='BNE'&&r[0]!=='BNE'?'arr':r&&r[0]==='BNE'&&r[r.length-1]!=='BNE'?'dep':air?'arr':o.leftStand?'dep':(o.ph==='park'&&o.seenAtStand)?'park':null;
+      if(o.ph!=='park'&&o.ph!=='taxi'&&o.ph!=='roll'&&!r)o.kind=o.ph==='arr'?'arr':o.ph==='dep'?'dep':o.kind}
     if(r&&o.ph==='fly'){const dd=Math.hypot(o.s-ARP.s,o.d-ARP.d);if(dd<130000){if(r[r.length-1]==='BNE')o.ph='arr';else if(r[0]==='BNE')o.ph='dep'}}if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
