@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD,standPos} from './core.js?v=25';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS,ROADS,STREETS,COVER} from './ground.js?v=25';
+import {makeFly} from './fly.js?v=26';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD,standPos} from './core.js?v=26';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS,ROADS,STREETS,COVER} from './ground.js?v=26';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -477,7 +478,7 @@ function tap(x,y){if(camMode==='cockpit')return;let best=null,bd=40;for(const f 
 $('bIn').onclick=()=>zoomBy(.6);$('bOut').onclick=()=>zoomBy(1/.6);$('bHome').onclick=()=>{deselect();flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:1500,toT:HOME.t.clone(),toP:HOME.p.clone()}};
 function zoomBy(k){const off=camera.position.clone().sub(controls.target);const n=off.multiplyScalar(k);if(n.length()<controls.minDistance||n.length()>controls.maxDistance)return;flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:450,toT:controls.target.clone(),toP:controls.target.clone().add(n)}}
 const goTerm=n=>{const p=PLACES.find(q=>q[0]===n);deselect();const t=V(p[1],p[2],0);flight={from:camera.position.clone(),fromT:controls.target.clone(),t0:performance.now(),dur:1400,toT:t,toP:t.clone().add(new THREE.Vector3(-420,520,560))}};
-$('bDom').onclick=()=>goTerm('Domestic terminal');$('bInt').onclick=()=>goTerm('International terminal');
+$('bDom').onclick=()=>goTerm('Domestic terminal');$('bInt').onclick=()=>goTerm('International terminal');$('bFly').onclick=()=>flyStart();
 $('bLab').onclick=()=>{showLabels=!showLabels;$('bLab').setAttribute('aria-pressed',String(showLabels))};
 $('bFind').onclick=openFind;$('fClose').onclick=closeFind;$('q').addEventListener('input',()=>renderFind(false));
 document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>{findTab=b.dataset.t;document.querySelectorAll('#ftabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('q').placeholder=findTab==='flights'?'Flight, airline, city or type':'Place';renderFind(true)});
@@ -591,6 +592,36 @@ const TRAFFIC=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
     mesh.instanceMatrix.needsUpdate=true;hp.needsUpdate=true;tp.needsUpdate=true}
   function setNight(n){lampPts.material.opacity=Math.min(1,n*1.3);pool.material.opacity=Math.min(.45,n*.5);head.material.opacity=Math.min(1,n*1.4);tail.material.opacity=Math.min(1,n*1.4)}
   return{update,setNight,cars,count:cars.length,lamps:lamps.length}})();
+// ---------- fly mode ----------
+const ME={id:'__me',cs:'QFA1',type:'B738',cat:'A3',s:0,d:0,alt:600,vs:1,vd:0,kt:200,ph:'fly',static:false};
+const FLY=makeFly({THREE,scene,camera,controls,mergeGeometries,WIN,GLOW,FB,
+  onEnter(){document.body.classList.add('flying');deselect();$('find').classList.remove('on');scene.fog.near=2500;scene.fog.far=7500},
+  onExit(){flyLOD(true);document.body.classList.remove('flying');scene.fog.near=9000;scene.fog.far=30000;dropVisual('__me');camera.up.set(0,1,0);controls.target.set(900,0,-650);camera.position.set(-600,1900,1250);controls.update()}});
+// while flying, draw only the airport's trees, parked cars and lamps that are near the plane (phones thank us)
+const FLYLOD=[];let flyTick=0;
+function flyLOD(reset){if(reset){for(const o of FLYLOD){o.instanceMatrix.array.set(o.__all);o.count=o.__n;o.instanceMatrix.needsUpdate=true;if(o.instanceColor){o.instanceColor.array.set(o.__col);o.instanceColor.needsUpdate=true}o.boundingSphere=null;o.visible=o.__vis}FLYLOD.length=0;return}
+  if(!FLYLOD.length)for(const o of scene.children)if(o.isInstancedMesh&&o.count>=3000){o.__all=o.instanceMatrix.array.slice();o.__n=o.count;o.__vis=o.visible;if(o.instanceColor)o.__col=o.instanceColor.array.slice();FLYLOD.push(o)}
+  if(flyTick++%20)return;const cx=camera.position.x,cz=camera.position.z,R2=6500*6500;
+  for(const o of FLYLOD){const A=o.__all,M=o.instanceMatrix.array,C=o.__col,IC=o.instanceColor&&o.instanceColor.array;let n=0;
+    for(let i=0;i<o.__n;i++){const x=A[i*16+12]-cx,z=A[i*16+14]-cz;if(x*x+z*z>R2)continue;if(n!==i)for(let k=0;k<16;k++)M[n*16+k]=A[i*16+k];if(C&&n!==i)for(let k=0;k<3;k++)IC[n*3+k]=C[i*3+k];n++}
+    o.count=n;o.instanceMatrix.needsUpdate=true;if(IC)o.instanceColor.needsUpdate=true;o.boundingSphere=null}}
+function flyStart(){// start over the airport, heading for the city
+  const yaw=Math.atan2(4800-900,-10800-1500);FLY.place(1500,900,450,yaw,105);FLY.enter()}
+{const hud=document.createElement('div');hud.id='flyhud';hud.innerHTML='<div id="fhv"></div><div class="fbtns"><button type="button" id="fThrUp" aria-label="More power">＋</button><button type="button" id="fThrDn" aria-label="Less power">－</button><button type="button" id="fExit">Land</button></div><div id="fhint">Drag to steer, up to climb · ＋/－ for power</div><form id="fgo"><input id="fq" type="search" placeholder="Fly to a suburb or street" autocomplete="off" enterkeyhint="go"><span id="fmsg"></span></form>';document.body.append(hud);
+  $('fExit').onclick=()=>FLY.exit();
+  // jump to a place by name (OpenStreetMap's own search, limited to Greater Brisbane)
+  $('fgo').onsubmit=async e=>{e.preventDefault();const q=$('fq').value.trim();if(!q)return;$('fmsg').textContent='Searching…';
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=152.80,-27.05,153.30,-27.85&q='+encodeURIComponent(q));const j=await r.json();
+      if(!j.length){$('fmsg').textContent='Not found in Greater Brisbane';return}const p=llToSD(+j[0].lat,+j[0].lon);
+      FLY.place(p.s-Math.cos(FLY.st.yaw)*900,p.d-Math.sin(FLY.st.yaw)*900,300,FLY.st.yaw,90);FLY.st.cam=null;$('fmsg').textContent=j[0].display_name.split(',').slice(0,2).join(',');$('fq').blur()}
+    catch(err){$('fmsg').textContent='Search is unavailable right now'}};
+  $('fgo').addEventListener('pointerdown',e=>e.stopPropagation());const thr=(dv)=>{FLY.st.thr=Math.max(0,Math.min(1,FLY.st.thr+dv))};
+  for(const[id,dv]of[['fThrUp',.12],['fThrDn',-.12]]){const b=$(id);let tmr=null;b.onpointerdown=e=>{e.stopPropagation();thr(dv);tmr=setInterval(()=>thr(dv/3),120)};b.onpointerup=b.onpointerleave=()=>clearInterval(tmr)}
+  let drag=null;const cv=renderer.domElement;
+  cv.addEventListener('pointerdown',e=>{if(!FLY.on)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};$('fhint').style.opacity=0},{capture:true});
+  addEventListener('pointermove',e=>{if(!FLY.on||!drag||e.pointerId!==drag.id)return;FLY.st.sx=Math.max(-1,Math.min(1,(e.clientX-drag.x)/90));FLY.st.sy=Math.max(-1,Math.min(1,(e.clientY-drag.y)/90))});
+  const end=e=>{if(drag&&e.pointerId===drag.id){drag=null;FLY.st.sx=0;FLY.st.sy=0}};addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  addEventListener('keydown',e=>{if(FLY.on){FLY.st.keys[e.key]=true;if(e.key==='Escape')FLY.exit()}});addEventListener('keyup',e=>{FLY.st.keys[e.key]=false})}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;
   if(t-lastSun>20000){updateSun();lastSun=t}
   if(mode==='demo')sim.tick(dt);else live.step(t);TRAFFIC.update(dt);GSE.update(dt,t);
@@ -611,6 +642,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
     const sd=sunDir.y>.12?sunDir:null;const off=sd?Math.min(f.alt/sd.y,6000):0;v.sh.position.set(p.x-(sd?sd.x*off:0),.6,p.z-(sd?sd.z*off:0));
     v.sh.rotation.set(0,yaw,0);v.sh.scale.set(v.L*k*1.05,1,v.S*k*1.05);v.sh.material.opacity=(sd?.32:.12)*Math.max(0,1-f.alt/2500);v.sh.visible=v.sh.material.opacity>.02;
     v.g.visible=!(camMode==='cockpit'&&f.id===selId)&&!(dCam>32000&&f.id!==selId)}
+  if(FLY.on){const v=visualFor(ME);seen.add('__me');v.g.scale.setScalar(1);if(!v.dim){v.dim=1;for(const sp of[v.red,v.grn,v.bea,v.str])sp.scale.multiplyScalar(.3)}v.red.visible=v.grn.visible=night>.25;v.str.visible=blink;v.bea.visible=bk2;FLY.update(dt,v.g);flyLOD(false);ME.s=FLY.st.s;ME.d=FLY.st.d;ME.alt=FLY.st.alt;v.sh.visible=false;
+    $('fhv').textContent=`${Math.round(FLY.st.v/.5144)} kt · ${Math.round(FLY.st.alt/.3048).toLocaleString()} ft · ${String(Math.round(sdToTrack(Math.cos(FLY.st.yaw),Math.sin(FLY.st.yaw)))%360).padStart(3,'0')}°`}
   for(const id of[...VIS.keys()])if(!seen.has(id))dropVisual(id);
   // runway strobe
   if(night>.25){const R=RUNWAYS[Math.floor(t/1400)%2];const e=RWY==='19'?R.s1:R.s0,g=RWY==='19'?1:-1;const run=Math.floor(t/70)%20;strobe.visible=run<15;strobe.position.set(e+g*(15-run)*60,4,-R.d);strobe.material.opacity=night}else strobe.visible=false;
@@ -621,7 +654,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
     const off=sunDir.y>.15?c.sp.position.y/sunDir.y:0;c.sh.position.set(c.sp.position.x-sunDir.x*off,.8,c.sp.position.z-sunDir.z*off);c.sh.material.opacity=sunDir.y>.15?.13*cloudCover*1.5:0;c.sh.visible=c.sh.material.opacity>.01}
   // cameras
   const f=selId?find(selId):null;
-  if(camMode==='cockpit'&&f){const v=VIS.get(f.id);const yaw=heading(f);const fw=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  if(FLY.on){}
+  else if(camMode==='cockpit'&&f){const v=VIS.get(f.id);const yaw=heading(f);const fw=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
     const eye=v.g.position.clone().addScaledVector(fw,v.L*.44).add(new THREE.Vector3(0,v.mdl.D*.28,0));camera.position.copy(eye);
     const pitch=(v.pitch||0)*.7-.06;const look=eye.clone().addScaledVector(fw,100);look.y+=Math.tan(pitch)*100;camera.up.set(0,1,0);camera.lookAt(look);camera.rotateZ(-(v.roll||0)*.8)}
   else if(camMode==='chase'&&f){const v=VIS.get(f.id);const tgt=V(f.s,f.d,f.alt+(v?v.mdl.D*.5:2));
@@ -648,4 +682,4 @@ setInterval(()=>{if(live.ok)live.lookupRoutes()},30000);
 weather();setInterval(weather,10*60000);
 $('loading').classList.add('done');
 requestAnimationFrame(frame);
-window.__bne={traffic:TRAFFIC,scene,camera,controls,select,setCam,current,renderer};
+window.__bne={THREE,traffic:TRAFFIC,fly:FLY,flyStart,scene,camera,controls,select,setCam,current,renderer};

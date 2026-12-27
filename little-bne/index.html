@@ -132,6 +132,15 @@ body.sel #board{display:none}
 @media (max-width:430px){.fc{width:11.5px;height:22px;font-size:12px}.flap{gap:1.5px}.brow,.frow{gap:4px}.f-ic{width:16px;height:16px}#bFind{width:46px}.tile,.tilewrap{width:24px;height:22px;font-size:10px}#brand h1{font-size:20px}#wx .t{font-size:17px}#clock{width:44px;height:44px}#facts{grid-template-columns:repeat(2,minmax(0,1fr))}.st b{font-size:16px}}
 @media (prefers-reduced-motion:reduce){#panel{transition:none}#status.live i{animation:none}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#flyhud{display:none;position:fixed;left:0;right:0;bottom:calc(12px + var(--sab));z-index:6;pointer-events:none;justify-content:center;align-items:flex-end;gap:10px;flex-wrap:wrap}
+body.flying #flyhud{display:flex}body.flying #ctl,body.flying #panel,body.flying #find,body.flying #board,body.flying #bFind{display:none!important}
+#fhv{pointer-events:none;background:rgba(30,24,48,.86);color:#fff;font:700 15px/1 "Martian Mono",ui-monospace,monospace;padding:12px 14px;border-radius:12px}
+#flyhud .fbtns{display:flex;gap:6px;pointer-events:auto}#flyhud button{pointer-events:auto;min-width:48px;height:44px;border:0;border-radius:12px;background:#f2b84b;color:#231a3a;font:700 18px/1 Inter,system-ui,sans-serif;padding:0 14px}
+#fgo{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--sat,0px));pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(92vw,360px)}
+#fq{width:100%;height:42px;border-radius:12px;border:0;padding:0 14px;font:600 16px Inter,system-ui,sans-serif;background:rgba(30,24,48,.88);color:#fff}
+#fmsg{color:#fff;font:600 13px Inter,system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+body.flying #top{display:none}
+#fhint{position:fixed;left:0;right:0;top:45%;text-align:center;color:#fff;font:600 15px Inter,system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.6);transition:opacity .6s;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}</script>
 </head>
@@ -162,6 +171,7 @@ body.sel #board{display:none}
 <div id="ctl" class="sign">
   <button id="bDom" class="tb" type="button" aria-label="Go to the domestic terminal">DOM</button>
   <button id="bInt" class="tb" type="button" aria-label="Go to the international terminal">INT</button>
+  <button id="bFly" class="tb" type="button" aria-label="Fly a plane over Brisbane">FLY</button>
   <button id="bOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
   <button id="bIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
   <button id="bHome" type="button" aria-label="Show whole airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -210,6 +220,6 @@ body.sel #board{display:none}
 </div></div>
 
 <script>window.LITTLE_BNE_PROXY='https://tommyb86-github-io.tomwbawden.workers.dev'; // URL of your live-data proxy (see proxy/worker.js); leave empty to use the public feeds directly</script>
-<script type="module" src="app.js?v=25"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>
