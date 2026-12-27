@@ -1,6 +1,6 @@
 // The birds in your flock: one mesh per kind, with a standing pose and a flying pose the graphics chip blends between, and wings that really beat.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=5';
+import { Mesher } from './city.js?v=6';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const K = C(0x25222a), W = C(0xf8f4ea), LEG = C(0x5a2b33);
 // len and fat: body; wing: span of one wing; neck, bill: lengths; colours for body, belly, wing, wing tip, tail, head, bill, legs
@@ -35,12 +35,15 @@ function draw(s, fly) { const M = new Mesher(), w = [], n0 = () => M.p.length / 
     // finger feathers
     for (let i = 0; i < 4; i++) { const u0 = 1, a = at(N, .1 + i * .22), q = fly ? [e * (.16 - i * .025), -.005, -.05 - i * .035] : [0, -.02, -.09]; M.tri([a[0], a[1], a[2] + .025], [a[0], a[1], a[2] - .035], [a[0] + q[0], a[1] + q[1], a[2] + q[2]], s.tip); w.push(u0, u0, 1.2); } }
   return { g: M.build(), w }; }
-const PATCH = `attribute vec3 aFly,aFlyN;attribute float aW;attribute vec4 iM;
+const PATCH = `attribute vec3 aFly,aFlyN;attribute float aW;uniform vec4 iM;
   // iM: beat phase, how open the wings are, how hard they beat, how far down the head is
   vec3 bird(){vec3 p=mix(position,aFly,iM.y);float s=aW;float b=sin(iM.x-s*.9)*iM.z+.1;p.y+=iM.y*(b*s*(.42+s*.3));p.x*=1.-iM.y*s*abs(b)*.13;p.y+=iM.y*-sin(iM.x)*iM.z*.035*step(s,.001);
     float h=smoothstep(.12,.34,p.z)*(1.-iM.y)*iM.w;p.y-=h*p.y*.62;p.z+=h*.05;return p;}`;
-export function makeMates(kind, max) { const a = draw(KINDS[kind], false), b = draw(KINDS[kind], true), g = a.g; if (a.w.length !== b.w.length || g.attributes.position.count !== b.g.attributes.position.count || a.w.length !== g.attributes.position.count) throw new Error('mate mesh ' + kind + ' ' + [a.w.length, b.w.length, g.attributes.position.count, b.g.attributes.position.count]);
-  g.setAttribute('aFly', b.g.attributes.position); g.setAttribute('aFlyN', b.g.attributes.normal); g.setAttribute('aW', new THREE.Float32BufferAttribute(a.w, 1)); const iM = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); iM.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iM', iM);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(mix(normal,aFlyN,iM.y)+vec3(0.,.0001,0.));').replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
-  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
-  const q = new THREE.InstancedMesh(g, mat, max); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.customDepthMaterial = dm; q.castShadow = true; q.frustumCulled = false; q.count = 0; return { mesh: q, iM }; }
+// Each bird is a mesh of its own, placed the same way as the player's bird, so the two always move together on screen.
+const GEO = {}; export function makeMate(kind) { let g = GEO[kind];
+  if (!g) { const a = draw(KINDS[kind], false), b = draw(KINDS[kind], true); g = GEO[kind] = a.g; if (a.w.length !== b.w.length || g.attributes.position.count !== b.g.attributes.position.count || a.w.length !== g.attributes.position.count) throw new Error('mate mesh ' + kind);
+    g.setAttribute('aFly', b.g.attributes.position); g.setAttribute('aFlyN', b.g.attributes.normal); g.setAttribute('aW', new THREE.Float32BufferAttribute(a.w, 1)); }
+  const iM = { value: new THREE.Vector4() }, mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  mat.onBeforeCompile = s => { s.uniforms.iM = iM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(mix(normal,aFlyN,iM.y)+vec3(0.,.0001,0.));').replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
+  dm.onBeforeCompile = s => { s.uniforms.iM = iM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
+  const q = new THREE.Mesh(g, mat); q.customDepthMaterial = dm; q.castShadow = true; q.frustumCulled = false; q.visible = false; q.rotation.order = 'YXZ'; return { mesh: q, iM: iM.value }; }
