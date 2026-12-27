@@ -72,7 +72,7 @@ export const PLACES = [
 ].map(([k, name, x, z, r, line]) => ({ k, name, x, z, r, line }));
 
 export const RUNS = [
-  { k: 'night', name: 'Bin night', type: 'score', t: 180, x: -126, z: 446, med: [5000, 11000, 20000], d: 'Three minutes, South Bank. Eat everything.' },
+  { k: 'night', name: 'Bin night', type: 'score', t: 180, x: -126, z: 446, med: [4000, 9000, 16000], d: 'Three minutes, South Bank. Eat everything.' },
   { k: 'mall', name: 'Mall rush', type: 'bin', t: 90, x: 126, z: -430, med: [5, 8, 12], d: 'Ninety seconds. Tip as many bins as you can.' },
   { k: 'picnic', name: 'Picnic pirate', type: 'pinch', t: 90, x: 2687, z: -468, med: [6, 12, 20], d: 'Ninety seconds in New Farm Park. Pinch lunches.' },
   { k: 'river', name: 'River run', type: 'ring', d: 'South Bank to the Story Bridge by river.' },

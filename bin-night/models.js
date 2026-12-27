@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js';
+import { Mesher, U } from './city.js?v=4';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
@@ -191,6 +191,19 @@ export function makeNest() { const M = new Mesher(), cs = [0x8a6a42, 0xa8855a, 0
   const G = new THREE.Group(), a = new THREE.Mesh(M.build(), lam()), b = new THREE.Mesh(T.build(), lam()); a.castShadow = b.castShadow = true; G.add(a, b); return G; }
 
 // ---------- power-ups ----------
+// what the nest grows into: each step stays, so a full one has the lot
+export function nestGeo(n) { const M = new Mesher(), tw = [0x8a6a42, 0xa8855a, 0x6b5030, 0xb89a6c].map(C), ring = (y, r, k, q) => { for (let i = 0; i < k; i++) { const a = i * 2.399, R = r + (i % 5) * .12, t = a + 1.4 + (i % 3) * .3; M.beam([Math.sin(a) * R, y + (i % 7) * .07, Math.cos(a) * R], [Math.sin(a) * R + Math.sin(t) * 1.3, y + .14 + (i % 7) * .07, Math.cos(a) * R + Math.cos(t) * 1.3], .08, tw[(i + q) % 4], 4); } };
+  if (!n) { M.box(0, -.2, 0, .1, .05, .1, tw[2]); return M.build(); }
+  const blue = C(0x2f6fc4), red = C(0xd8322c), cream = C(0xf4efe2), gold = C(0xffc21a), grey = C(0x8c9096), pole = C(0x5b4a40);
+  ring(-.05, 2.1, 40, 0); for (const [x, z, a, c] of [[1.9, .9, .4, blue], [2.25, -.35, -.2, red]]) { const s = Math.sin(a), k = Math.cos(a); for (let j = 0; j < 4; j++) { const q = a + j * 1.5708; for (let r = 0; r < 3; r++) M.box(x + Math.sin(q) * .36, .12 + r * .21, z + Math.cos(q) * .36, .74, .1, .05, c, q); } M.box(x, .1, z, .7, .05, .7, c, a); }
+  if (n > 1) for (const [x, z] of [[-2.3, -1.7], [2.3, -1.9], [-1.9, 2.2]]) M.beam([x, 0, z], [x * 1.05, 2.9, z * 1.05], .1, pole, 6);
+  if (n > 2) { M.beam([-2.5, 0, .2], [-2.5, 8.2, .2], .13, grey, 7); for (const y of [2.4, 4.2, 6]) M.beam([-2.85, y, .2], [-2.15, y, .2], .07, grey, 5); cyl(M, -2.5, 7.5, .2, .55, .75, .45, cream, 10); M.tri([-2.5, 8.2, .2], [-2.5, 9.4, .2], [-1.0, 8.8, .2], red); M.beam([-2.5, 8.2, .2], [-2.5, 9.5, .2], .06, grey, 5); }
+  if (n > 3) { M.box(-1.7, .1, 1.35, .95, .55, .6, red, .5); M.box(-1.7, .65, 1.35, 1, .16, .65, cream, .5); M.beam([-2.1, .75, 1.55], [-1.3, .75, 1.15], .07, cream, 5); }
+  if (n > 4) { ring(-1.5, 2.3, 46, 1); cyl(M, 0, -1.75, 0, 2.3, 1.7, .35, tw[2], 16); for (let i = 0; i < 5; i++) { const a = i * 1.257; M.beam([Math.sin(a) * 2.3, -1.5, Math.cos(a) * 2.3], [Math.sin(a) * 2.2, 0, Math.cos(a) * 2.2], .12, pole, 5); } }
+  if (n > 5) { const w = 1.1, N = 9, P = i => { const t = i / (N - 1) * 1.15; return [2.4 + Math.sin(t) * 3, .05 + (1 - Math.cos(t)) * 3]; }; for (let i = 0; i < N - 1; i++) { const [a, b] = P(i), [c, d] = P(i + 1); M.quad([a, b, 1.6 - w], [a, b, 1.6 + w], [c, d, 1.6 + w], [c, d, 1.6 - w], i % 2 ? C(0xc98a3c) : C(0xb87a30)); M.quad([a, b, 1.6 + w], [a, b, 1.6 - w], [c, d, 1.6 - w], [c, d, 1.6 + w], tw[2]); } const [e, f] = P(N - 1); for (const z of [1.6 - w, 1.6 + w]) M.beam([e, f, z], [e - .4, -1.2, z], .11, pole, 5); }
+  if (n > 6) { for (let i = 0; i < 6; i++) { const a = i * 1.047 + .5; M.beam([Math.sin(a) * 2.5, 0, Math.cos(a) * 2.5], [Math.sin(a) * 2.5, 5.6, Math.cos(a) * 2.5], .16, cream, 8); } cyl(M, 0, 5.6, 0, 2.95, 2.95, .3, cream, 24); const g = new THREE.SphereGeometry(2.45, 22, 12, 0, 7, 0, Math.PI / 2); g.scale(1, 1.15, 1); g.translate(0, 5.9, 0); M.geo(g.toNonIndexed(), gold); taper(M, [[0, 8.6, 0], [0, 9.1, 0], [0, 10.1, 0]], [.2, .3, .03], [gold, gold, gold], 9); }
+  return M.build(); }
+export function nestLights(n) { const M = new Mesher(), cs = [0xffd96a, 0xff7a6c, 0x7fd4f4, 0x9be08a, 0xffb0d8].map(C), P = [[-2.42, 2.9, -1.8], [2.42, 2.9, -2], [-2, 2.9, 2.3]]; if (n < 2) { M.box(0, -.3, 0, .01, .01, .01, cs[0]); return M.build(); } let q = 0; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3]; for (let k = 0; k < 9; k++) { const t = k / 9, y = a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .7; ell(M, a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t, .11, .13, .11, cs[q++ % 5], 6, 5); } } return M.build(); }
 export const POWER = [
   { k: 'turbo', name: 'Iced coffee', d: 'Zoom! You fly nearly twice as fast', t: 18, c: 0xb9784a, css: '#d99a6a', raw: M => { M.box(0, 0, 0, .5, .78, .5, C(0xf6ead6)); M.box(0, .2, 0, .52, .3, .52, C(0x9a5a34)); M.quad([-.25, .78, -.25], [.25, .78, -.25], [.25, 1.02, 0], [-.25, 1.02, 0], C(0xf6ead6)); M.quad([-.25, .78, .25], [.25, .78, .25], [.25, 1.02, 0], [-.25, 1.02, 0], C(0xe8d8bc)); M.tri([.25, .78, -.25], [.25, .78, .25], [.25, 1.02, 0], C(0xe8d8bc)); M.tri([-.25, .78, -.25], [-.25, .78, .25], [-.25, 1.02, 0], C(0xe8d8bc)); M.box(0, 1, 0, .5, .14, .05, C(0x9a5a34)); M.beam([.1, .86, .1], [.2, 1.35, .16], .05, C(0xd8322c), 6); } },
   { k: 'big', name: 'Giant mango', d: 'Big bird! Walk into bins to knock them flat', t: 18, c: 0xff9a2c, css: '#ffa63c', raw: M => { ell(M, 0, .5, 0, .42, .5, .36, C(0xffa81a), 14, 10, .2); ell(M, .14, .62, .08, .3, .34, .3, C(0xf0602a), 12, 8, .2); M.beam([0, .95, 0], [.03, 1.12, 0], .06, C(0x5a3a22), 5); M.quad([.03, 1.08, 0], [.22, 1.22, .1], [.46, 1.12, 0], [.22, 1.12, -.1], C(0x4f8f34)); } },

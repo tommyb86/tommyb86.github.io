@@ -1,10 +1,22 @@
 // The long game: crumbs make levels, levels make skills, and the locals hand out jobs, votes and hats.
-export const MAXLV = 15;
-export const needFor = lv => Math.round(300 * (lv - 1) ** 1.35 / 50) * 50 + (lv > 1 ? 200 : 0); // crumbs to go from lv-1 to lv
+export const MAXLV = 40;
+// To level 15 the steps grow gently. After that each one is a good deal bigger than the last.
+export const needFor = lv => { const v = lv <= 15 ? 800 * (lv - 1) ** 1.12 - 400 : 23000 * 1.05 ** (lv - 16); return Math.round(v / 50) * 50; };
 const SUM = [0, 0]; for (let i = 2; i <= MAXLV; i++) SUM[i] = SUM[i - 1] + needFor(i);
-export const levelOf = xp => { let l = 1; while (l < MAXLV && xp >= SUM[l + 1]) l++; return { lv: l, f: l === MAXLV ? 1 : (xp - SUM[l]) / (SUM[l + 1] - SUM[l]), have: Math.round(xp - SUM[l]), need: l === MAXLV ? 0 : SUM[l + 1] - SUM[l] }; };
-export const TITLES = [[1, 'Fledgling'], [3, 'Tip turkey'], [5, 'Certified bin chicken'], [7, 'Picnic pirate'], [9, 'Wheelie bin sommelier'], [11, 'Food court legend'], [13, 'Alderbird']];
-export const titleOf = (lv, mayor) => mayor ? 'Lord Mayor of Bins' : [...TITLES].reverse().find(t => lv >= t[0])[1];
+export const sumTo = lv => SUM[Math.min(MAXLV, lv)];
+export const levelOf = (xp, cap = MAXLV) => { let l = 1; const top = Math.min(cap, MAXLV); while (l < top && xp >= SUM[l + 1]) l++; if (l === MAXLV) return { lv: l, f: 1, have: 0, need: 0 }; const need = SUM[l + 1] - SUM[l], have = Math.min(need, Math.round(xp - SUM[l])); return { lv: l, f: Math.max(0, have / need), have, need }; };
+// The first version stopped at 15 and got there far too fast. Its sums are kept so that nobody who played it loses a level.
+export const oldLevel = xp => { let l = 1, a = 0; for (; l < 15; l++) { const n = Math.round(300 * l ** 1.35 / 50) * 50 + 200; if (xp < a + n) return { lv: l, f: (xp - a) / n, over: 0 }; a += n; } return { lv: 15, f: 0, over: xp - a }; };
+// Every fifth level from 15 has a trial in front of it. Crumbs alone won't get you past.
+export const TRIALS = [
+  { id: 'blitz', at: 15, n: 8, t: 'bin', secs: 90, name: 'Bin blitz', todo: 'Tip 8 bins in 90 seconds', tip: 'The clock starts with the first bin' },
+  { id: 'slip', at: 20, n: 3, t: 'slip', name: 'Clean getaway', todo: 'Lose Bazza 3 times in a row without being blown over', tip: 'Make a ruckus, then get up high and away' },
+  { id: 'show', at: 25, n: 5, t: 'medal', name: 'Show-off', todo: 'Win silver or better in 5 arcade runs', tip: 'Medals you already have count' },
+  { id: 'haul', at: 30, n: 5000, t: 'fly', name: 'The long haul', todo: 'Fly 5 km without touching down', tip: 'Roofs, water and streets all count as down' },
+  { id: 'gold', at: 35, n: 40, t: 'gold', name: 'Forty golden chips', todo: 'Have 40 golden chips', tip: 'They are all on rooftops' },
+];
+export const TITLES = [[1, 'Fledgling'], [3, 'Tip turkey'], [5, 'Certified bin chicken'], [7, 'Picnic pirate'], [9, 'Wheelie bin sommelier'], [11, 'Food court legend'], [13, 'Alderbird'], [16, 'Lord Mayor in waiting'], [20, 'Premier of Scraps'], [25, 'Governor of Gutters'], [30, 'Prime Minister of Peck'], [35, 'Monarch of the Tip'], [40, 'The Great Southern Ibis']];
+export const titleOf = (lv, mayor) => mayor && lv < 20 ? 'Lord Mayor of Bins' : [...TITLES].reverse().find(t => lv >= t[0])[1];
 
 export const SKILLS = [
   { k: 'wing', name: 'Strong wings', d: ['Fly 12% faster', 'Fly 24% faster', 'Fly 36% faster'] },
@@ -13,6 +25,33 @@ export const SKILLS = [
   { k: 'gut', name: 'Iron gut', d: ['Combos last a third longer', 'Combos last twice as long', 'Combos go up to ×16'] },
   { k: 'eyes', name: 'Sharp eyes', d: ['Power-ups last longer', 'See chips from further away', 'Both of those, a lot more'] },
 ];
+// Talents change what you can do, not how much. Two steps each, and they open one by one as you climb.
+export const TALENTS = [
+  { k: 'straw', lv: 6, name: 'Long straw', d: ['Scraps close by slide over to you', 'Reaches twice as far, and works flying low'] },
+  { k: 'warm', lv: 8, name: 'Hot air', d: ['Warm air rises over the city. Glide in to be lifted', 'It lifts you faster and flings you forward'] },
+  { k: 'sling', lv: 11, name: 'Slingshot', d: ['Flap out of a dive to shoot forward', 'Go further, and tip every bin you clip'] },
+  { k: 'surf', lv: 14, name: 'Bin surfer', d: ['Fly into a bin and ride it down the street', 'Ride twice as long, and downhill is quicker'] },
+  { k: 'boom', lv: 16, name: 'Big honk', d: ['Hold Honk, and bins around you fall over', 'Wider, and it throws you into the sky'] },
+  { k: 'skim', lv: 18, name: 'River skimmer', d: ['Fly low over water to race along it', 'Prawns jump into your beak as you go'] },
+  { k: 'wall', lv: 20, name: 'Wall runner', d: ['Fly into a wall to run straight up it', 'Leap off the top at full speed'] },
+  { k: 'nose', lv: 23, name: 'Nose for it', d: ['Your honk lights up golden chips and junk nearby', 'Sniffs out twice as far, and new places too'] },
+  { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two mates join you, and tip 2 bins when you honk', 'Honk, and your mates tip 5 bins'] },
+  { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
+  { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, nobody minds the ruckus', 'After dark, bins tip as you walk past'] },
+  { k: 'kite', lv: 35, name: 'Kite', d: ['Glide for ages, hardly sinking', 'Glide forever, and faster'] },
+];
+// What crumbs buy. The nest gets bigger where you can see it, and every step does something.
+export const NESTS = [
+  { name: 'A pile of sticks', d: '' },
+  { name: 'Milk crate lounge', cost: 6000, d: 'A free power-up whenever you land there' },
+  { name: 'Fairy lights', cost: 15000, d: 'Every power-up lasts half as long again' },
+  { name: 'Lookout mast', cost: 30000, d: 'Golden chips and junk within 1 km show on your little map' },
+  { name: 'Esky', cost: 55000, d: 'A quarter more crumbs go into your pantry' },
+  { name: 'Spare room', cost: 90000, d: 'Two more mates join your flock' },
+  { name: 'Skate ramp', cost: 140000, d: 'Land there, then take off with a minute of iced coffee' },
+  { name: 'The Bin Mahal', cost: 220000, d: 'Takeaway is half price. Also, a gold dome' },
+];
+export const feastCost = n => 2000 + 400 * n, MATES = [1, 3, 6, 10, 15, 21, 28, 36, 45, 56, 68], TAKEAWAY = 2500;
 export const HATINFO = {
   cap: ['Servo cap', '10% more crumbs'], snorkel: ['Snorkel', 'Swim as fast as you run'], helmet: ['Magpie helmet', 'Dive bombs tip every bin close by'],
   bucket: ['Bucket hat', 'Ruckus builds half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],
