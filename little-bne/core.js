@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=24',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=25',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -249,7 +249,7 @@ export function makeLive(){
       let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0,fx:[],delay:7000};L.map.set(id,o)}
       Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,trk,vrate:a.baro_rate??a.geom_rate??0,last:t,talt:alt,tt:ft});
       const fx=o.fx;let prev=fx[fx.length-1];if(prev&&ft-prev.t<800)continue;
-      if(o.xp&&prev&&o.xp.t>prev.t&&o.xp.t<ft-500&&prev.ground){const X=o.xp;const syn={t:X.t,s:X.s,d:X.d,alt:0,gs:X.gs,ground:true,hv:X.hv,dir:X.hv,syn:1};
+      if(o.xp&&prev&&o.xp.t>prev.t&&o.xp.t<ft-500&&(prev.ground||prev.alt<8)){const X=o.xp;const syn={t:X.t,s:X.s,d:X.d,alt:0,gs:X.gs,ground:true,hv:X.hv,dir:X.hv,syn:1};
         const n=onNet(X.s,X.d,X.hv[0],X.hv[1]);if(n&&Math.hypot(n.s-X.s,n.d-X.d)<15){syn.net=n}syn.path=legPath(prev,syn);syn.len=polyLen(syn.path);fx.push(syn);prev=syn}
       o.xp=null;
       const gs=a.gs||0;let hv=null;
@@ -292,7 +292,7 @@ export function makeLive(){
       // no newer report yet (planes near the ground often drop out of the feed for a while):
       // keep it moving the way it was going, slowing down naturally on the ground, instead of freezing it
       const ex=Math.max(0,Math.min(A.ground?25:20,(T-A.t)/1000));s=A.s;d=A.d;alt=A.alt;gs=A.gs;
-      if(!A.ground&&A.alt>=8&&A.hv&&T>A.t){const v=A.gs*.5144*ex;s+=A.hv[0]*v;d+=A.hv[1]*v;alt=Math.max(0,alt+(o.vrate||0)*.3048/60*ex)}
+      if(!A.ground&&A.hv&&T>A.t){const v=A.gs*.5144*ex;s+=A.hv[0]*v;d+=A.hv[1]*v;alt=Math.max(0,alt+(o.vrate||0)*.3048/60*ex);if(A.alt<8)o.xp={t:T,s,d,gs:A.gs,hv:A.hv}}
       else if(A.ground&&!A.stand&&!A.push&&A.gs>3&&T>A.t){let dir=A.dir||A.hv;if(dir){
         const v0=A.gs*.5144,fast=v0>20,vT=fast?10:0,dec=fast?1.8:.8,t0=fast?0:6;let dist,v;
         if(ex<=t0){dist=v0*ex;v=v0}else{const te=ex-t0,tb=(v0-vT)/dec;dist=v0*t0+(te<tb?v0*te-dec*te*te/2:v0*tb-dec*tb*tb/2+vT*(te-tb));v=te<tb?v0-dec*te:vT}
@@ -319,13 +319,16 @@ export function makeLive(){
     if(Math.hypot(s-o.s,d-o.d)>300){o.s=s;o.d=d}
     if(hx!=null){const ca=Math.atan2(o.vd,o.vs);let dA=wrap(Math.atan2(hy,hx)-ca)*(1-Math.exp(-dt/(ground?.3:.6)));const mx=(ground?60:20)*D2R*dt;dA=Math.max(-mx,Math.min(mx,dA));const na=ca+dA;o.vs=Math.cos(na);o.vd=Math.sin(na)}
     o.ground=ground;o.gs=gs;o.kt=gs;
-    o.ph=livePhase(o);if(o.alt>60)o.airAt=t;
+    o.ph=livePhase(o);if(!o.ground&&(o.alt>8||o.gs>50))o.airAt=t;
+    // a plane speeding up along a runway is taking off
+    if(o.ph==='roll'&&B&&B.gs>A.gs+3&&!o.airAt)o.rollUp=1;
     const r=L.routes.get(o.cs);
     // with a known route, a flight heading to or from BNE is arriving or departing, not just passing
     o.intl=isIntl(o);
     // arriving or departing: from the route when known, otherwise from what we've seen the plane do
-    {const air=o.airAt&&t-o.airAt<30*60000;o.kind=r&&r[r.length-1]==='BNE'&&r[0]!=='BNE'?'arr':r&&r[0]==='BNE'&&r[r.length-1]!=='BNE'?'dep':air?'arr':o.leftStand?'dep':(o.ph==='park'&&o.seenAtStand)?'park':null;
-      if(o.ph!=='park'&&o.ph!=='taxi'&&o.ph!=='roll'&&!r)o.kind=o.ph==='arr'?'arr':o.ph==='dep'?'dep':o.kind}
+    {const air=o.airAt&&t-o.airAt<30*60000;o.kind=r&&r[r.length-1]==='BNE'&&r[0]!=='BNE'?'arr':r&&r[0]==='BNE'&&r[r.length-1]!=='BNE'?'dep':(o.leftStand||o.rollUp)?'dep':air?'arr':(o.ph==='park'&&o.seenAtStand)?'park':null;
+      if(!o.kind&&o.ph!=='park'&&o.ph!=='taxi'&&o.ph!=='roll')o.kind=o.ph==='arr'?'arr':o.ph==='dep'?'dep':null;
+      if(o.kind==='arr'&&o.ph==='dep')o.ph=o.alt<5?'roll':'arr';if(o.kind==='dep'&&o.ph==='arr')o.ph=o.alt<5?'roll':'dep'}
     if(r&&o.ph==='fly'){const dd=Math.hypot(o.s-ARP.s,o.d-ARP.d);if(dd<130000){if(r[r.length-1]==='BNE')o.ph='arr';else if(r[0]==='BNE')o.ph='dep'}}if(r){const other=r.filter(c=>c!=='BNE');o.other=other.length?(o.ph==='arr'||(o.ph!=='dep'&&r[r.length-1]==='BNE')?r[0]:r[r.length-1]):null;if(o.other==='BNE')o.other=null}}};
   // Route lookup (adsb.lol community route database). Fails quietly where not allowed.
   L.lookupRoutes=async function(){if(L.routesOff)return;
