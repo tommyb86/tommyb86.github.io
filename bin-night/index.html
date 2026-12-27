@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bin Night</title>
+<meta name="description" content="Explore Brisbane as a bin chicken. Tip bins, pinch chips, level up and win enough votes to become Lord Mayor of Bins.">
+<meta property="og:title" content="Bin Night">
+<meta property="og:description" content="Explore Brisbane as a bin chicken. Tip bins, pinch chips, level up and win enough votes to become Lord Mayor of Bins.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tombawden.dev/bin-night/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231d6b45' d='M7 11h18l-2 18H9z'/%3E%3Cpath fill='%23ffc21a' d='M5 6h22v6H5z'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#5e0f2c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Bowlby+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#5e0f2c;overscroll-behavior:none}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:32px;background:#5e0f2c;color:#fff4dc;font:700 22px "Barlow Condensed","Arial Narrow",sans-serif;text-align:center}
+#probe{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="hud" role="img" aria-label="Bin Night, a game played on this canvas. Press Enter to start exploring. WASD or arrow keys to move, space to flap, E to peck, Q to honk, M for the map, B for your bird, Escape to pause."></canvas>
+<div id="probe"></div>
+<div id="load">Putting the bins out</div>
+<script type="module" src="game.js" onerror="document.getElementById('load').textContent='The game did not load. Check your connection and reload.'"></script>
+</body>
+</html>
