@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=23',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=24',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -248,7 +248,10 @@ export function makeLive(){
       const trk=a.true_heading??a.track??a.mag_heading,age=a.seen_pos||0,ft=t-age*1000;
       let o=L.map.get(id);if(!o){o={id,seed:Math.random(),s:p.s,d:p.d,alt,vs:1,vd:0,kt:0,vrate:0,fx:[],delay:7000};L.map.set(id,o)}
       Object.assign(o,{cs:(a.flight||'').trim()||a.r||a.hex,reg:a.r||'',type:ty,cat,trk,vrate:a.baro_rate??a.geom_rate??0,last:t,talt:alt,tt:ft});
-      const fx=o.fx,prev=fx[fx.length-1];if(prev&&ft-prev.t<800)continue;
+      const fx=o.fx;let prev=fx[fx.length-1];if(prev&&ft-prev.t<800)continue;
+      if(o.xp&&prev&&o.xp.t>prev.t&&o.xp.t<ft-500&&prev.ground){const X=o.xp;const syn={t:X.t,s:X.s,d:X.d,alt:0,gs:X.gs,ground:true,hv:X.hv,dir:X.hv,syn:1};
+        const n=onNet(X.s,X.d,X.hv[0],X.hv[1]);if(n&&Math.hypot(n.s-X.s,n.d-X.d)<15){syn.net=n}syn.path=legPath(prev,syn);syn.len=polyLen(syn.path);fx.push(syn);prev=syn}
+      o.xp=null;
       const gs=a.gs||0;let hv=null;
       // direction of motion: the reported track if there is one. On the ground many transponders send only the nose
       // heading (and older ones send nonsense), so otherwise use the way the plane actually moved, and the nose only as a last resort.
@@ -286,9 +289,15 @@ export function makeLive(){
     const T=t-o.delay;let i=fx.length-1;while(i>0&&fx[i].t>T)i--;
     const A=fx[i],B=fx[i+1];let s,d,alt,gs,hx=null,hy=null,ground=A.ground;
     if(T<=A.t||!B){
-      // no newer report yet: in the air keep flying on, on the ground wait where the last report was
-      const ex=Math.max(0,Math.min(12,(T-A.t)/1000));s=A.s;d=A.d;alt=A.alt;gs=A.gs;
+      // no newer report yet (planes near the ground often drop out of the feed for a while):
+      // keep it moving the way it was going, slowing down naturally on the ground, instead of freezing it
+      const ex=Math.max(0,Math.min(A.ground?25:20,(T-A.t)/1000));s=A.s;d=A.d;alt=A.alt;gs=A.gs;
       if(!A.ground&&A.alt>=8&&A.hv&&T>A.t){const v=A.gs*.5144*ex;s+=A.hv[0]*v;d+=A.hv[1]*v;alt=Math.max(0,alt+(o.vrate||0)*.3048/60*ex)}
+      else if(A.ground&&!A.stand&&!A.push&&A.gs>3&&T>A.t){let dir=A.dir||A.hv;if(dir){
+        const v0=A.gs*.5144,fast=v0>20,vT=fast?10:0,dec=fast?1.8:.8,t0=fast?0:6;let dist,v;
+        if(ex<=t0){dist=v0*ex;v=v0}else{const te=ex-t0,tb=(v0-vT)/dec;dist=v0*t0+(te<tb?v0*te-dec*te*te/2:v0*tb-dec*tb*tb/2+vT*(te-tb));v=te<tb?v0-dec*te:vT}
+        for(const R of[R1,R2])if(Math.abs(A.d-R.d)<R.w/2+8&&A.s>R.s0-100&&A.s<R.s1+100&&Math.abs(dir[0])>.95){dir=[Math.sign(dir[0]),0];d=R.d}
+        s+=dir[0]*dist;d+=dir[1]*dist;gs=v/.5144;hx=dir[0];hy=dir[1];o.xp={t:T,s,d,gs,hv:dir}}}
       if(A.hv&&(!A.ground||A.gs>2.5||A.stand)){hx=A.hv[0];hy=A.hv[1]}}
     else{
       const D=(B.t-A.t)/1000,u=Math.min(1,Math.max(0,(T-A.t)/(B.t-A.t)));alt=A.alt+(B.alt-A.alt)*u;gs=A.gs+(B.gs-A.gs)*u;
