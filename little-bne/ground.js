@@ -1,6 +1,6 @@
 // Little BNE: paints the ground from real OpenStreetMap shapes (land, water, suburbs,
 // roads, airfield) onto 2D canvases, and lists where 3D trees and houses stand.
-import {MAP,pts,R1,R2,RUNWAYS,GATES} from './core.js?v=21';
+import {MAP,pts,R1,R2,RUNWAYS,GATES} from './core.js?v=22';
 
 const BOX=MAP.box;
 // decode once
@@ -99,20 +99,22 @@ export function paint(ctx,B,W,H,opt){
   ctx.fillStyle=COL.water;for(const cv of COVER){if(cv.c!=='water'||!vis(cv.o))continue;poly(cv.o,cv.i);ctx.fill('evenodd')}
   for(const s of STREAMS)stroke(s.p,s.w,COL.water);
   // streets, roads, rail
-  for(const s of STREETS)stroke(s.p,s.s?5:7,COL.street);
+  // near the airport roads are drawn as sharp 3D strips instead, so the close-up ground image leaves them out
+  if(!hi){for(const s of STREETS)stroke(s.p,s.s?5:7,COL.street);
   for(const r of ROADS.filter(r=>r.c>2).sort((a,b)=>b.c-a.c))stroke(r.p,r.c<=3?15:12,COL.roadEdge);
   for(const r of ROADS.filter(r=>r.c>2).sort((a,b)=>b.c-a.c))stroke(r.p,r.c<=3?12:9,COL.road);
   for(const r of ROADS.filter(r=>r.c<=2))stroke(r.p,r.c===1?14:9,COL.roadEdge);
-  for(const r of ROADS.filter(r=>r.c<=2))stroke(r.p,r.c===1?11:7,COL.motor);
+  for(const r of ROADS.filter(r=>r.c<=2))stroke(r.p,r.c===1?11:7,COL.motor);}
   for(const r of RAIL){stroke(r.p,7,'rgba(0,0,0,.25)');stroke(r.p,5,COL.rail)}
-  if(hi){ctx.setLineDash([5,8]);for(const r of ROADS)stroke(r.p,.5,'rgba(255,255,255,.7)');ctx.setLineDash([])}
   // aprons
   for(const a of APRONS){if(!vis(a.o))continue;ctx.fillStyle=COL.conc;poly(a.o,a.i);ctx.fill('evenodd');
     if(hi){ctx.save();poly(a.o,a.i);ctx.clip('evenodd');const[s0,s1,d0,d1]=a.o.bb;ctx.strokeStyle='rgba(0,0,0,.07)';ctx.lineWidth=.4;
       for(let s=s0-(s0%10);s<s1;s+=10){line([[s,d0],[s,d1]]);ctx.stroke()}for(let d=d0-(d0%10);d<d1;d+=10){line([[s0,d],[s1,d]]);ctx.stroke()}
       for(let i=0;i<(s1-s0)*(d1-d0)/1500;i++){ctx.fillStyle=`rgba(60,60,60,${.04+R()*.06})`;ctx.beginPath();ctx.ellipse(s0+R()*(s1-s0),d0+R()*(d1-d0),5+R()*14,3+R()*8,R()*3,0,7);ctx.fill()}ctx.restore()}}
-  // taxiways
-  for(const t of TAXI)stroke(t.p,t.w+6,COL.asph2);for(const t of TAXI)stroke(t.p,t.w,COL.asph);
+  // taxiways: asphalt off the aprons only (on aprons, taxi lanes are painted lines on concrete)
+  ctx.save();{ctx.beginPath();const[a0,a1,b0,b1]=[B.s0,B.s1,B.d0,B.d1];ctx.moveTo(a0,b0);ctx.lineTo(a1,b0);ctx.lineTo(a1,b1);ctx.lineTo(a0,b1);ctx.closePath();
+    for(const a of APRONS){const P=a.o;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath()}ctx.clip('evenodd')}
+  for(const t of TAXI)stroke(t.p,t.w+6,COL.asph2);for(const t of TAXI)stroke(t.p,t.w,COL.asph);ctx.restore();
   for(const S of STOPWAYS)stroke(S,60,COL.asph2);
   // runways
   for(const R0 of RUNWAYS){const{s0,s1,d,w}=R0;ctx.fillStyle=COL.asph2;ctx.fillRect(s0-8,d-w/2-8,s1-s0+16,w+16);ctx.fillStyle=COL.asphDark;ctx.fillRect(s0,d-w/2,s1-s0,w);
