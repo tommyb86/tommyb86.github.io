@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=20';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=20';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=21';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS,ROADS,STREETS} from './ground.js?v=21';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -89,18 +89,37 @@ const crisp={};
 const M={wall:new THREE.MeshLambertMaterial({color:0xd9d4cb}),roof:new THREE.MeshLambertMaterial({color:0xf2efe8}),roof2:new THREE.MeshLambertMaterial({color:0xb8bcc2}),
   glass:new THREE.MeshLambertMaterial({color:0x6f9cc0,emissive:0x000000}),dark:new THREE.MeshLambertMaterial({color:0x5a5d63}),conc:new THREE.MeshLambertMaterial({color:0xc9c6be}),
   bld:new THREE.MeshLambertMaterial({vertexColors:true}),tank:new THREE.MeshLambertMaterial({color:0xeeeeea}),house:new THREE.MeshLambertMaterial({color:0xf1ebdf}),
-  roofs:new THREE.MeshLambertMaterial({color:0xffffff}),tree:new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),trunk:new THREE.MeshLambertMaterial({color:0x6b5440})};
+  roofs:new THREE.MeshLambertMaterial({color:0xffffff}),plant:new THREE.MeshLambertMaterial({color:0x9aa0a6}),tree:new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),trunk:new THREE.MeshLambertMaterial({color:0x6b5440})};
+// window textures: a grid of windows for offices and homes, sparse high windows for hangars and warehouses; some light up at night
+const WIN=(()=>{const mk=(ind)=>{const C=512,cell=32,a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=C;
+    const x=a.getContext('2d'),y=b.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,C,C);y.fillStyle='#000';y.fillRect(0,0,C,C);let sd=ind?7:3;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    for(let row=0;row<16;row++)for(let col=0;col<16;col++){const X=col*cell,Y=C-(row+1)*cell;
+      if(ind){if(row%3!==1||col%2)continue;x.fillStyle='#7f8a96';x.fillRect(X+4,Y+12,24,8);if(r()<.18){y.fillStyle=r()<.6?'#ffd9a0':'#dceaff';y.fillRect(X+4,Y+12,24,8)}continue}
+      x.fillStyle='#7d8b99';x.fillRect(X+7,Y+7,18,17);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(X+7,Y+7,18,4);
+      if(r()<.32){y.fillStyle=r()<.65?'#ffd08a':'#d6e8ff';y.fillRect(X+7,Y+7,18,17)}}
+    const ta=new THREE.CanvasTexture(a),tb=new THREE.CanvasTexture(b);for(const t of[ta,tb]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8}
+    return new THREE.MeshLambertMaterial({vertexColors:true,map:ta,emissiveMap:tb,emissive:0xffffff,emissiveIntensity:0,side:THREE.DoubleSide})};
+  return{o:mk(false),i:mk(true)}})();
 const parts={};const add=(k,g)=>(parts[k]=parts[k]||[]).push(g.index?g.toNonIndexed():g);
 function boxG(s0,d0,s1,d1,y0,y1){const g=new THREE.BoxGeometry(Math.abs(s1-s0),y1-y0,Math.abs(d1-d0));g.translate((s0+s1)/2,(y0+y1)/2,-(d0+d1)/2);return g}
 {const pos=[],nor=[],colr=[];const WALL={t:[.86,.85,.83],h:[.80,.82,.84],r:[.94,.91,.86],i:[.78,.79,.80],c:[.70,.72,.74],o:[.88,.85,.80]},ROOF={t:[.93,.93,.91],h:[.70,.74,.78],r:[.72,.44,.34],i:[.74,.77,.80],c:[.62,.64,.67],o:[.80,.79,.76]};
   const RR=[[.71,.40,.29],[.78,.48,.35],[.56,.58,.60],[.85,.84,.82],[.43,.45,.47],[.66,.33,.24]];
   const tri=(a,b,c,n,col)=>{pos.push(...a,...b,...c);for(let i=0;i<3;i++){nor.push(...n);colr.push(...col)}};
+  // walls carry window uvs: one window bay is 4 m wide, one floor 3.5 m; the texture repeats every 16 bays and 16 floors
+  const WS={o:{pos:[],nor:[],col:[],uv:[]},i:{pos:[],nor:[],col:[],uv:[]}};
+  const wq=(st,a,c,e,g,h,n,col,u0,u1)=>{const P=[[a,0,-c],[e,0,-g],[e,h,-g],[a,h,-c]],U=[[u0,0],[u1,0],[u1,h/56],[u0,h/56]];for(const k of[0,1,2,0,2,3]){st.pos.push(...P[k]);st.nor.push(...n);st.col.push(...col);st.uv.push(...U[k])}};
+  const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
   let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   for(const b of BLD){const P=b.o.slice();if(P.length>1&&P[0][0]===P[P.length-1][0]&&P[0][1]===P[P.length-1][1])P.pop();if(P.length<3)continue;
     let ar=0;for(let i=0,j=P.length-1;i<P.length;j=i++)ar+=(P[j][0]+P[i][0])*(P[j][1]-P[i][1]);if(ar>0)P.reverse();// make counter-clockwise
     const h=Math.max(3,Math.min(b.h,90)),wc=WALL[b.k]||WALL.o;const rc=b.k==='r'?RR[Math.floor(rnd()*RR.length)]:(ROOF[b.k]||ROOF.o);const shade=.94+rnd()*.1;const wcol=wc.map(v=>v*shade);
+    const st=(b.k==='i'||b.k==='h')?WS.i:WS.o;let run=rnd()*64;
     for(let i=0;i<P.length;i++){const[a,c]=P[i],[e,g]=P[(i+1)%P.length];const dx=e-a,dz=g-c,L=Math.hypot(dx,dz)||1;const n=[dz/L,0,dx/L];// outward for ccw in (s,d)
-      const A=[a,0,-c],B=[e,0,-g],C=[e,h,-g],D=[a,h,-c];tri(A,B,C,n,wcol);tri(A,C,D,n,wcol)}
+      const u0=Math.round(run/4)/16;run+=L;wq(st,a,c,e,g,h,n,wcol,u0,u0+L/64)}
+    // rooftop plant on big flat roofs
+    if(b.k!=='r'&&!(b.i&&b.i.length)){let s0=1e9,s1=-1e9,d0=1e9,d1=-1e9;for(const[x,y]of P){s0=Math.min(s0,x);s1=Math.max(s1,x);d0=Math.min(d0,y);d1=Math.max(d1,y)}const area=Math.abs(ar)/2;
+      const n=Math.min(10,Math.floor(area/1400));for(let k=0,tries=0;k<n&&tries<n*6;tries++){const x=s0+rnd()*(s1-s0),y=d0+rnd()*(d1-d0),w=2+rnd()*4,l=2+rnd()*5,hh=1.2+rnd()*1.6;
+        if(!inP(P,x,y)||!inP(P,x+w/2+1,y)||!inP(P,x-w/2-1,y)||!inP(P,x,y+l/2+1)||!inP(P,x,y-l/2-1))continue;add('plant',boxG(x-w/2,y-l/2,x+w/2,y+l/2,h,h+hh));k++}}
     const tris=THREE.ShapeUtils.triangulateShape(P.map(([s,d])=>new THREE.Vector2(s,d)),(b.i||[]).map(r=>r.map(([s,d])=>new THREE.Vector2(s,d))));const all=P.concat(...(b.i||[]));
     for(const[i0,i1,i2]of tris){const p0=all[i0],p1=all[i1],p2=all[i2];tri([p0[0],h,-p0[1]],[p1[0],h,-p1[1]],[p2[0],h,-p2[1]],[0,1,0],rc)}
     if(b.k==='t'){// glass band on terminals
@@ -108,7 +127,9 @@ function boxG(s0,d0,s1,d1,y0,y1){const g=new THREE.BoxGeometry(Math.abs(s1-s0),y
         const y0=h*.35,y1=h*.8;const A=[a+ox,y0,-c+oz],B=[e+ox,y0,-g+oz],C=[e+ox,y1,-g+oz],D=[a+ox,y1,-c+oz];const gc=[.44,.61,.75];tri(A,B,C,n,gc);tri(A,C,D,n,gc)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colr,3));
   // ShapeUtils winding gives downward faces for some roofs; render both sides
-  M.bld.side=THREE.DoubleSide;scene.add(new THREE.Mesh(g,M.bld))}
+  M.bld.side=THREE.DoubleSide;scene.add(new THREE.Mesh(g,M.bld));
+  for(const k of['o','i']){const S=WS[k];if(!S.pos.length)continue;const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(S.pos,3));wg.setAttribute('normal',new THREE.Float32BufferAttribute(S.nor,3));
+    wg.setAttribute('color',new THREE.Float32BufferAttribute(S.col,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(S.uv,2));scene.add(new THREE.Mesh(wg,WIN[k]))}}
 // aerobridges from the mapped jet bridges
 for(const L of BRIDGES)for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,e]=L[i];const len=Math.hypot(c-a,e-b);if(len<1)continue;const g=new THREE.BoxGeometry(len,3,3.4);g.rotateY(Math.atan2(e-b,c-a));g.translate((a+c)/2,5.2,-(b+e)/2);add('dark',g);
   if(i===L.length-1){const p=new THREE.BoxGeometry(1,3.7,1);p.translate(c-(c-a)/len*2,1.85,-(e-(e-b)/len*2));add('dark',p)}}
@@ -242,7 +263,7 @@ function updateSun(){const p=sun(Date.now());const a=p.alt*Math.PI/180,z=p.az*Ma
   const sd=p.alt>-2?sunDir.clone():new THREE.Vector3(.3,1,.2).normalize();sunL.position.copy(controls.target).addScaledVector(sd,4000);sunL.target.position.copy(controls.target);
   sunL.intensity=2.4*(1-night)+.45;sunL.color.setHex(0xfff1d6).lerp(new THREE.Color(0xffa060),dusk).lerp(new THREE.Color(0x8aa0d0),night);
   hemi.intensity=1.15*(1-night)+.85;hemi.color.setHex(0xdfefff).lerp(new THREE.Color(0x3a4a78),night);hemi.groundColor.setHex(0x6d7a52).lerp(new THREE.Color(0x1a1c28),night);
-  M.glass.emissive.setHex(0xffc878).multiplyScalar(night*.9);lightSets.forEach(p2=>p2.material.opacity=Math.min(1,night*1.4));apronGlow.forEach(sp=>sp.material.opacity=night*.35);
+  M.glass.emissive.setHex(0xffc878).multiplyScalar(night*.9);WIN.o.emissiveIntensity=night*1.15;WIN.i.emissiveIntensity=night;TRAFFIC.setNight(night);lightSets.forEach(p2=>p2.material.opacity=Math.min(1,night*1.4));apronGlow.forEach(sp=>sp.material.opacity=night*.35);
   for(const c of clouds){c.sp.material.color.setHex(0xffffff).lerp(new THREE.Color(0x4a5570),night).lerp(dk,dusk*.35)}}
 
 // ---------- selection, follow, cockpit ----------
@@ -427,9 +448,43 @@ setInterval(tickClock,1000);tickClock();
 // ---------- main loop ----------
 let last=performance.now(),lastSun=0,lastUI=0,lastBoard=0;
 const ease=t=>1-Math.pow(1-t,3);
+// ---------- road traffic and street lights ----------
+const TRAFFIC=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const near=(x,y,m)=>x>NB.s0-m&&x<NB.s1+m&&y>NB.d0-m&&y<NB.d1+m;
+  const lanes=[];
+  const addRoad=(p,c)=>{const q=p.filter(([x,y])=>near(x,y,3500));if(q.length<2)return;const cum=[0];for(let i=1;i<q.length;i++)cum.push(cum[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const L=cum[cum.length-1];if(L<60)return;lanes.push({p:q,cum,L,c})};
+  for(const R of ROADS)if(R.c<=5)addRoad(R.p,R.c);
+  for(const S of STREETS)if(!S.s)addRoad(S.p,7);
+  // street lights along the bigger roads and streets near the airport
+  const lamps=[],poles=[];for(const l of lanes){if(l.c>5&&!near(l.p[0][0],l.p[0][1],1200))continue;const gap=l.c<=2?45:l.c<=5?40:55;
+    for(let x=gap/2;x<l.L;x+=gap){const[a,b,ux,uy]=at(l,x);const side=(Math.floor(x/gap)%2?1:-1)*(l.c<=2?9:6);const px=a-uy*side,py=b+ux*side;poles.push([px,py]);lamps.push([px,8.2,-py])}
+    if(lamps.length>9000)break}
+  function at(l,x){let i=1;while(i<l.cum.length-1&&l.cum[i]<x)i++;const a=l.p[i-1],b=l.p[i],seg=(l.cum[i]-l.cum[i-1])||1,u=Math.min(1,Math.max(0,(x-l.cum[i-1])/seg));const ux=(b[0]-a[0])/seg,uy=(b[1]-a[1])/seg;return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,ux,uy,i]}
+  const pole=new THREE.CylinderGeometry(.14,.18,8.4,5);pole.translate(0,4.2,0);
+  inst(pole,M.dark,poles,([x,y],o,c)=>{o.position.set(x,0,-y);o.scale.set(1,1,1);o.rotation.set(0,0,0);c.setHex(0x6d7177)});
+  const lampPts=pointsOf(lamps,0xffcf87,4.5);
+  // cars: more on motorways and main roads, a few on residential streets
+  const W={1:14,2:6,3:9,4:6,5:4,7:.7},cars=[];let total=0;for(const l of lanes)total+=l.L*(W[l.c]||1)/1000;
+  const want=Math.min(1100,Math.round(total*1.3));const pick=()=>{let x=r()*total;for(const l of lanes){x-=l.L*(W[l.c]||1)/1000;if(x<=0)return l}return lanes[0]};
+  const PAL=[0xf4f4f2,0x1f2226,0x9aa1a8,0xc8ccd0,0x2c4a78,0xa32a2a,0x3d3f44,0xe8e2d0,0x5b6b52,0xd9a23a];
+  const spawn=(cr,anywhere)=>{const l=pick();cr.l=l;const one=l.c<=2;cr.dir=one?1:(r()<.5?1:-1);cr.x=anywhere?r()*l.L:(cr.dir>0?0:l.L);
+    cr.v=(l.c===1?24:l.c<=3?16:l.c<=5?13:9)*(.85+r()*.3);cr.off=one?(r()<.5?-1.8:1.8):3.2};
+  for(let i=0;i<want;i++){const cr={};spawn(cr,true);cars.push(cr)}
+  const body=new THREE.BoxGeometry(4.4,1.15,1.85);body.translate(0,.9,0);const cab=new THREE.BoxGeometry(2.3,.7,1.6);cab.translate(-.3,1.8,0);
+  const cg=mergeGeometries([body.toNonIndexed(),cab.toNonIndexed()]);
+  const mesh=new THREE.InstancedMesh(cg,new THREE.MeshLambertMaterial({color:0xffffff}),cars.length);const cc=new THREE.Color();cars.forEach((c,i)=>mesh.setColorAt(i,cc.setHex(PAL[Math.floor(r()*PAL.length)])));scene.add(mesh);
+  const head=pointsOf(cars.map(()=>[0,0,0]),0xfff4d6,4),tail=pointsOf(cars.map(()=>[0,0,0]),0xff2a1a,3.2);
+  const hp=head.geometry.attributes.position,tp=tail.geometry.attributes.position,o=new THREE.Object3D();
+  function update(dt){for(let i=0;i<cars.length;i++){const c=cars[i];c.x+=c.v*dt*c.dir;if(c.x<0||c.x>c.l.L)spawn(c,false);
+      const[a,b,ux,uy]=at(c.l,c.x),dx=ux*c.dir,dy=uy*c.dir;const px=a-dy*c.off,py=b+dx*c.off;// keep left
+      o.position.set(px,0,-py);o.rotation.set(0,Math.atan2(dy,dx),0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+      hp.setXYZ(i,px+dx*2.3,.8,-(py+dy*2.3));tp.setXYZ(i,px-dx*2.3,.9,-(py-dy*2.3))}
+    mesh.instanceMatrix.needsUpdate=true;hp.needsUpdate=true;tp.needsUpdate=true}
+  function setNight(n){lampPts.material.opacity=Math.min(1,n*1.3);head.material.opacity=Math.min(1,n*1.4);tail.material.opacity=Math.min(1,n*1.4)}
+  return{update,setNight,cars,count:cars.length,lamps:lamps.length}})();
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;
   if(t-lastSun>20000){updateSun();lastSun=t}
-  if(mode==='demo')sim.tick(dt);else live.step(t);
+  if(mode==='demo')sim.tick(dt);else live.step(t);TRAFFIC.update(dt);
   sampleHist(t);
   const list=current();const seen=new Set();const camPos=camera.position;
   const blink=Math.floor(t/90)%13===0,bk2=Math.floor(t/600)%2===0;
@@ -484,4 +539,4 @@ setInterval(()=>{if(live.ok)live.lookupRoutes()},30000);
 weather();setInterval(weather,10*60000);
 $('loading').classList.add('done');
 requestAnimationFrame(frame);
-window.__bne={scene,camera,controls,select,setCam,current,renderer};
+window.__bne={traffic:TRAFFIC,scene,camera,controls,select,setCam,current,renderer};
