@@ -35,7 +35,7 @@ export const TALENTS = [
   { k: 'skim', lv: 18, name: 'River skimmer', d: ['Fly low over water to race along it', 'Prawns jump into your beak as you go'] },
   { k: 'wall', lv: 20, name: 'Wall runner', d: ['Fly into a wall to run straight up it', 'Leap off the top at full speed'] },
   { k: 'nose', lv: 23, name: 'Nose for it', d: ['Your honk lights up golden chips and junk nearby', 'Sniffs out twice as far, and new places too'] },
-  { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two mates join you, and tip 2 bins when you honk', 'Honk, and your mates tip 5 bins'] },
+  { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two ibises join you. Honk, and mates tip 2 bins', 'Honk, and your mates tip 5 bins'] },
   { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
   { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, nobody minds the ruckus', 'After dark, bins tip as you walk past'] },
   { k: 'kite', lv: 35, name: 'Kite', d: ['Glide for ages, hardly sinking', 'Glide forever, and faster'] },
@@ -47,11 +47,26 @@ export const NESTS = [
   { name: 'Fairy lights', cost: 15000, d: 'Every power-up lasts half as long again' },
   { name: 'Lookout mast', cost: 30000, d: 'Golden chips and junk within 1 km show on your little map' },
   { name: 'Esky', cost: 55000, d: 'A quarter more crumbs go into your pantry' },
-  { name: 'Spare room', cost: 90000, d: 'Two more mates join your flock' },
+  { name: 'Spare room', cost: 90000, d: 'Two ibises move in: combos last longer' },
   { name: 'Skate ramp', cost: 140000, d: 'Land there, then take off with a minute of iced coffee' },
   { name: 'The Bin Mahal', cost: 220000, d: 'Takeaway is half price. Also, a gold dome' },
 ];
-export const feastCost = n => 2000 + 400 * n, MATES = [1, 3, 6, 10, 15, 21, 28, 36, 45, 56, 68], TAKEAWAY = 2500;
+export const feastCost = n => 2000 + 400 * n, TAKEAWAY = 2500;
+// Your flock. at: how many feasts it takes before this bird joins. Every kind has its own job.
+export const FLOCK = [
+  { name: 'Crackers', k: 'cockatoo', at: 1 }, { name: 'Swoop', k: 'magpie', at: 3 }, { name: 'Zippy', k: 'lorikeet', at: 6 }, { name: 'Scoop', k: 'pelican', at: 10 }, { name: 'Chuckles', k: 'kookaburra', at: 15 }, { name: 'Express', k: 'pigeon', at: 21 },
+  { name: 'Biscuit', k: 'cockatoo', at: 28 }, { name: 'Zoomer', k: 'lorikeet', at: 36 }, { name: 'Bucket', k: 'pelican', at: 45 }, { name: 'Pecka', k: 'magpie', at: 56 }, { name: 'Cackles', k: 'kookaburra', at: 68 },
+  { name: 'Stilts', k: 'ibis', nest: 5 }, { name: 'Sticks', k: 'ibis', nest: 5 }, { name: 'Doug', k: 'ibis', talent: 'flock' }, { name: 'Tippy', k: 'ibis', talent: 'flock' },
+];
+export const JOBS = {
+  cockatoo: { what: 'cockatoo', job: 'Opens a bin near you every so often and brings you crumbs', more: 'Two open bins twice as often' },
+  magpie: { what: 'magpie', job: 'Swoops Bazza, so he drops the blower for a few seconds', more: 'Two keep him busy most of the time' },
+  lorikeet: { what: 'lorikeet', job: 'Leads the way, and you fly faster behind it', more: 'Two make you faster still' },
+  pelican: { what: 'pelican', job: 'Picks up the scraps you leave behind, for your pantry', more: 'Two clear a street in no time' },
+  kookaburra: { what: 'kookaburra', job: 'Laughs and points when there is treasure nearby', more: 'Two spot twice as often' },
+  pigeon: { what: 'pigeon', job: 'Brings you a power-up every couple of minutes', more: '' },
+  ibis: { what: 'ibis', job: 'Eats beside you, so your combos last longer', more: 'More ibises, longer combos' },
+};
 export const HATINFO = {
   cap: ['Servo cap', '10% more crumbs'], snorkel: ['Snorkel', 'Swim as fast as you run'], helmet: ['Magpie helmet', 'Dive bombs tip every bin close by'],
   bucket: ['Bucket hat', 'Ruckus builds half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],

@@ -32,6 +32,7 @@ export const sfx = {
   splash() { A && hiss('bandpass', 1400, 380, .4, .3, .7); },
   treasure() { A && [523, 659, 784, 1047, 1319].forEach((f, i) => { tone('triangle', f, f, .32, .17, i * .085); tone('sine', f * 2, f * 2, .22, .06, i * .085); }); },
   power() { if (!A) return; [392, 523, 659, 784, 1047].forEach((f, i) => tone('square', f, f * 1.01, .09, .07, i * .055)); tone('triangle', 520, 1560, .4, .2, .1); },
+  laugh() { if (!A) return; for (let i = 0; i < 9; i++) { const f = 380 + 260 * Math.sin(i / 8 * 3.1); tone('sawtooth', f * 1.25, f * .8, .075, .07, i * .1); tone('triangle', f * 2.1, f * 1.5, .06, .06, i * .1); } },
   whoosh() { A && hiss('bandpass', 420, 2200, .32, .28, .9); },
   fade() { A && [784, 523].forEach((f, i) => tone('triangle', f, f * .9, .14, .12, i * .1)); },
   goal() { A && [659, 784, 988].forEach((f, i) => tone('triangle', f, f, .3, .16, i * .1)); },
