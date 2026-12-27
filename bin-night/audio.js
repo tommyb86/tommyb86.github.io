@@ -37,6 +37,8 @@ export const sfx = {
   fade() { A && [784, 523].forEach((f, i) => tone('triangle', f, f * .9, .14, .12, i * .1)); },
   goal() { A && [659, 784, 988].forEach((f, i) => tone('triangle', f, f, .3, .16, i * .1)); },
   blower() { A && hiss('bandpass', 620, 760, .3, .13, 2.5); },
+  beep(bus) { if (!A) return; const f = bus ? 233 : 392; for (const [at, d] of bus ? [[0, .5]] : [[0, .12], [.17, .22]]) for (const k of [1, 1.26]) tone('square', f * k, f * k * .99, d, .055, at); }, horn() { if (!A) return; for (const f of [116, 147, 174]) tone('sawtooth', f, f * .98, 1.1, .08); },
+  warble() { if (!A) return; [880, 1320, 990, 1480, 1175, 1560].forEach((f, i) => { tone('sine', f, f * (i % 2 ? .8 : 1.2), .13, .12, i * .12); tone('triangle', f * .5, f * .55, .12, .06, i * .12); }); },
   ui() { A && tone('triangle', 520, 780, .08, .14); },
   tick() { A && tone('square', 1100, 1000, .035, .05); },
   over() { A && [784, 659, 523, 392].forEach((f, i) => tone('triangle', f, f * .99, .4, .17, i * .16)); },

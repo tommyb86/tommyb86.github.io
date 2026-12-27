@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=6';
+import { Mesher, U } from './city.js?v=7';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
@@ -131,6 +131,8 @@ export function propGeos() {
   mk('rug', M => { const a = C(0xd8322c), b = C(0xf6efe0); for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) M.box(i * .42 - 1.05, .015, j * .42 - .84, .42, .02, .42, (i + j) % 2 ? a : b); M.box(-.7, .03, -.5, .55, .32, .36, C(0xc98a4a)); M.box(-.7, .35, -.5, .57, .05, .38, C(0xa86c32)); M.beam([-.95, .38, -.5], [-.45, .38, -.5], .04, C(0xa86c32), 5); });
   mk('bench', M => { for (let i = 0; i < 3; i++) { M.box(0, .44, i * .15 - .15, 1.7, .04, .12, C(0xa9683a)); M.box(0, .6 + i * .14, -.27, 1.7, .11, .04, C(0xa9683a)); } for (const s of [-.7, .7]) { M.box(s, 0, -.05, .06, .44, .45, C(0x3b3842)); M.box(s, .4, -.29, .06, .6, .04, C(0x3b3842)); } });
   mk('car', M => { const w = C(0xffffff), k = C(0x24262e); M.box(0, .3, 0, 1.75, .55, 4.2, w); M.box(0, .82, -.2, 1.5, .5, 2.2, k); M.box(0, 1.3, -.2, 1.42, .05, 1.9, w); for (const x of [-.8, .8]) for (const z of [-1.3, 1.3]) { const g = new THREE.CylinderGeometry(.33, .33, .22, 12); g.rotateZ(1.57); g.translate(x, .33, z); M.geo(g, C(0x17161b)); } for (const x of [-.6, .6]) { M.box(x, .58, 2.09, .34, .14, .05, C(0xfff3cf)); M.box(x, .6, -2.1, .34, .12, .05, C(0xc91f1f)); } });
+  // a council bus: white, with the blue and yellow swoosh
+  mk('bus', M => { const w = C(0xffffff), k = C(0x24303c), b = C(0x1f5fae), y = C(0xffc21a); M.box(0, .38, 0, 2.5, 1.05, 11.2, w); M.box(0, 1.43, 0, 2.44, 1.05, 11.1, k); M.box(0, 2.48, 0, 2.5, .55, 11.2, w); M.box(0, .62, -1.6, 2.54, .42, 7.8, b); M.box(0, 1.04, -3.2, 2.54, .16, 4.6, y); M.box(0, 2.55, 5.58, 1.9, .34, .06, C(0x1a1a20)); M.box(-.2, 2.6, 5.62, 1.1, .22, .03, C(0xffb02a)); M.box(0, 3.03, -1.5, 1.7, .22, 3, w); for (const x of [-1.12, 1.12]) for (const z of [-3.4, 3.5]) { const g = new THREE.CylinderGeometry(.5, .5, .32, 14); g.rotateZ(1.57); g.translate(x, .5, z); M.geo(g, C(0x17161b)); } for (const x of [-.9, .9]) { M.box(x, .6, 5.6, .4, .2, .05, C(0xfff3cf)); M.box(x, .7, -5.6, .3, .3, .05, C(0xc91f1f)); } });
   // trees: near versions and far blobs
   const blob = (M, x, y, z, a, b, c, col, d = 1) => { const g = new THREE.IcosahedronGeometry(1, d), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const px = P.getX(i), py = P.getY(i), pz = P.getZ(i), k = 1 + .14 * Math.sin(px * 5 + x) * Math.cos(pz * 6 + y) + .08 * Math.sin(py * 9); P.setXYZ(i, px * k * a, py * k * b, pz * k * c); } g.computeVertexNormals(); g.translate(x, y, z);
     const N = g.attributes.normal, o = M.p.length / 3; for (let i = 0; i < P.count; i++) { const px = P.getX(i) - x, py = P.getY(i) - y, pz = P.getZ(i) - z, l = Math.hypot(px / a, py / b, pz / c) || 1; const n = V(px / a / a, py / b / b, pz / c / c).normalize().lerp(V(N.getX(i), N.getY(i), N.getZ(i)), .16).normalize(); const sh = .72 + .38 * ((py / b) / l * .5 + .5); M.p.push(P.getX(i), P.getY(i), P.getZ(i)); M.n.push(n.x, n.y, n.z); M.c.push(col.r * sh, col.g * sh, col.b * sh); M.i.push(o + i); } };
@@ -250,3 +252,6 @@ export const JOBITEMS = {
   parcel: M => { M.box(0, 0, 0, .5, .36, .4, C(0xc99a62)); M.box(0, .005, 0, .52, .36, .07, C(0xf4efe2)); M.box(0, .005, 0, .07, .37, .42, C(0xf4efe2)); M.box(.13, .36, .1, .14, .012, .1, C(0xf4efe2)); },
 };
 export const jobGeo = k => { const M = new Mesher(); JOBITEMS[k](M); return M.build(); };
+
+// spilled crumbs
+export function crumbGeo() { const M = new Mesher(); for (const [x, y, z, r] of [[-.09, .06, 0, .11], [.1, .05, .05, .09], [.02, .15, -.03, .08]]) { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); M.geo(g, C(0xf6b84a)); } const g = M.build(); g.scale(1.5, 1.5, 1.5); return g; }
