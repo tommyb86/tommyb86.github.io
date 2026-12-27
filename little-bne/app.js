@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import {MapControls} from 'three/addons/controls/MapControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=19';
-import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=19';
+import {MAP,R1,R2,RUNWAYS,GATES,ARP,BRG,cls,airline,city,sdToTrack,makeSim,makeLive,PROVIDERS,getJSON,sun,llToSD} from './core.js?v=20';
+import {paint,placements,AIRTRAIN,TAXI,LEADS,APRONS,BLD,BRIDGES,STOPWAYS} from './ground.js?v=20';
 
 const $=id=>document.getElementById(id);
 const V=(s,d,y=0)=>new THREE.Vector3(s,y,-d);
@@ -62,7 +62,14 @@ const crisp={};
   const polyG=(k,P,holes,y)=>{const sh=new THREE.Shape(P.map(([s,d])=>new THREE.Vector2(s,d)));for(const h of holes||[])sh.holes.push(new THREE.Path(h.map(([s,d])=>new THREE.Vector2(s,d))));
     const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);g.translate(0,y,0);(crisp[k]=crisp[k]||[]).push(g)};
   for(const a of APRONS)polyG('apron',a.o,a.i,.24);
-  for(const t of TAXI){for(let i=1;i<t.p.length;i++){const[a,b]=t.p[i-1],[c,e]=t.p[i];q('asph',a,b,c,e,t.w,.3);q('line',a,b,c,e,.45,.36)}for(const[s,d]of t.p)disc('asph',s,d,t.w/2,.3)}
+  // on aprons, taxi lanes are just yellow lines painted on the concrete: no dark asphalt strip there
+  const inPoly=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+  const AB=APRONS.map(a=>{let s0=1e9,s1=-1e9,d0=1e9,d1=-1e9;for(const[x,y]of a.o){s0=Math.min(s0,x);s1=Math.max(s1,x);d0=Math.min(d0,y);d1=Math.max(d1,y)}return{a,s0,s1,d0,d1}});
+  const onApron=(x,y,m=0)=>AB.some(({a,s0,s1,d0,d1})=>x>s0-m&&x<s1+m&&y>d0-m&&y<d1+m&&inPoly(a.o,x,y)&&!a.i.some(h=>inPoly(h,x,y)));
+  for(const t of TAXI){for(let i=1;i<t.p.length;i++){const[a,b]=t.p[i-1],[c,e]=t.p[i];q('line',a,b,c,e,.45,.36);
+      const L=Math.hypot(c-a,e-b),n=Math.max(1,Math.ceil(L/6));let st=-1;
+      for(let k=0;k<=n;k++){const open=k<n&&!onApron(a+(c-a)*(k+.5)/n,b+(e-b)*(k+.5)/n);if(open&&st<0)st=k;if(!open&&st>=0){q('asph',a+(c-a)*st/n,b+(e-b)*st/n,a+(c-a)*k/n,b+(e-b)*k/n,t.w,.3);st=-1}}}
+    for(const[s,d]of t.p)if(!onApron(s,d))disc('asph',s,d,t.w/2,.3)}
   for(const L of LEADS)for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,e]=L[i];q('line',a,b,c,e,.35,.36)}
   for(const S of STOPWAYS)for(let i=1;i<S.length;i++){const[a,b]=S[i-1],[c,e]=S[i];q('asph',a,b,c,e,60,.3)}
   for(const R of RUNWAYS){const{s0,s1,d,w}=R;q('rwy',s0,d,s1,d,w,.32);

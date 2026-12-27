@@ -14,7 +14,7 @@ export function sdToTrack(vs, vd){ const E=vs*SA-vd*CA, N=vs*CA+vd*SA; return (M
 export const ARP = llToSD(-27.3842, 153.1175);
 
 // ---------- map data (OpenStreetMap, converted by build.mjs) ----------
-export const MAP=await fetch(new URL('map.json?v=19',import.meta.url)).then(r=>r.json());
+export const MAP=await fetch(new URL('map.json?v=20',import.meta.url)).then(r=>r.json());
 // point arrays are delta-encoded [s0,d0,ds1,dd1,...]; airport layers are in decimetres
 export function pts(a,sc=1){const o=[];let s=0,d=0;for(let i=0;i<a.length;i+=2){if(i){s+=a[i];d+=a[i+1]}else{s=a[0];d=a[1]}o.push([s/sc,d/sc])}return o}
 
@@ -256,13 +256,14 @@ export function makeLive(){
           else{const n=onNet(p.s,p.d);if(n&&Math.hypot(n.s-p.s,n.d-p.d)<25){F.s=n.s;F.d=n.d;F.net=n}}}
         else{const n=gs>3&&hv?onNet(p.s,p.d,hv[0],hv[1]):onNet(p.s,p.d);if(n){F.s=n.s;F.d=n.d;F.net=n}}}
       // a ground report that steps backwards a little is noise: hold position instead
-      const pdir=prev&&(prev.dir||prev.hv);
-      if(pdir&&F.ground&&prev.ground&&!F.stand&&!prev.stand&&!prev.push){const ds=F.s-prev.s,dd=F.d-prev.d;const q=Math.hypot(ds,dd);if((ds*pdir[0]+dd*pdir[1]<0&&q<35)||(gs<8&&q<8)){F.s=prev.s;F.d=prev.d;F.net=prev.net}}
+      const pdir=prev&&(prev.dir||(prev.gs>=4&&!prev.push?prev.hv:null));
+      if(pdir&&F.ground&&prev.ground&&!F.stand&&!prev.stand&&!prev.push){const ds=F.s-prev.s,dd=F.d-prev.d;const q=Math.hypot(ds,dd);if(((ds*pdir[0]+dd*pdir[1]<0&&q<35&&gs>=4)||(gs<8&&q<8))&&(prev.held||0)<2){F.s=prev.s;F.d=prev.d;F.net=prev.net;F.held=(prev.held||0)+1}}
       F.path=prev?(F.ground&&prev.ground||F.net&&prev.net?legPath(prev,F):null):null;if(F.path)F.len=polyLen(F.path);
       // the direction the plane arrived from, steadier than a slow plane's reported track
-      if(F.path&&F.len>3){const p=F.path,e=p[p.length-1];let k=p.length-2;while(k>0&&Math.hypot(e[0]-p[k][0],e[1]-p[k][1])<4)k--;const dx=e[0]-p[k][0],dy=e[1]-p[k][1],l=Math.hypot(dx,dy);if(l>1)F.dir=[dx/l,dy/l]}else if(prev&&prev.dir&&!F.stand)F.dir=prev.dir;
+      if(F.path&&F.len>3){const p=F.path,e=p[p.length-1];let k=p.length-2;while(k>0&&Math.hypot(e[0]-p[k][0],e[1]-p[k][1])<4)k--;const dx=e[0]-p[k][0],dy=e[1]-p[k][1],l=Math.hypot(dx,dy);if(l>1)F.dir=[dx/l,dy/l]}else if(prev&&prev.dir&&!F.stand&&gs>=2.5)F.dir=prev.dir;
       // leaving a stand slowly is a pushback: the plane moves tail first until it stops
       if(prev&&F.ground&&!F.stand&&F.gs<8&&(prev.stand||prev.push&&F.gs>=1&&(prev.pushd||0)<150)){F.push=1;F.pushd=(prev.pushd||0)+(F.len||0)}
+      if(F.push||gs<2.5)F.dir=null;
       fx.push(F);if(fx.length>12)fx.shift();
       // show the plane far enough behind the feed that the next report has usually arrived
       if(prev){const gap=ft-prev.t;o.gap=o.gap?o.gap*.7+gap*.3:gap}}
