@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Little BNE ground recorder</title>
+<body style="font:12px monospace;white-space:pre-wrap"><div id="o">starting…</div>
+<script>
+// Temporary debugging aid: records live ground movements near BNE so taxi behaviour can be replayed offline.
+const P='https://tommyb86-github-io.tomwbawden.workers.dev';const log=[];let n=0;
+async function tick(){try{const j=await (await fetch(P,{cache:'no-store'})).json();n++;const now=Date.now();
+  for(const a of j.ac||[]){if(a.lat==null)continue;const near=Math.abs(a.lat+27.3842)<.04&&Math.abs(a.lon-153.1175)<.045;if(!near)continue;
+    if(a.alt_baro!=='ground'&&!(+a.alt_baro<2500))continue;
+    log.push([Math.round((now-(a.seen_pos||0)*1000)/100)/10,a.hex,(a.flight||'').trim(),a.alt_baro,a.gs,a.track??'',a.true_heading??'',a.version??'',a.lat.toFixed(6),a.lon.toFixed(6)].join(','))}
+  }catch(e){log.push('err '+e)}
+  document.getElementById('o').textContent='polls '+n+' lines '+log.length+'\n'+log.join('\n')}
+tick();setInterval(tick,5000);
+</script>
