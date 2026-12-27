@@ -1,0 +1,58 @@
+# Temporary: downloads OpenStreetMap data for Greater Brisbane (fly mode) and saves it to the osm-bris branch.
+name: Little BNE Brisbane map data
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/little-bne-brisbane.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash {0}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        tile: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - name: Download tile ${{ matrix.tile }} from Overpass
+        run: |
+          set +e
+          T=${{ matrix.tile }}; R=$((T/5)); C=$((T%5))
+          S=$(echo "-27.85 + $R*0.1" | bc -l); N=$(echo "$S + 0.1" | bc -l); W=$(echo "152.80 + $C*0.1" | bc -l); E=$(echo "$W + 0.1" | bc -l)
+          B="$S,$W,$N,$E"; echo "tile $T bbox $B"; mkdir out
+          get(){ name=$1; q=$2; echo "[out:json][timeout:900];$q" > q.ql
+            for t in 1 2 3 4 5 6; do
+              for u in https://overpass.private.coffee/api/interpreter https://overpass.kumi.systems/api/interpreter https://overpass-api.de/api/interpreter; do
+                code=$(curl -sS -m 960 -w '%{http_code}' --data-urlencode "data@q.ql" "$u" -o out/$name.json || echo fail)
+                echo "$name try $t $u http $code size $(wc -c < out/$name.json 2>/dev/null)"
+                if [ "$code" = 200 ] && head -c 400 out/$name.json | grep -q '"elements"' && ! grep -q 'runtime error' out/$name.json; then gzip -9 out/$name.json; return 0; fi
+                sleep 30
+              done
+            done; return 1; }
+          get "b$T" "(way[building]($B);rel[building]($B););out geom;" || exit 1
+          get "g$T" "(way[highway~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|unclassified|living_street|service|pedestrian)$\"]($B);way[railway~\"^(rail|light_rail)$\"]($B);way[waterway~\"^(river|canal|stream)$\"]($B);wr[natural~\"^(water|wood|scrub|wetland|beach|coastline)$\"]($B);wr[landuse~\"^(forest|grass|meadow|recreation_ground|cemetery|residential|industrial|commercial|retail|farmland)$\"]($B);wr[leisure~\"^(park|golf_course|pitch|nature_reserve|garden|sports_centre|stadium)$\"]($B);way[bridge=yes][highway]($B););out geom;" || exit 1
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bris-${{ matrix.tile }}
+          path: out/
+          retention-days: 3
+  collect:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Save to the osm-bris branch
+        run: |
+          ls -la out | head -100; du -sh out
+          cd out && git init -q && git checkout -q -b osm-bris && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Brisbane OSM data"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" osm-bris
