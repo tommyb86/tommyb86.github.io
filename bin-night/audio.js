@@ -13,6 +13,9 @@ export function startAudio() {           // must be called from a tap
   const h = A.createBufferSource(); h.buffer = nb; h.loop = true; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; const hg = A.createGain(); hg.gain.value = .07; h.connect(lp).connect(hg).connect(amb); h.start();
   const z = A.createBufferSource(); z.buffer = nb; z.loop = true; z.playbackRate.value = 1.3; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = 14; const zg = A.createGain(), lfo = A.createOscillator(), lg = A.createGain(); zg.gain.value = .02; lfo.frequency.value = 17; lg.gain.value = .016; lfo.connect(lg).connect(zg.gain); z.connect(bp).connect(zg).connect(amb); z.start(); lfo.start();
 }
+// rain and hail: one soft roar, louder in the open than under cover
+let rain = null; export function stormSound(k, hail, dry) { if (!A) return; if (!rain) { if (k < .02) return; const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), h = A.createBufferSource(), hb = A.createBiquadFilter(), hg = A.createGain(); s.buffer = h.buffer = nb; s.loop = h.loop = true; h.playbackRate.value = .7; b.type = 'lowpass'; hb.type = 'bandpass'; hb.frequency.value = 3400; hb.Q.value = .7; g.gain.value = hg.gain.value = 0; s.connect(b).connect(g).connect(out); h.connect(hb).connect(hg).connect(out); s.start(); h.start(); rain = { b, g, hg }; }
+  const t = A.currentTime; rain.g.gain.setTargetAtTime(k * (dry ? .1 : .17), t, .3); rain.b.frequency.setTargetAtTime(dry ? 700 : 1700, t, .3); rain.hg.gain.setTargetAtTime(hail * (dry ? .05 : .13), t, .3); amb.gain.setTargetAtTime(1 - k * .8, t, .5); }
 export const suspend = () => A && A.suspend && A.suspend(), resume = () => A && A.resume && A.resume();
 const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 function tone(type, f0, f1, d, v = .2, at = 0, dest = out) { const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, .008, v, d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
@@ -39,6 +42,8 @@ export const sfx = {
   blower() { A && hiss('bandpass', 620, 760, .3, .13, 2.5); },
   beep(bus) { if (!A) return; const f = bus ? 233 : 392; for (const [at, d] of bus ? [[0, .5]] : [[0, .12], [.17, .22]]) for (const k of [1, 1.26]) tone('square', f * k, f * k * .99, d, .055, at); }, horn() { if (!A) return; for (const f of [116, 147, 174]) tone('sawtooth', f, f * .98, 1.1, .08); },
   warble() { if (!A) return; [880, 1320, 990, 1480, 1175, 1560].forEach((f, i) => { tone('sine', f, f * (i % 2 ? .8 : 1.2), .13, .12, i * .12); tone('triangle', f * .5, f * .55, .12, .06, i * .12); }); },
+  thunder(far) { if (!A) return; hiss('lowpass', far ? 220 : 900, 60, far ? 2.2 : 1.7, far ? .3 : .55, .6); hiss('lowpass', 160, 50, 2.6, .4, .8, .35); if (!far) hiss('highpass', 1800, 500, .16, .25); },
+  zap() { if (!A) return; hiss('highpass', 2500, 5200, .3, .3, 2); tone('sawtooth', 90, 60, .35, .16); }, ping() { A && tone('triangle', R(1500, 2300), R(1100, 1500), .05, .06); },
   ui() { A && tone('triangle', 520, 780, .08, .14); },
   tick() { A && tone('square', 1100, 1000, .035, .05); },
   over() { A && [784, 659, 523, 392].forEach((f, i) => tone('triangle', f, f * .99, .4, .17, i * .16)); },

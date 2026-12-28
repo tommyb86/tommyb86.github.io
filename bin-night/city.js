@@ -2,13 +2,13 @@
 // the game asks of them (how high is the ground here, is this water, what is in the way).
 import * as THREE from 'three';
 
-export const U = { haze: { value: new THREE.Color() }, n: { value: 0 }, t: { value: 0 }, sky: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(-0.88, 0.25, 0.4) }, bird: { value: new THREE.Vector3() } };
+export const U = { haze: { value: new THREE.Color() }, n: { value: 0 }, t: { value: 0 }, sky: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(-0.88, 0.25, 0.4) }, bird: { value: new THREE.Vector3() }, hail: { value: 0 }, storm: { value: 0 }, flash: { value: 0 } };
 const C = h => new THREE.Color(h);
 export const WATER = 0;
 
 // ---- small geometry helpers ----
 const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
+float vn(vec2 p){vec2 i=floor(p),f=fract(p),a=mod(i,512.),b=mod(i+1.,512.);f=f*f*(3.-2.*f);return mix(mix(h21(a),h21(vec2(b.x,a.y)),f.x),mix(h21(vec2(a.x,b.y)),h21(b),f.x),f.y);}`;
 
 export class Mesher {                       // collects boxes, quads and tubes into one vertex-coloured mesh
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
@@ -95,8 +95,8 @@ export function buildCity(ov, scene, getTile) {
     else if(k<11.5){c*=1.-near*.35*step(.88,fract(p.x*3.));c*=.85+.25*h21(floor(p*vec2(3.,.2)));}
     else {float q=h21(floor(p/21.));c=mix(c,mix(vec3(.50,.46,.42),vec3(.33,.13,.09),step(.6,q)),step(.52,h21(floor(p/21.)+9.))*vB2*.75);c*=.86+.26*vn(p*.02);}`;
   const gmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  gmat.onBeforeCompile = s => { s.uniforms.uT = U.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;varying float vK,vB2;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vK=aK;vB2=aK>12.5?1.:0.;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vK,vB2;varying vec3 vW;uniform float uT;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>\n{float k=min(floor(vK+.5),12.),dist=length(vViewPosition),near=1.-smoothstep(25.,90.,dist),mid=1.-smoothstep(150.,600.,dist);vec2 p=vW.xz;vec3 c=diffuseColor.rgb;${PAT}\ndiffuseColor.rgb=c;}`); };
+  gmat.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uH = U.hail; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;varying float vK,vB2;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vK=aK;vB2=aK>12.5?1.:0.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vK,vB2;varying vec3 vW;uniform float uT,uH;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>\n{float k=min(floor(vK+.5),12.),dist=length(vViewPosition),near=1.-smoothstep(25.,90.,dist),mid=1.-smoothstep(150.,600.,dist);vec2 p=vW.xz;vec3 c=diffuseColor.rgb;${PAT}\nif(uH>0.&&k!=10.){float w=vn(p*.35)*.45+vn(p*3.1)*.55*mid+.27*(1.-mid);c=mix(c,vec3(1.,1.2,1.5),uH*(.28+.5*smoothstep(.3,.62,w))*(k>8.5&&k<9.5?.5:1.));}\ndiffuseColor.rgb=c;}`); };
 
   // ---------- water, out to Moreton Bay ----------
   const water = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uT: U.t, uN: U.n, uSky: U.sky, uSun: U.sun, uHz: U.haze, uSunC: { value: C(0xffb566) } },
@@ -116,10 +116,10 @@ export function buildCity(ov, scene, getTile) {
     const q = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { uHz: U.haze, uN: U.n, uSun: U.sun }, vertexShader: 'varying vec3 c,n,w;void main(){c=color;n=normal;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `precision highp float;varying vec3 c,n,w;uniform vec3 uHz,uSun;uniform float uN;\n${NOISE}void main(){vec3 N=normalize(n);if(N.y<0.)N=-N;float d=length(cameraPosition-w);vec3 k=c*(.55+1.3*max(dot(N,normalize(uSun)),0.))*(.85+.3*vn(w.xz*.004));k*=1.-uN*.8;k=mix(k,uHz,smoothstep(1500.,24000.,d)*.9);gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); q.frustumCulled = false; root.add(q); }
 
   const bmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  bmat.onBeforeCompile = s => { s.uniforms.uN = U.n; s.uniforms.uSky = U.sky; s.uniforms.uSun = U.sun;
+  bmat.onBeforeCompile = s => { s.uniforms.uN = U.n; s.uniforms.uSky = U.sky; s.uniforms.uSun = U.sun; s.uniforms.uH = U.hail;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB;attribute float aG;varying vec4 vB;varying vec3 vW,vNw;varying float vH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB;vH=position.y-aG;vW=position;vNw=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vB;varying vec3 vW,vNw;varying float vH;uniform float uN;uniform vec3 uSky,uSun;vec3 gE;\n${NOISE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vB;varying vec3 vW,vNw;varying float vH;uniform float uN,uH;uniform vec3 uSky,uSun;vec3 gE;\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       gE=vec3(0.);float kd=floor(vB.y+.5),dist=length(vViewPosition);
       if(kd<5.){float sd=floor(vB.z*997.+.5)/997.,fh=kd<.5?3.2:kd>2.5&&kd<3.5?3.6:3.3,fy=vH/fh,fl=floor(fy),bx=floor(vB.x);vec2 f=vec2(fract(vB.x),fract(fy));
@@ -141,7 +141,8 @@ export function buildCity(ov, scene, getTile) {
         if(shop>.5){float sg=step(2.7,vH);vec3 sc=.5+.5*cos(6.28*(vec3(0.,.33,.67)+h21(vec2(floor(bx/3.),sd*50.))));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.14,.13,.14),sc*.85,sg),.8);gE+=mix(vec3(1.,.75,.42)*.55*step(.08,f.x)*step(.4,vH),sc*.5,sg)*(.12+uN);}
         float on=mix(step(kd>2.5&&kd<3.5?.52:.6,id),.42,smoothstep(420.,1000.,dist));
         vec3 lc=mix(vec3(1.,.72,.38),vec3(.85,.93,1.),step(.72,fract(id*7.3)));gE+=lc*w*on*smoothstep(id*.5,id*.5+.35,uN)*.95*(1.-shop);
-      }else if(kd<6.){float b=fract(vH/9.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.05,.13),step(.62,b));diffuseColor.rgb*=.8+.2*step(.12,fract(vB.x));gE+=vec3(1.,.8,.5)*uN*.5*step(.86,b);}else if(kd>8.5){diffuseColor.rgb*=.92+.1*step(.5,fract((vW.x+vW.z)*1.1))*(1.-smoothstep(40.,120.,dist));}`)
+      }else if(kd<6.){float b=fract(vH/9.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.05,.13),step(.62,b));diffuseColor.rgb*=.8+.2*step(.12,fract(vB.x));gE+=vec3(1.,.8,.5)*uN*.5*step(.86,b);}else if(kd>8.5){diffuseColor.rgb*=.92+.1*step(.5,fract((vW.x+vW.z)*1.1))*(1.-smoothstep(40.,120.,dist));}
+      if(uH>0.&&kd>7.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,1.2,1.5),uH*(.42+.2*vn(vW.xz*2.5)));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE;'); };
 
   city.bmat = bmat;
