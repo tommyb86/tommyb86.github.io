@@ -126,3 +126,15 @@ export const GANGS = {
 const hashOf = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 100003; return h / 100003; };
 // c: suburb name -> [x, z, size]. Returns name -> { g: gang or null, t: strength 1 to 5 }
 export function startTurf(c) { const o = {}, H = Object.entries(GANGS).filter(([, g]) => c[g.hq]); for (const n in c) { let b = null, bd = 1e9; for (const [k, g] of H) { const d = Math.hypot(c[g.hq][0] - c[n][0], c[g.hq][1] - c[n][1]); if (d < bd) { bd = d; b = k; } } const hq = GANGS[b].hq === n; o[n] = n !== 'South Brisbane' && (hq || hashOf(n) > .36) ? { g: b, t: hq ? 5 : Math.max(1, 4 - Math.floor(bd / 900)) } : { g: null, t: 0 }; } return o; }
+// What you learn from each boss the first time you beat them. It gets better the more you use it: up is how many uses to levels 2 and 3.
+export const FMOVES = {
+  magpie: { name: 'Peck back', how: 'Peck again after a perfect peck', up: [12, 40], d: ['Zips you across to hit it', 'Hits harder', 'Perfect pecks daze birds nearby too'] },
+  pelican: { name: 'Belly flop', how: 'Dive on anyone', up: [10, 30], d: ['The thud dazes birds nearby', 'Reaches half as far again', 'Bosses never see it coming'] },
+  cockatoo: { name: 'Lid toss', how: 'Peck when nobody is close', up: [15, 50], d: ['Throws a bin lid. Ready every 6 seconds', 'Ready every 4½ seconds', 'Ready every 3 seconds'] },
+  lorikeet: { name: 'Flock rush', how: 'Honk', up: [10, 30], d: ['3 of your flock pile in when you honk', '6 of them pile in', 'The whole flock piles in'] },
+  pigeon: { name: 'Not me', how: 'Dodge at the last moment', up: [8, 25], d: ['Leaves a fake you for them to hit', 'Ready every 10 seconds', 'Ready every 6 seconds'] },
+  kookaburra: { name: 'Last laugh', how: 'Lose your last feather', up: [3, 8], d: ['Once a fight, back up with 1 feather', 'Once a fight, back up with 2 feathers', 'Once a fight, back up with 3 feathers'] },
+};
+export const FRANKS = ['Scrappy', 'Cheeky', 'Rowdy', 'Feral', 'Bin Night!'], GRADES = ['', 'D', 'C', 'B', 'A', 'S'];
+// Lids are to bin chickens what belts are to karate. Grades and practice both count.
+export const LIDS = [{ name: 'No lid yet', at: 0, css: '#a89a86', d: '' }, { name: 'Green lid', at: 4, css: '#7fc24a', d: 'You look the part' }, { name: 'Yellow lid', at: 10, css: '#ffc21a', d: 'One more feather in every fight' }, { name: 'Red lid', at: 18, css: '#d0312b', d: 'You start fights Cheeky, and style lasts longer' }, { name: 'Black lid', at: 27, css: '#4a4450', d: 'Another feather' }, { name: 'Gold lid', at: 38, css: '#ffe08a', d: 'It rains harder on Bin Night' }];

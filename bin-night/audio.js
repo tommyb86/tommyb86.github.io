@@ -45,6 +45,7 @@ export const sfx = {
   thunder(far) { if (!A) return; hiss('lowpass', far ? 220 : 900, 60, far ? 2.2 : 1.7, far ? .3 : .55, .6); hiss('lowpass', 160, 50, 2.6, .4, .8, .35); if (!far) hiss('highpass', 1800, 500, .16, .25); },
   zap() { if (!A) return; hiss('highpass', 2500, 5200, .3, .3, 2); tone('sawtooth', 90, 60, .35, .16); }, ping() { A && tone('triangle', R(1500, 2300), R(1100, 1500), .05, .06); },
   ui() { A && tone('triangle', 520, 780, .08, .14); },
+  parry(n = 1) { if (!A) return; const k = Math.min(8, n - 1), f = 784 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][k] / 12); tone("triangle", f, f * 1.01, .3, .24); tone("sine", f * 2, f * 2, .22, .12); tone("square", 180, 90, .06, .14); hiss("highpass", 4000, 7000, .09, .2); }, tink() { A && tone("triangle", 1500, 1300, .07, .12); },
   tick() { A && tone('square', 1100, 1000, .035, .05); },
   over() { A && [784, 659, 523, 392].forEach((f, i) => tone('triangle', f, f * .99, .4, .17, i * .16)); },
 };
