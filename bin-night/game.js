@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=14';
-import * as MD from './models.js?v=14';
-import { makeHud } from './hud.js?v=14';
-import { PLACES, RUNS } from './places.js?v=14';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=14';
-import { KINDS, makeMate } from './mates.js?v=14';
-import { makeScrap } from './scrap.js?v=14';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=14';
+import { buildCity, U, WATER, Mesher } from './city.js?v=15';
+import * as MD from './models.js?v=15';
+import { makeHud } from './hud.js?v=15';
+import { PLACES, RUNS } from './places.js?v=15';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=15';
+import { KINDS, makeMate } from './mates.js?v=15';
+import { makeScrap } from './scrap.js?v=15';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=15';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 14; // shown on the pause screen, and compared with the page on the server
+const VER = 15; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -264,7 +264,7 @@ function letGo() { const t = P.carry; if (!t) return; P.carry = null; t.x = P.x 
 function callBazza() { bazza.on = true; bazza.daze = 0; bazza.t = 0; bazza.hit = 0; const a = P.yaw + Math.PI + rnd(-1, 1); for (let r = 26; r > 6; r -= 4) { bazza.x = P.x + Math.sin(a) * r; bazza.z = P.z + Math.cos(a) * r; if (!city.blocked(bazza.x, bazza.z, gnd(bazza.x, bazza.z)) && !city.isWater(bazza.x, bazza.z)) break; } toast('Bazza from council!', 'He has a leaf blower. Fly!', 3); sfx.blower(); }
 
 // ---------- getting about ----------
-function calm() { F = null; FT.clear(); G.res = null; if (TW.crew) dropCrew(); TW.near = null; TW.look = 0; ringF.visible = false;  lost.length = 0; D.spin = D.dizzy = 0; wild.st = 'sit'; bazza.on = false; bazza.x = 1e6; G.heat = 0; items = []; G.pops = []; G.combo = 1; G.comboT = 0; G.last = null; G.toast = G.hint = G.card = null; P.stun = 0; P.surf = P.climb = P.slg = P.lift = 0; G.ping = []; G.pingT = 0; tr.n = tr.t = 0; for (const k in fx) fx[k] = 0; }
+function calm() { F = null; FT.clear(); G.res = null; if (TW.crew) dropCrew(); TW.near = null; TW.look = 0; ringF.visible = false;  lost.length = 0; D.spin = D.dizzy = 0; wild.st = 'sit'; bazza.on = false; bazza.x = 1e6; G.heat = 0; items = []; G.pops = []; G.combo = 1; G.comboT = 0; G.last = null; G.toast = G.hint = G.card = null; P.stun = 0; P.surf = P.climb = P.slg = P.lift = 0; G.ping = []; G.pingT = 0; tr.id = null; tr.n = tr.t = 0; for (const k in fx) fx[k] = 0; }
 // go somewhere at once: wait behind a cover while that part of town loads
 function warp(x, z, yaw, h, name, then) { calm(); G.mode = 'go'; G.go = { name, t: 0, then, h }; const g = city.surface(x, z); Object.assign(P, { x, z, y: g + h, yaw, vx: 0, vy: 0, vz: 0, sp: 0, air: h > .5, plat: null }); cam.yaw = yaw; cam.x = 1e6; for (const p of folk) free0(p); for (const f of flock) f.x = 1e6; }
 const free0 = p => { free(p); p.role = 'none'; p.x = 1e6; };
