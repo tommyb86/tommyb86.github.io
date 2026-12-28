@@ -71,15 +71,16 @@ export const PLACES = [
   ['banyo', 'Banyo Memorial Park', 5353, -10997, 60, 'A quiet corner next to the library. No honking inside.'],
 ].map(([k, name, x, z, r, line]) => ({ k, name, x, z, r, line }));
 
+// med is bronze, silver, gold. For the ring races it's seconds: bronze is a new bird, silver needs strong wings, gold needs Slingshot
 export const RUNS = [
   { k: 'night', name: 'Bin night', type: 'score', t: 180, x: -126, z: 446, med: [4000, 9000, 16000], d: 'Three minutes, South Bank. Eat everything.' },
   { k: 'mall', name: 'Mall rush', type: 'bin', t: 90, x: 126, z: -430, med: [5, 8, 12], d: 'Ninety seconds. Tip as many bins as you can.' },
   { k: 'picnic', name: 'Picnic pirate', type: 'pinch', t: 90, x: 2687, z: -468, med: [6, 12, 20], d: 'Ninety seconds in New Farm Park. Pinch lunches.' },
-  { k: 'river', name: 'River run', type: 'ring', d: 'South Bank to the Story Bridge by river.' },
-  { k: 'street', name: 'Street canyon', type: 'ring', d: 'Low and fast up Edward Street.' },
-  { k: 'cliff', name: 'Cliffs to Gabba', type: 'ring', d: 'Along the cliffs, then inland to the cricket.' },
-  { k: 'uq', name: 'Skip class', type: 'ring', d: 'A lap of the university, lakes and bridge.' },
-  { k: 'east', name: 'Ferry race', type: 'ring', d: 'New Farm to Hamilton, with the river all the way.' },
+  { k: 'river', name: 'River run', type: 'ring', med: [220, 135, 70], d: 'South Bank to the Story Bridge by river.' },
+  { k: 'street', name: 'Street canyon', type: 'ring', med: [75, 45, 22], d: 'Low and fast up Edward Street.' },
+  { k: 'cliff', name: 'Cliffs to Gabba', type: 'ring', med: [130, 88, 70], d: 'Along the cliffs, then inland to the cricket.' },
+  { k: 'uq', name: 'Skip class', type: 'ring', med: [150, 90, 60], d: 'A lap of the university, lakes and bridge.' },
+  { k: 'east', name: 'Ferry race', type: 'ring', med: [385, 230, 110], d: 'New Farm to Hamilton, with the river all the way.' },
   { k: 'wheelie', name: 'Wheelie bin day', type: 'bin', t: 90, x: 3900, z: -7450, med: [6, 11, 17], d: 'Ninety seconds in the streets of Nundah.' },
-  { k: 'brook', name: 'Brook run', type: 'ring', d: 'Down Kedron Brook to Kalinga Park.' },
+  { k: 'brook', name: 'Brook run', type: 'ring', med: [265, 160, 90], d: 'Down Kedron Brook to Kalinga Park.' },
 ];

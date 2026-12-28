@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=15';
-import * as MD from './models.js?v=15';
-import { makeHud } from './hud.js?v=15';
-import { PLACES, RUNS } from './places.js?v=15';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=15';
-import { KINDS, makeMate } from './mates.js?v=15';
-import { makeScrap } from './scrap.js?v=15';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=15';
+import { buildCity, U, WATER, Mesher } from './city.js?v=16';
+import * as MD from './models.js?v=16';
+import { makeHud } from './hud.js?v=16';
+import { PLACES, RUNS } from './places.js?v=16';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=16';
+import { KINDS, makeMate } from './mates.js?v=16';
+import { makeScrap } from './scrap.js?v=16';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=16';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 15; // shown on the pause screen, and compared with the page on the server
+const VER = 16; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -169,7 +169,7 @@ const beamM = new THREE.MeshBasicMaterial({ color: 0xffa81a, transparent: true, 
 const goldM = MD.lam({ emissive: 0x7a4a00 }), goldI = inst(MD.chipGeo(), goldM, 60), CHIPS = ov.chips.map(([x, z, y], i) => ({ i, x, z, y }));
 // where the arcade runs start, and the rings
 const markI = inst(MD.markGeo(), MD.lam({ emissive: 0x5a3a00 }), 8), ringG = new THREE.TorusGeometry(6.2, .42, 8, 40), ringA = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffc21a, toneMapped: false, fog: false })), ringB = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: .45, toneMapped: false })); scene.add(ringA, ringB); ringA.visible = ringB.visible = false;
-for (const r of RUNS) if (r.type === 'ring') { r.pts = ov.rings[r.k].map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.x = a.x - (b.x - a.x) / L * 45; r.z = a.z - (b.z - a.z) / L * 45; r.yaw = Math.atan2(b.x - a.x, b.z - a.z); let d = 45; r.pts.forEach((q, i) => { if (i) d += Math.hypot(q.x - r.pts[i - 1].x, q.y - r.pts[i - 1].y, q.z - r.pts[i - 1].z); }); r.med = [Math.round(d / 9), Math.round(d / 12.5), Math.round(d / 16.4)]; } // seconds for bronze, silver, gold
+for (const r of RUNS) if (r.type === 'ring') { r.pts = ov.rings[r.k].map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.x = a.x - (b.x - a.x) / L * 45; r.z = a.z - (b.z - a.z) / L * 45; r.yaw = Math.atan2(b.x - a.x, b.z - a.z); }
 
 // ---------- what you have found, kept on this device ----------
 const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
