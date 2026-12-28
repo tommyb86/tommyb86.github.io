@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=8';
+import { Mesher, U } from './city.js?v=9';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
@@ -255,3 +255,5 @@ export const jobGeo = k => { const M = new Mesher(); JOBITEMS[k](M); return M.bu
 
 // spilled crumbs
 export function crumbGeo() { const M = new Mesher(); for (const [x, y, z, r] of [[-.09, .06, 0, .11], [.1, .05, .05, .09], [.02, .15, -.03, .08]]) { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); M.geo(g, C(0xf6b84a)); } const g = M.build(); g.scale(1.5, 1.5, 1.5); return g; }
+
+export function flagGeo() { const M = new Mesher(); M.beam([0, 0, 0], [0, 5.7, 0], .11, C(0xe8e2d2), 6); M.box(0, 0, 0, .5, .16, .5, C(0x8f8271)); M.geo(new THREE.SphereGeometry(.12, 8, 6).translate(0, 5.75, 0), C(0xffc21a)); return M.build(); }

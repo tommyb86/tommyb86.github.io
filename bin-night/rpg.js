@@ -112,3 +112,17 @@ export function oddJob(who, near, unfound, others) {
   if (others.length) { const o = pick(others); x('m', { t: 'post', item: 'parcel', to: o.k, n: 1, xp: 300 + Math.round(o.d / 40) * 5, todo: `Take the parcel to ${o.name}, ${o.where}`, ask: `Take this parcel to ${o.name} at ${o.where}? Don't shake it. Don't sniff it either.`, done: 'For me? It\'s a smaller parcel! You shouldn\'t have.' }); }
   return pick(L);
 }
+
+// ---------- turf ----------
+// Who runs which suburb. hq is where each gang is strongest; v, wind, hp, n and r shape how its birds fight.
+export const GANGS = {
+  magpie: { name: 'The Swoop Squad', boss: 'Big Maggie', hq: 'Chermside', css: '#4b5680', v: 17, wind: .62, hp: 2, n: 0, talk: 'You lost, stork? Everything under a gum tree is ours, and we have a lot of gum trees.' },
+  pelican: { name: 'The Big Bills', boss: 'Bill Senior', hq: 'Hamilton', css: '#f08a9c', v: 12, wind: .95, hp: 3, n: -1, talk: 'We run this river, sunshine. You can hand over the prawns or you can wear them.' },
+  cockatoo: { name: 'The Screechers', boss: 'Cracker Jack', hq: 'Toowong', css: '#f4efe2', v: 14.5, wind: .72, hp: 2, n: 0, talk: 'We opened every bin on this street before you woke up. Then we ate the lids.' },
+  lorikeet: { name: 'The Rainbow Racket', boss: 'Loretta', hq: 'Coorparoo', css: '#46b552', v: 16, wind: .7, hp: 1.4, n: 1, talk: 'There are nine hundred of us in that tree and we have all had nectar. Walk away.' },
+  pigeon: { name: 'The Mall Rats', boss: 'Sir Coo', hq: 'Fortitude Valley', css: '#8fa3d0', v: 13, wind: .8, hp: 1, n: 2, talk: 'Coo are you, then? This footpath has been in my family for six months.' },
+  kookaburra: { name: 'The Last Laugh', boss: 'Chortles', hq: 'Everton Park', css: '#3fa8c8', v: 15, wind: .85, hp: 2, n: 0, talk: 'Ha! Ha ha! A bin chicken! No, stay, this is the best thing to happen all week.' },
+};
+const hashOf = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 100003; return h / 100003; };
+// c: suburb name -> [x, z, size]. Returns name -> { g: gang or null, t: strength 1 to 5 }
+export function startTurf(c) { const o = {}, H = Object.entries(GANGS).filter(([, g]) => c[g.hq]); for (const n in c) { let b = null, bd = 1e9; for (const [k, g] of H) { const d = Math.hypot(c[g.hq][0] - c[n][0], c[g.hq][1] - c[n][1]); if (d < bd) { bd = d; b = k; } } const hq = GANGS[b].hq === n; o[n] = n !== 'South Brisbane' && (hq || hashOf(n) > .36) ? { g: b, t: hq ? 5 : Math.max(1, 4 - Math.floor(bd / 900)) } : { g: null, t: 0 }; } return o; }
