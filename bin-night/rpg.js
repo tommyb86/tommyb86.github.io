@@ -128,8 +128,8 @@ const hashOf = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0
 export function startTurf(c) { const o = {}, H = Object.entries(GANGS).filter(([, g]) => c[g.hq]); for (const n in c) { let b = null, bd = 1e9; for (const [k, g] of H) { const d = Math.hypot(c[g.hq][0] - c[n][0], c[g.hq][1] - c[n][1]); if (d < bd) { bd = d; b = k; } } const hq = GANGS[b].hq === n; o[n] = n !== 'South Brisbane' && (hq || hashOf(n) > .36) ? { g: b, t: hq ? 5 : Math.max(1, 4 - Math.floor(bd / 900)) } : { g: null, t: 0 }; } return o; }
 // What you learn from each boss the first time you beat them. It gets better the more you use it: up is how many uses to levels 2 and 3.
 export const FMOVES = {
-  magpie: { name: 'Peck back', how: 'Peck again after a perfect peck', up: [12, 40], d: ['Zips you across to hit it', 'Hits harder', 'Perfect pecks daze birds nearby too'] },
-  pelican: { name: 'Belly flop', how: 'Dive on anyone', up: [10, 30], d: ['The thud dazes birds nearby', 'Reaches half as far again', 'Bosses never see it coming'] },
+  magpie: { name: 'Peck back', how: 'Peck a boss you just flattened', up: [12, 40], d: ['The first peck hits much harder', 'It hits harder still', 'Hits twice as hard as at first'] },
+  pelican: { name: 'Belly flop', how: 'Dive on anyone', up: [10, 30], d: ['Your dives hit a quarter harder', 'They hit harder again', 'Bosses never see them coming'] },
   cockatoo: { name: 'Lid toss', how: 'Peck when nobody is close', up: [15, 50], d: ['Throws a bin lid. Ready every 6 seconds', 'Ready every 4½ seconds', 'Ready every 3 seconds'] },
   lorikeet: { name: 'Flock rush', how: 'Honk', up: [10, 30], d: ['3 of your flock pile in when you honk', '6 of them pile in', 'The whole flock piles in'] },
   pigeon: { name: 'Not me', how: 'Dodge at the last moment', up: [8, 25], d: ['Leaves a fake you for them to hit', 'Ready every 10 seconds', 'Ready every 6 seconds'] },
