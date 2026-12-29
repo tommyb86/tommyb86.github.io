@@ -157,10 +157,14 @@ export const GEAR = {
   slush: { set: 'servo', on: 'back', t: 3, name: 'Slushie machine', d: 'Brain freeze: people, cars and bosses stop dead', use: 'Freeze', cd: 120, fight: 1 },
   lid: { set: 'yard', on: 'head', t: 3, name: 'Golden lid', d: 'One bin in eight bursts into a street party' },
   hoist: { set: 'yard', on: 'back', t: 4, name: 'Clothesline', d: 'Spin: flings you up with every scrap, or whacks a boss', use: 'Spin', cd: 60, fight: 1 },
+  // only in locked bins
+  beanie: { set: 'sneak', on: 'head', t: 2, name: 'Burglar\'s beanie', d: 'Locked bins within 1 km show on your little map' },
+  bag: { set: 'sneak', on: 'back', t: 3, name: 'Swag bag', d: 'A second go at the loot in every locked bin' },
 };
 export const SETS = {
   smoko: { name: 'Smoko', d: 'Guards who hold off a raid never lose a level' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
   picnic: { name: 'Picnic', d: 'Picnics bring a power-up, or a third feather' }, servo: { name: 'Servo', d: 'Brain freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a spin cycle, your next bin is a street party' },
+  sneak: { name: 'Sneaky', d: 'Locks never jam, and picking them makes no noise' },
 };
 // kind: what it looks like. g: whose speed it fights at. seq: its moves against you at first, then for tougher fights, then the second half of those.
 export const RARES = [
