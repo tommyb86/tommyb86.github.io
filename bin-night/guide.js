@@ -28,7 +28,7 @@ export const guide = v => [
     ['warn', `From level ${v.cn[0]}, hang around and his mate Shane comes too.`, null, v.cn[0]],
     ['warn', `From level ${v.cn[1]}, they send the net ute, and it reaches you in the air. When it fires, change direction.`, null, v.cn[1]]] },
   { k: 'turf', name: 'Turf and guards', ic: 'mine', L: [
-    ['mine', `Tip ${v.claim} bins in a suburb nobody owns, then tap Claim. It drops crumbs in your pantry from then on.`],
+    ['mine', `Tip ${v.claim} bins in a suburb nobody owns, then tap Claim. Every ten minutes is payday, and the tougher a suburb was to win, the more it pays.`],
     ['flag', 'A gang\'s suburb has a flag. Land beside it and beat their boss to take it.'],
     ['#guard', `Stand at your own flag to hire guards, up to ${v.guards}. They hold off raids without you.`],
     ['#plaster', 'A big raid leaves them hurt, and they fight at about half strength. One feed at the flag fixes the lot.'],

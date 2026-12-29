@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=50';
+import { Mesher, U } from './city.js?v=51';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 // A colour for each copy in a batch, kept the way the crowd keeps its shirts. three's own way (instanceColor) is what the cars were using when they went black on a phone. The batch needs a shape to itself, and everything using the material must be tinted
