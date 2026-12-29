@@ -33,7 +33,7 @@ export const TALENTS = [
   { k: 'surf', lv: 14, name: 'Bin surfer', d: ['Fly into a bin and ride it down the street', 'Ride twice as long, and downhill is quicker'] },
   { k: 'boom', lv: 16, name: 'Big honk', d: ['Hold Honk, and bins around you fall over', 'Wider, and it throws you into the sky'] },
   { k: 'skim', lv: 18, name: 'River skimmer', d: ['Fly low over water to race along it', 'Prawns jump into your beak as you go'] },
-  { k: 'wall', lv: 20, name: 'Wall runner', d: ['Fly into a wall to run straight up it', 'Leap off the top at full speed'] },
+  { k: 'swoop', lv: 20, name: 'Swooping season', d: ['Hold Dive over someone\'s lunch to snatch it', 'Keep holding to swoop the next two as well'] },
   { k: 'nose', lv: 23, name: 'Nose for it', d: ['Your honk lights up golden chips and junk nearby', 'Sniffs out twice as far, and new places too'] },
   { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two ibises join you. Honk, and mates tip 2 bins', 'Honk, and your mates tip 5 bins'] },
   { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
