@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=24';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=24';
+import { makeMate } from './mates.js?v=25';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=25';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };
@@ -64,6 +64,9 @@ export function makeScrap(X) {
     if (b && bd < 1.5 && LOW.has(b.st)) return hitLow(b); { const f = F.c.foes[0]; if (f.hp > 0 && LOW.has(f.st) && Math.hypot(f.x - P.x, f.z - P.z) < 16) { F.dash = { f, t: 0 }; sfx.whoosh(); return; } }
     if (mvl('cockatoo') && F.toss <= 0 && !(b && bd < 1.6)) { const f = F.c.foes.filter(f => f.hp > 0 && f.st !== 'ko' && f.st !== 'watch').map(f => [f, Math.hypot(f.x - P.x, f.z - P.z) + (f.boss ? 0 : 3) + (HOT.has(f.st) ? -5 : 0)]).sort((a, b) => a[1] - b[1])[0]?.[0]; if (f && Math.hypot(f.x - P.x, f.z - P.z) < 19 && F.hz.filter(h => h.k === 'lid').length < 5) { F.toss = [0, 6, 4.5, 3][mvl('cockatoo')]; const h = { k: 'lid', mine: 1, toss: 1, x: P.x, y: P.y + .9, z: P.z, v: 24, t: 0, to: f }; aim(h, f); F.hz.push(h); P.yaw = Math.atan2(f.x - P.x, f.z - P.z); sfx.whoosh(); use('cockatoo'); return; } }
     if (b && bd < 2.1) { smack(b, .15 * pow(), b.x - P.x, b.z - P.z, null); sfx.tink(); F.rec = .3; return; } F.rec = .2; sfx.step(); }
+  // a lesson ends when you do what it says, when you do something else, or after four seconds, and doesn't come back in the same fight
+  function unteach() { if (F?.teach) { (F.tx ??= {})[F.teach.k] = 1; F.teach = null; } }
+  const wrong = () => { if (F.teach.t < .8) return false; unteach(); return true; };
   function honk() { if (F.over) return; if (F.rank > 3) { S.fl.fin = 1; F.fin = { t: 0, n: 0 }; F.sty = 38; F.rank = 1; F.honk = 2; F.inv = 1.6; F.slow = .5; F.bn++; popAt(P.x, P.y + 2.2, P.z, 'BIN NIGHT!', { z: 38, c: '#ffd96a', l: 1.8 }); sfx.treasure(); shakeTo(.4); const b = F.c.foes[0]; for (const f of F.c.foes) if (f.hp > 0 && f.st !== 'watch') daze(f, f === b ? 3.4 : 3); return; }
     S.fl.honk ||= 0; if (F.honk > 0) return; const R = 10 + sk('lungs') * 2, b = F.c.foes[0]; F.honk = F.hmax = setOn('footy') ? 2.5 : 5; let n = 0; if (F.c.shell?.go) { for (const k of fakes) if (k.on) { k.on = false; puff(k.x, k.y + 1, k.z, 16, WHT, 3, 3); n++; } }
     for (const f of F.c.foes) { if (f.st === 'watch' || f.hp <= 0 || Math.hypot(f.x - P.x, f.z - P.z) > R + (f.boss ? 3 : 0)) continue; if (f.boss) { if (open2honk(f)) { style('honk', 22, 'Shut it!'); F.perf++; S.fl.honk++; daze(f, 2.7); smack(f, 1.5 * pow(), f.x - P.x, f.z - P.z, null); F.lunge = { f, t: 1 }; F.hz = F.hz.filter(h => h.k !== 'ring'); n++; } } else if (f.st !== 'swoop' && f.st !== 'ko') { daze(f, 1.8); n++; } } if (n) shakeTo(.16);
@@ -131,9 +134,10 @@ export function makeScrap(X) {
     F.lit = {}; F.cue = null; const lights = c.rare || (S.fb[c.g]?.[0] || 0) < 4; if (!F.over && !F.fin && P.stun <= 0) { const q = incoming(), w = windowOf(), ring = F.hz.find(h => h.k === 'ring' && !h.hi && !h.done && !(h.wait > 0) && Math.hypot(P.x - h.x, P.z - h.z) > h.r), rt = ring ? (Math.hypot(P.x - ring.x, P.z - ring.z) - ring.r) / ring.v : 9, near = Math.hypot(b.x - P.x, b.z - P.z);
       const L = { peck: q && q.t < w && !(q.f || q.h).miss && !F.rec ? 'now' : LOW.has(b.st) || c.shell?.go ? 'hit' : null, flap: rt < .34 && rt > .02 && P.y - gnd(P.x, P.z) < .8 ? 'now' : null, honk: F.rank > 3 ? 'fin' : open2honk(b) && F.honk <= 0 && near < 13 + sk('lungs') * 2 ? 'now' : null };
       if (L.flap && L.honk === 'now') L.honk = null;
-      const learn = q && q.t < sharp() - .04 && !F.rec && !S.fl.peck ? 'peck' : rt < .24 && L.flap && !S.fl.flap ? 'flap' : L.honk === 'now' && !S.fl.honk ? 'honk' : L.honk === 'fin' && !S.fl.fin && b.hp > 0 ? 'fin' : null;
+      const calm = P.honkT <= 0 && P.peckT <= 0 && !F.rec && !F.dash && !(F.slow > 0) && !(F.stop > 0); let learn = q && q.t < sharp() - .04 && !F.rec && !S.fl.peck ? 'peck' : rt < .24 && L.flap && !S.fl.flap ? 'flap' : L.honk === 'now' && !S.fl.honk ? 'honk' : L.honk === 'fin' && !S.fl.fin && b.hp > 0 && (calm || F.teach?.k === 'fin') ? 'fin' : null; if (F.tx?.[learn]) learn = null;
       if (learn && F.teach?.k !== learn) F.teach = { k: learn, t: 0 }; else if (!learn) F.teach = null; if (lights || F.teach) F.lit = L; else if (L.honk === 'fin') F.lit = { honk: 'fin' };
       const soon = q ? q.t : b.st === 'wind' || b.st === 'line' || b.st === 'lidw' ? b.eta : 9; if (soon < 1.5 && lights) F.cue = { f: clamp((soon - .08) / 1.4, 0, 1), ok: !!q && q.t < w && !(q.f || q.h).miss }; } else F.teach = null;
+    if (F.teach && !F.teach.t) { G.pops.length = 0; G.toast = G.hint = null; }
     if (F.teach && (P.air && F.teach.k === 'flap')) { S.fl.flap = 1; F.teach = null; }
     if (F.dec) { const D = F.dec; D.t -= dt; if (D.t <= 0) F.dec = null; else { decoy.mesh.position.set(D.x, D.y, D.z); decoy.mesh.rotation.y = D.yaw; decoy.iM.set(0, 0, 0, Math.max(0, Math.sin(G.wt * 6)) * .6); } } decoy.mesh.visible = !!F.dec;
     if (F.dash) { const D = F.dash, f = D.f, x = f.x - P.x, z = f.z - P.z, l = Math.hypot(x, z) || 1; D.t += dt; F.inv = Math.max(F.inv, .2); P.yaw = Math.atan2(x, z); if (l < 1.7 + f.sc * .2 || D.t > .6 || f.hp <= 0) { F.dash = null; if (l < 3.6 + f.sc * .2 && f.hp > 0 && LOW.has(f.st)) { F.rec = 0; hitLow(f); } } else { const s = Math.min(l, 34 * dt), nx = P.x + x / l * s, nz = P.z + z / l * s; if (!city.blocked(nx, nz, P.y + .3)) { P.x = nx; P.z = nz; } puff(P.x, P.y + .5, P.z, 1, WHT, .5, .5); } }
@@ -142,5 +146,5 @@ export function makeScrap(X) {
   function dive() { for (const f of F.c.foes) { if (f.st === 'watch' || f.hp <= 0 || f.inv || f.st === 'shells' || f.st === 'strut' || Math.hypot(f.x - P.x, f.z - P.z) > 1.5 + f.sc * .35 || Math.abs(f.y + f.sc * .4 - P.y) > 2.2) continue; const l = mvl('pelican'); if (f.boss && f.sky > 0 && l < 3 && !LOW.has(f.st)) { popAt(f.x, f.y + f.sc + .8, f.z, 'Saw that coming!', { say: true }); sfx.bonk(); P.vy = 9; P.vx = (P.x - f.x) * 6; P.vz = (P.z - f.z) * 6; f.inv = .4; P.stun = .25; return; } style('dive', 14, null); smack(f, 2.6 * [1, 1.25, 1.6, 1.6][l] * pow(), f.x - P.x, f.z - P.z, 'Dive bomb!'); f.sky = 7; if (f.hp > 0) daze(f, 1.5); P.vy = 8; F.inv = Math.max(F.inv, .5); shakeTo(.2); if (l) { use('pelican'); puff(P.x, gnd(P.x, P.z) + .2, P.z, 24, DUST, 8, 2); } return; } }
   function clear() { F = null; for (const L of [strips, lids, rain]) for (const m of L) m.visible = false; for (const q of fakes) { q.on = false; q.mesh.visible = false; } decoy.mesh.visible = false; }
   const markOf = f => f.st === 'wind' ? (f.fake ? '?' : '!') : f.st === 'swoop' || f.st === 'leap' || f.st === 'line' || f.st === 'dash' ? '!' : open2honk(f) ? 'honk' : f.st === 'shells' && F.c.shell?.t < 1 && !F.c.shell.go ? '!' : null;
-  return { daze, pow, sharp, start, birds, hurt, smack, peck, honk, dive, clear, grade, score, mvl, use, mastery, lidOf, markOf, incoming, windowOf, open2honk, fakes, begin, style, HOT, LOW };
+  return { unteach, wrong, daze, pow, sharp, start, birds, hurt, smack, peck, honk, dive, clear, grade, score, mvl, use, mastery, lidOf, markOf, incoming, windowOf, open2honk, fakes, begin, style, HOT, LOW };
 }
