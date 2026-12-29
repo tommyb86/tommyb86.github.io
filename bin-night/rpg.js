@@ -160,6 +160,9 @@ export const GEAR = {
   // only off the giant pelican
   twig: { set: 'tall', on: 'head', t: 4, name: 'Crown of sticks', d: 'You start every fight with Bin night ready to go' },
   bucket2: { set: 'tall', on: 'back', t: 4, name: 'Bucket of prawns', d: 'Airlift: a pelican flies you off at speed, or flattens a boss', use: 'Airlift', cd: 150, fight: 1 },
+  // only in the big bin under the mall
+  shades: { set: 'late', on: 'head', t: 3, name: 'Security sunnies', d: 'You see what a boss is about to do next' },
+  box: { set: 'late', on: 'back', t: 4, name: 'Lost property box', d: 'Rummage: pulls out any Use skill, even ones you lack', use: 'Rummage', cd: 90, fight: 1 },
   // only in locked bins
   beanie: { set: 'sneak', on: 'head', t: 2, name: 'Burglar\'s beanie', d: 'Locked bins within 1 km show on your little map' },
   bag: { set: 'sneak', on: 'back', t: 3, name: 'Swag bag', d: 'A second go at the loot in every locked bin' },
@@ -168,6 +171,7 @@ export const SETS = {
   smoko: { name: 'Smoko', d: 'Guards who hold off a raid never lose a level' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
   picnic: { name: 'Picnic', d: 'Picnics bring a power-up, or a third feather' }, servo: { name: 'Servo', d: 'Brain freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a spin cycle, your next bin is a street party' },
   tall: { name: 'Tall Story', d: 'Airlift is ready again twice as soon' },
+  late: { name: 'After Hours', d: 'Rummage is ready again twice as soon' },
   sneak: { name: 'Sneaky', d: 'Locks never jam, and picking them makes no noise' },
 };
 // kind: what it looks like. g: whose speed it fights at. seq: its moves against you at first, then for tougher fights, then the second half of those.
