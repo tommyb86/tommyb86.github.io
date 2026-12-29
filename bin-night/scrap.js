@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=26';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=26';
+import { makeMate } from './mates.js?v=27';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=27';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };
@@ -117,6 +117,7 @@ export function makeScrap(X) {
       else if (LOW.has(f.st)) { air = 0; go = [f.x + f.vx * .1, gy, f.z + f.vz * .1]; k = 7; face = f.yaw; dip = f.st === 'dazed' ? .4 + .3 * Math.sin(f.t * 9) : .35; if (Math.random() < dt * (f.st === 'dazed' ? 14 : 6)) puff(f.x + Math.sin(G.wt * 7) * .5 * f.sc, f.y + f.sc, f.z + Math.cos(G.wt * 7) * .5 * f.sc, 1, STAR, .2, .6); if (f.t > f.len) { f.st = 'circle'; f.t = 0; f.set = 0; f.cd = rnd(1.3, 2.1) * (1 - .25 * hd); } }
       else if (f.st === 'tumble') { air = .5; const u = f.t / .75; if (u < 1) { const nx = f.x + f.d[0] * 9 * (1 - u) * dt * 1.6, nz = f.z + f.d[2] * 9 * (1 - u) * dt * 1.6; if (!city.blocked(nx, nz, gy + 1)) { f.x = nx; f.z = nz; } f.y = gnd(f.x, f.z) + Math.sin(u * 3.14) * 1.9; f.vx = f.vy = f.vz = 0; face = Math.atan2(-f.d[0], -f.d[2]); } else { shakeTo(.12); puff(f.x, f.y + .2, f.z, 12, DUST, 4, 2); f.st = 'circle'; f.t = 0; f.cd = rnd(1, 1.7) * (1 - .25 * hd); } }
       else if (f.st === 'ko') { beat = 1; f.y += f.vy * dt; f.vy += 3 * dt; const a = Math.atan2(f.x - P.x, f.z - P.z); f.x += Math.sin(a) * 11 * dt; f.z += Math.cos(a) * 11 * dt; face = a; }
+      if (go && F && !c.big) { const x = go[0] - c.q.x, z = go[2] - c.q.z, l = Math.hypot(x, z), m = (c.R || 50) - 7; if (l > m) { go[0] = c.q.x + x / l * m; go[2] = c.q.z + z / l * m; } }
       if (go && c.big) { const x = go[0] - c.q.x, z = go[2] - c.q.z, l = Math.hypot(x, z), m = air ? 17 : 10.5; if (l > m) { go[0] = c.q.x + x / l * m; go[2] = c.q.z + z / l * m; } }
       if (go) { let e = ease2(f.x - go[0], f.vx, k, dt); f.x = go[0] + e[0]; f.vx = e[1]; e = ease2(f.y - go[1], f.vy, k, dt); f.y = Math.max(gy, go[1] + e[0]); f.vy = e[1]; e = ease2(f.z - go[2], f.vz, k, dt); f.z = go[2] + e[0]; f.vz = e[1]; }
       f.yaw += wrapA(face - f.yaw) * damp(f.st === 'line' ? 16 : 8, dt); f.open += (air - f.open) * damp(9, dt); f.ph = (f.ph + dt * (5 + beat * 12) * (f.boss ? .7 : 1)) % 6.283185307; f.tl = (f.tl || 0) + (tilt - (f.tl || 0)) * damp(14, dt); f.mesh.visible = f.st !== 'ko' || f.t < 4; f.mesh.position.set(f.x + (f.hit ? Math.sin(G.wt * 70) * .06 * f.sc : 0), f.y, f.z); f.sq = Math.max(0, (f.sq || 0) - dt * 5); f.mesh.scale.set(f.sc * (1 + f.sq * .3), f.sc * (1 - f.sq * .34), f.sc * (1 + f.sq * .3)); f.mesh.rotation.set(f.st === 'tumble' ? -Math.min(1, f.t / .75) * 6.283 : f.tl, f.yaw, roll); f.iM.set(f.ph, f.open, beat * .9 * f.open, dip); }
