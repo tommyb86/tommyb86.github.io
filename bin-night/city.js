@@ -1,7 +1,7 @@
 // The city: hills, river, streets, buildings and bridges, streamed in 1 km tiles around the bird, and the questions
 // the game asks of them (how high is the ground here, is this water, what is in the way).
 import * as THREE from 'three';
-import { readPools, poolAt, inWater, layPool, fenceMat, WATERY } from './pools.js?v=54';
+import { readPools, poolAt, inWater, layPool, fenceMat, WATERY } from './pools.js?v=55';
 
 export const U = { haze: { value: new THREE.Color() }, n: { value: 0 }, t: { value: 0 }, sky: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(-0.88, 0.25, 0.4) }, bird: { value: new THREE.Vector3() }, hail: { value: 0 }, storm: { value: 0 }, flash: { value: 0 } };
 const C = h => new THREE.Color(h);
@@ -258,12 +258,12 @@ export function buildCity(ov, scene, getTile) {
   city.deckY = (x, z) => { let s = -1e9; for (const d of dcells.get(cellOf(x, z)) || []) { const dx = d.bx - d.ax, dz = d.bz - d.az, L = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - d.ax) * dx + (z - d.az) * dz) / L)); if (Math.hypot(x - d.ax - dx * f, z - d.az - dz * f) < d.w) s = Math.max(s, d.ay + (d.by - d.ay) * f + .14); } return s; };
   city.surface = (x, z) => city.isWater(x, z) ? WATER : Math.max(level(x, z), cliffH(x, z), solid(x, z));
   // the highest thing to stand on at x,z that is not above y
-  city.support = (x, z, y) => { let s = city.isWater(x, z) ? WATER : level(x, z); const c = cliffH(x, z); if (c > s && c <= y + 1.2) s = c; at(x, z, b => { const t = topAt(b, x, z); if (t > s && t <= y + .8) s = t; else if (!b.f && b.top > s && b.top <= y + .8) s = b.top; });
+  city.support = (x, z, y) => { let s = city.isWater(x, z) ? WATER : level(x, z); const c = cliffH(x, z); if (c > s && c <= y + 1.2) s = c; at(x, z, b => { if (b.hang && b.base > y) return; const t = topAt(b, x, z); if (t > s && t <= y + .8) s = t; else if (!b.f && b.top > s && b.top <= y + .8) s = b.top; });
     for (const d of dcells.get(cellOf(x, z)) || []) { const dx = d.bx - d.ax, dz = d.bz - d.az, L = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - d.ax) * dx + (z - d.az) * dz) / L)), h = d.ay + (d.by - d.ay) * f + .14; if (h > s && h <= y + 1.2 && Math.hypot(x - d.ax - dx * f, z - d.az - dz * f) < d.w) s = h; }
     if (city.ride) { const r = city.ride(x, z, y); if (r > s) s = r; }
     for (const p of city.plats) if (p.y > s && p.y <= y + .7 && Math.hypot(x - p.x, z - p.z) < p.r) s = p.y; return s; };
   // is a body with its feet at y stopped here?
-  city.blocked = (x, z, y) => cliffH(x, z) > y + 1.3 || solid(x, z) > y + 1.2 || at(x, z, b => y > b.base - 1.2 && topAt(b, x, z) > y + .75);
+  city.blocked = (x, z, y) => cliffH(x, z) > y + 1.3 || solid(x, z) > y + 1.2 || at(x, z, b => y > b.base - (b.hang || 1.2) && topAt(b, x, z) > y + .75);
   city.suburb = (x, z) => { const r = rg(x), i = Math.floor((x - r.X0) / 100), j = Math.floor((z - r.Z0) / 100), k = i < 0 || j < 0 || i >= r.SW ? -1 : r.ov.subg[j * r.SW + i]; return k >= 0 ? r.ov.sub[k] : null; };
   // the edge of the map: is x,z at least e inside it, and the nearest spot that is
   city.has = (x, z, e = 0) => { const a = x > X0 + e && x < X1 - e && z > Z0 + e && z < Z1 - e, b = RB && city.bay && x > RB.X0 - e - 1 && x < RB.X1 - e && z > RB.Z0 + e && z < RB.Z1 - e; return a || !!b; };
@@ -277,7 +277,7 @@ export function buildCity(ov, scene, getTile) {
         if (n === 3) I.push(b, b + 1, b + 2); else { let cv = true; for (let j = 0; j < n && cv; j++) { const p = r[j], q = r[(j + 1) % n], w = r[(j + 2) % n]; if ((q.x - p.x) * (w.y - q.y) - (q.y - p.y) * (w.x - q.x) < -.01) cv = false; } if (cv) for (let j = 2; j < n; j++) I.push(b, b + j - 1, b + j); else for (const f of THREE.ShapeUtils.triangulateShape(r, [])) I.push(b + f[0], b + f[1], b + f[2]); }
         if ((work += n) > 1500) { work = 0; yield; } } }
     { const c = CCOL[2], e = 1000 / NC; for (let i = 0; i < NC; i++) for (const [ax, az, bx, bz] of [[i, 0, i + 1, 0], [i, NC, i + 1, NC], [0, i, 0, i + 1], [NC, i, NC, i + 1]]) { const x = ox + ax * e, z = oz + az * e, X = ox + bx * e, Z = oz + bz * e; if (inRiver(x, z) || inRiver(X, Z)) continue; const a = V(x, ground(x, z), z, c, 2), b = V(X, ground(X, Z), Z, c, 2), u = V(X, ground(X, Z) - 7, Z, c, 2), w = V(x, ground(x, z) - 7, z, c, 2); I.push(a, b, u, a, u, w); } }
-    t.pcells = new Map(); if (d.pool) { const G = { P, N, K, A, I }, F = new Mesher(); for (const o of readPools(d.pool, ox, oz, ground)) { city.tidy?.(o); layPool(o, G, F, ground); file(t.pcells, o); if ((work += 60) > 900) { work = 0; yield; } } const q = new THREE.Mesh(F.build(), poolFence); q.receiveShadow = true; q.matrixAutoUpdate = false; t.near.add(q); t.fence = q; }
+    t.pcells = new Map(); if (d.pool) { const G = { P, N, K, A, I }, F = new Mesher(); const pools = readPools(d.pool, ox, oz, ground); city.linkPools?.(pools); for (const o of pools) { city.tidy?.(o); layPool(o, G, F, ground); file(t.pcells, o); if ((work += 60) > 900) { work = 0; yield; } } const q = new THREE.Mesh(F.build(), poolFence); q.receiveShadow = true; q.matrixAutoUpdate = false; t.near.add(q); t.fence = q; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); g.computeBoundingSphere(); const q = new THREE.Mesh(g, gmat); q.receiveShadow = true; q.matrixAutoUpdate = false; t.near.add(q); yield;
     const ch = new Map(); let n = 0; t.blds = []; for (const b of d.bld) { if (b.k === 5 && t.k === '-2_-1' || /Clock Tower|^The Old Windmill$|^Nepalese Pagoda$/.test(b.n || '')) continue; const p = W(b.p), qh = (b.q || []).map(W), h = b.h / 10, base = b.b / 10, gr = b.g / 10, rec = { p, q: qh.length ? qh : null, h, top: gr + h, base, k: b.k, n: b.n, roof: roofOf(p, h, b.k, qh) }; const top = city.gone?.(t.k, b); file(top ? new Map() : t.cells, rec); t.blds.push(rec); if (top) { rec.top = top; continue; } /* drawn in landmarks-a.js */ const ck = (p[0] - ox > 500 ? 1 : 0) + (p[1] - oz > 500 ? 2 : 0); (ch.get(ck) || ch.set(ck, new Walls()).get(ck)).add(p, h, b.k, base, gr, qh); if (++n % 14 === 0) yield; }
     for (const w of ch.values()) { t.near.add(w.mesh(bmat)); yield; }

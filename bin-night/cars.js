@@ -1,7 +1,7 @@
 // The cars. Paint is part of the shape, one batch to each kind, in the same material as the bins and the bus.
 // They used to share one white car tinted copy by copy, and on an iPhone every one of them could turn solid black.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=54';
+import { Mesher } from './city.js?v=55';
 const C = h => new THREE.Color(h), GL = C(0x33424f), TYRE = C(0x1d1c22), ARCH = C(0x26252c), TRIM = C(0x34353d), HEAD = C(0xfff3cf), TAIL = C(0xc91f1f), CHR = C(0xd5dadd), WH = C(0xf6f2e6), RED = C(0xd8262c);
 
 // a solid from a side view. Each point is [z, y, half width, colour of the panel from here to the next point]; the sides take the colour given
