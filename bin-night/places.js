@@ -69,6 +69,18 @@ export const PLACES = [
   ['gran', 'Grange Forest Park', -1235, -6275, 90, 'A patch of real bush between the houses. Practise being a wild bird here.'],
   ['rav', 'Raven Street Reserve', -1837, -9678, 130, 'Real bushland. The ravens have opinions about visitors.'],
   ['banyo', 'Banyo Memorial Park', 5353, -10997, 60, 'A quiet corner next to the library. No honking inside.'],
+  ['b_gate', 'Gateway Bridge', 7500, -3400, 190, 'Opened in 1986, with a twin beside it since 2010. Cars pay to cross. You are not a car.'],
+  ['b_snack', 'Smith\'s Snackfood factory', 8640, 127, 130, 'They make chips in there. All day. Take a moment.'],
+  ['b_minn', 'Minnippi Parklands', 8984, 1212, 160, 'A lake, honest mud and a model plane club. The small planes started it.'],
+  ['b_plaza', 'Wynnum Plaza', 12962, -1803, 130, 'The food court has no view of the bay. The roof does.'],
+  ['b_golf', 'Wynnum Golf Club', 13580, -2967, 180, 'Somebody here just said "birdie". Take the compliment.'],
+  ['b_sandy', 'Sandy Camp Road Wetlands', 12448, -4450, 180, 'Real waterbirds eating real waterbird food. Keep the pie to yourself.'],
+  ['b_mang', 'Wynnum Mangrove Boardwalk', 14315, -5440, 150, 'A path over the mud, so people can look at what you eat.'],
+  ['b_jetty', 'Wynnum Jetty', 15209, -3617, 60, 'Buckets of bait, and everyone is watching the rods.'],
+  ['b_wade', 'Wynnum Wading Pool', 15122, -3431, 65, 'Built in 1932 to give people work. The tide fills it, then the kids fill it with chips.'],
+  ['b_manly', 'Manly Village', 15940, -2110, 100, 'Fish and chips by the water, and gulls with no manners at all.'],
+  ['b_harb', 'Manly Boat Harbour', 16420, -1900, 160, 'A forest of masts. Someone polishes every deck. You land on every deck.'],
+  ['b_lota', 'Lota foreshore', 16638, -775, 110, 'From here on it\'s islands and mud. The good kind of mud.'],
 ].map(([k, name, x, z, r, line]) => ({ k, name, x, z, r, line }));
 
 // med is bronze, silver, gold. For the ring races it's seconds: bronze is a new bird, silver needs strong wings, gold needs Slingshot
@@ -83,4 +95,5 @@ export const RUNS = [
   { k: 'east', name: 'Ferry race', type: 'ring', med: [385, 230, 110], d: 'New Farm to Hamilton, with the river all the way.' },
   { k: 'wheelie', name: 'Wheelie bin day', type: 'bin', t: 90, x: 3900, z: -7444, med: [6, 11, 17], d: 'Ninety seconds in the streets of Nundah.' },
   { k: 'brook', name: 'Brook run', type: 'ring', med: [265, 160, 90], d: 'Down Kedron Brook to Kalinga Park.' },
+  { k: 'bay', name: 'Harbour lap', type: 'ring', med: [290, 175, 99], d: 'Wynnum Jetty to Manly, the long way around the breakwater.' },
 ];
