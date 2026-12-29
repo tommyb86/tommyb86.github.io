@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=16';
-import * as MD from './models.js?v=16';
-import { makeHud } from './hud.js?v=16';
-import { PLACES, RUNS } from './places.js?v=16';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=16';
-import { KINDS, makeMate } from './mates.js?v=16';
-import { makeScrap } from './scrap.js?v=16';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=16';
+import { buildCity, U, WATER, Mesher } from './city.js?v=17';
+import * as MD from './models.js?v=17';
+import { makeHud } from './hud.js?v=17';
+import { PLACES, RUNS } from './places.js?v=17';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=17';
+import { KINDS, makeMate } from './mates.js?v=17';
+import { makeScrap } from './scrap.js?v=17';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=17';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 16; // shown on the pause screen, and compared with the page on the server
+const VER = 17; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -90,7 +90,7 @@ const near = { x: 1e9, z: 1e9, bins: [], spots: [], kerb: [], lamps: [], pups: [
 const d2 = (a, b, x, z) => (a - x) * (a - x) + (b - z) * (b - z);
 function drawBins() { for (const k of ['binR', 'binY', 'binG', 'binC']) IM[k].count = 0; for (const b of near.bins) { const f = b.fall || 0, w = b.wob ? Math.sin(b.wob * 40) * b.wob * .35 : 0; setI(IM[b.g], b.x, f * .12 + b.y, b.z, b.a, 1, f * 1.45 + w); } for (const k of ['binR', 'binY', 'binG', 'binC']) IM[k].instanceMatrix.needsUpdate = true; }
 function refresh(x, z, force) { if (!force && d2(near.x, near.z, x, z) < 324) return; near.x = x; near.z = z; for (const k in IM) if (k !== 'car' && k !== 'bus') IM[k].count = 0;
-  near.bins = [...BINS, ...(G.run?.bins || [])].filter(b => d2(b.x, b.z, x, z) < 32400).sort((a, b) => d2(a.x, a.z, x, z) - d2(b.x, b.z, x, z)).slice(0, 118); near.spots = SPOTS.filter(s => d2(s.x, s.z, x, z) < 19600); near.pups = [...PUPS, ...(G.run?.pups || [])].filter(u => d2(u.x, u.z, x, z) < 250000); near.walk = WL.filter(l => x > l.x0 - 125 && x < l.x1 + 125 && z > l.z0 - 125 && z < l.z1 + 125); near.warm = WARM.filter(u => d2(u.x, u.z, x, z) < 640000); near.lamps = LAMPS.filter(l => d2(l[0], l[1], x, z) < 52000);
+  near.bins = [...BINS, ...(G.run?.bins || [])].filter(b => d2(b.x, b.z, x, z) < 32400 && !(b.hid ??= city.pending(b.x, b.z, 20) ? undefined : Math.max(city.top(b.x, b.z), city.surface(b.x, b.z)) > b.y + .4)).sort((a, b) => d2(a.x, a.z, x, z) - d2(b.x, b.z, x, z)).slice(0, 118); near.spots = SPOTS.filter(s => d2(s.x, s.z, x, z) < 19600); near.pups = [...PUPS, ...(G.run?.pups || [])].filter(u => d2(u.x, u.z, x, z) < 250000); near.walk = WL.filter(l => x > l.x0 - 125 && x < l.x1 + 125 && z > l.z0 - 125 && z < l.z1 + 125); near.warm = WARM.filter(u => d2(u.x, u.z, x, z) < 640000); near.lamps = LAMPS.filter(l => d2(l[0], l[1], x, z) < 52000);
   for (const l of near.lamps) setI(IM.lamp, l[0], l[3], l[1], l[2]); for (const b of BENCH) if (d2(b[0], b[1], x, z) < 25000) setI(IM.bench, b[0], b[3], b[1], b[2]); for (const s of near.spots) setI(IM[s.t], s.x, s.y, s.z, s.a);
   for (const t of TREES) { const d = d2(t[0], t[1], x, z); if (d < 19600 && setI(IM[t[2]], t[0], t[5], t[1], t[4], t[3]) >= 0) continue; if (d < 1.6e6) { const i = setI(IM.far, t[0], t[5], t[1], t[4], t[3] * (t[2] === 'palm' ? .55 : .85)); if (i >= 0) IM.far.setColorAt(i, farCol[t[2]]); } }
   if (IM.far.instanceColor) IM.far.instanceColor.needsUpdate = true; for (const k in IM) IM[k].instanceMatrix.needsUpdate = true; drawBins(); lampPts(); }
@@ -169,7 +169,7 @@ const beamM = new THREE.MeshBasicMaterial({ color: 0xffa81a, transparent: true, 
 const goldM = MD.lam({ emissive: 0x7a4a00 }), goldI = inst(MD.chipGeo(), goldM, 60), CHIPS = ov.chips.map(([x, z, y], i) => ({ i, x, z, y }));
 // where the arcade runs start, and the rings
 const markI = inst(MD.markGeo(), MD.lam({ emissive: 0x5a3a00 }), 8), ringG = new THREE.TorusGeometry(6.2, .42, 8, 40), ringA = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffc21a, toneMapped: false, fog: false })), ringB = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: .45, toneMapped: false })); scene.add(ringA, ringB); ringA.visible = ringB.visible = false;
-for (const r of RUNS) if (r.type === 'ring') { r.pts = ov.rings[r.k].map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.x = a.x - (b.x - a.x) / L * 45; r.z = a.z - (b.z - a.z) / L * 45; r.yaw = Math.atan2(b.x - a.x, b.z - a.z); }
+for (const r of RUNS) if (r.type === 'ring') { r.pts = ov.rings[r.k].map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.sx = r.from?.[0] ?? a.x - (b.x - a.x) / L * 45; r.sz = r.from?.[1] ?? a.z - (b.z - a.z) / L * 45; r.x = r.mark?.[0] ?? r.sx; r.z = r.mark?.[1] ?? r.sz; r.yaw = r.from ? Math.atan2(a.x - r.sx, a.z - r.sz) : Math.atan2(b.x - a.x, b.z - a.z); }
 
 // ---------- what you have found, kept on this device ----------
 const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
@@ -273,12 +273,12 @@ function explore() { const hello = () => { if (S.tut > 3) rent(); if (!S.hello) 
 const travel = p => { G.way = null; if (P.carry) letGo(); warp(p.x + Math.sin(.6) * -Math.min(90, p.r + 25), p.z + Math.cos(.6) * -Math.min(90, p.r + 25), .6, 26, p.name); };
 // ---------- arcade runs ----------
 function beginRun(def) { sfx.goal(); if (P.carry) letGo(); const back = { x: P.x, z: P.z, yaw: P.yaw }; const go = () => { G.score = 0; G.stat = {}; G.eaten = 0; G.run = { def, t: def.t || 0, n: 0, go: false, cd: 3.4, i: 0, back }; for (const b of BINS) { b.fall = 0; b.hp = 3; } for (const s of SPOTS) s.fed = 0; if (def.type !== 'ring') { G.run.pups = [2, 1, def.type === 'bin' ? 0 : 3].map((k, i) => { const a = i * 2.1 + rnd(1), q = clearSpot({ x: P.x + Math.sin(a) * (20 + i * 9), z: P.z + Math.cos(a) * (20 + i * 9) }); return { id: 'run' + Math.random(), k, x: q[0], y: q[1] + .5, z: q[2], set: true }; }); if (def.k === 'mall') G.run.bins = Array.from({ length: 14 }, (_, i) => { const a = i * 2.4, q = clearSpot({ x: P.x + Math.sin(a) * (14 + i * 6), z: P.z + Math.cos(a) * (14 + i * 6) }); return { x: q[0], y: q[1], z: q[2], a, g: i % 3 ? 'binC' : 'binR' }; }); refresh(P.x, P.z, true); } };
-  if (def.type === 'ring') { const a = def.pts[0]; warp(def.x, def.z, def.yaw, Math.max(8, a.y - city.surface(def.x, def.z)), def.name, () => { P.y = Math.max(P.y, a.y); go(); }); } else warp(def.x + 2, def.z + 2, rnd(6), 0, def.name, go); }
+  if (def.type === 'ring') { const a = def.pts[0]; warp(def.sx, def.sz, def.yaw, Math.max(8, a.y - city.surface(def.sx, def.sz)), def.name, () => { P.y = Math.max(P.y, a.y); go(); }); } else warp(def.x + 2, def.z + 2, rnd(6), 0, def.name, go); }
 function endRun(quit) { const r = G.run, d = r.def, ring = d.type === 'ring', v = ring ? r.t : d.type === 'score' ? G.score : r.n; let m = 0; if (!quit) for (let i = 0; i < 3; i++) if (ring ? v <= d.med[i] : v >= d.med[i]) m = i + 1; const o = S.medals[d.k] || { m: 0, best: null }, best = !quit && (o.best === null || (ring ? v < o.best : v > o.best)); if (!quit) S.medals[d.k] = { m: Math.max(o.m, m), best: best ? v : o.best }; G.score = S.crumbs; const prize = !quit && m > o.m ? (m - o.m) * 500 : 0; if (prize) { G.score += prize; S.crumbs = G.score; S.pan += prize; } save(); calm(); ringA.visible = ringB.visible = false; if (quit) { G.run = null; toast('Run called off', 'Back to exploring'); return; }
   G.mode = 'over'; sfx[m ? 'treasure' : 'over'](); G.over = { d, m, v, best, prize, bestV: S.medals[d.k].best, rank: d.type === 'score' ? [...RANKS].reverse().find(q => v >= q[0]) : null }; }
 const showV = (d, v) => v == null ? 'not tried yet' : d.type === 'ring' ? `${Math.floor(v / 60)}:${String((v % 60).toFixed(1)).padStart(4, '0')}` : d.type === 'score' ? Math.round(v).toLocaleString('en-AU') : `${v} ${d.type === 'bin' ? 'bins' : 'lunches'}`;
 function runTick(dt) { const r = G.run, d = r.def; if (r.cd > 0) { const o = Math.ceil(r.cd - .4); r.cd -= dt; const n = Math.ceil(r.cd - .4); if (n !== o && n >= 0) n ? sfx.tick() : sfx.goal(); if (r.cd <= .4) r.go = true; if (!r.go) { P.vy = 0; P.sp = d.type === 'ring' ? 8 : 0; return; } } else r.go = true;
-  if (d.type === 'ring') { r.t += dt; const q = d.pts[r.i], n = d.pts[r.i + 1], nx = n || q, pv = r.i ? d.pts[r.i - 1] : { x: d.x, y: q.y, z: d.z }; ringA.visible = true; ringA.position.set(q.x, q.y, q.z); ringA.lookAt(n ? nx.x : q.x * 2 - pv.x, q.y, n ? nx.z : q.z * 2 - pv.z); ringA.scale.setScalar(1 + .05 * Math.sin(G.wt * 6)); ringB.visible = !!n; if (n) { ringB.position.set(n.x, n.y, n.z); ringB.rotation.copy(ringA.rotation); } if (Math.hypot(P.x - q.x, P.y + .6 - q.y, P.z - q.z) < 7.4) { r.i++; sfx.gulp(Math.min(8, r.i)); puff(q.x, q.y, q.z, 8, GOLD, 4, 4); popAt(P.x, P.y + 1.4, P.z, `${r.i}/${d.pts.length}`, { z: 24, c: '#ffd96a' }); if (r.i >= d.pts.length) endRun(); } if (r.t > d.med[0] * 2.5) endRun(true); }
+  if (d.type === 'ring') { r.t += dt; const q = d.pts[r.i], n = d.pts[r.i + 1], nx = n || q, pv = r.i ? d.pts[r.i - 1] : { x: d.sx, y: q.y, z: d.sz }; ringA.visible = true; ringA.position.set(q.x, q.y, q.z); ringA.lookAt(n ? nx.x : q.x * 2 - pv.x, q.y, n ? nx.z : q.z * 2 - pv.z); ringA.scale.setScalar(1 + .05 * Math.sin(G.wt * 6)); ringB.visible = !!n; if (n) { ringB.position.set(n.x, n.y, n.z); ringB.rotation.copy(ringA.rotation); } if (Math.hypot(P.x - q.x, P.y + .6 - q.y, P.z - q.z) < 7.4) { r.i++; sfx.gulp(Math.min(8, r.i)); puff(q.x, q.y, q.z, 8, GOLD, 4, 4); popAt(P.x, P.y + 1.4, P.z, `${r.i}/${d.pts.length}`, { z: 24, c: '#ffd96a' }); if (r.i >= d.pts.length) endRun(); } if (r.t > d.med[0] * 2.5) endRun(true); }
   else { const o = Math.ceil(r.t); r.t -= dt; if (r.t < 10 && Math.ceil(r.t) !== o) sfx.tick(); if (r.t <= 0) endRun(); } }
 const GOLD = new THREE.Color(0xffc21a);
 // ---------- finding things ----------

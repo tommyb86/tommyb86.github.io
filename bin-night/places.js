@@ -78,9 +78,9 @@ export const RUNS = [
   { k: 'picnic', name: 'Picnic pirate', type: 'pinch', t: 90, x: 2687, z: -468, med: [6, 12, 20], d: 'Ninety seconds in New Farm Park. Pinch lunches.' },
   { k: 'river', name: 'River run', type: 'ring', med: [220, 135, 70], d: 'South Bank to the Story Bridge by river.' },
   { k: 'street', name: 'Street canyon', type: 'ring', med: [75, 45, 22], d: 'Low and fast up Edward Street.' },
-  { k: 'cliff', name: 'Cliffs to Gabba', type: 'ring', med: [130, 88, 70], d: 'Along the cliffs, then inland to the cricket.' },
+  { k: 'cliff', name: 'Cliffs to Gabba', type: 'ring', from: [1041, 60], mark: [1047, 53], med: [115, 74, 56], d: 'Along the cliffs, then inland to the cricket.' },
   { k: 'uq', name: 'Skip class', type: 'ring', med: [150, 90, 60], d: 'A lap of the university, lakes and bridge.' },
   { k: 'east', name: 'Ferry race', type: 'ring', med: [385, 230, 110], d: 'New Farm to Hamilton, with the river all the way.' },
-  { k: 'wheelie', name: 'Wheelie bin day', type: 'bin', t: 90, x: 3900, z: -7450, med: [6, 11, 17], d: 'Ninety seconds in the streets of Nundah.' },
+  { k: 'wheelie', name: 'Wheelie bin day', type: 'bin', t: 90, x: 3900, z: -7444, med: [6, 11, 17], d: 'Ninety seconds in the streets of Nundah.' },
   { k: 'brook', name: 'Brook run', type: 'ring', med: [265, 160, 90], d: 'Down Kedron Brook to Kalinga Park.' },
 ];
