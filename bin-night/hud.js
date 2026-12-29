@@ -57,7 +57,10 @@ export function makeHud(cv, mkCanvas) {
     // what matters most is placed first, and anything that would land on top of it is left out
     const L = [], a = s.yaw - Math.PI, k = r / 330, ca = Math.cos(a) * k, sa = Math.sin(a) * k; for (const t of [...s.marks].sort((p, q) => q.p - p.p)) { const dx = t.x - s.x, dz = t.z - s.z; let u = dx * ca - dz * sa, v = dx * sa + dz * ca, z = t.r || 5.5; const d = Math.hypot(u, v), m = r - 5; if (d > m) { u *= m / d; v *= m / d; z *= .85; } if (t.p < 8 && (d < 9 || L.some(o => Math.hypot(o.u - u, o.v - v) < 11.5))) continue; L.push({ u, v, z, t }); }
     for (const o of L.reverse()) glyph(o.t.k, cx + o.u, cy + o.v, o.z, o.t.col, o.t.s);
-    x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 6, cy + 6); x.lineTo(cx, cy + 3); x.lineTo(cx - 6, cy + 6); x.closePath(); x.stroke(); x.fill(); };
+    x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 6, cy + 6); x.lineTo(cx, cy + 3); x.lineTo(cx - 6, cy + 6); x.closePath(); x.stroke(); x.fill();
+    // which way we're looking: a red N rides the rim, and the top of the map says the direction ahead
+    const nx = cx + Math.sin(a) * r, ny = cy - Math.cos(a) * r; const q = ((Math.round(-a / (Math.PI / 4)) % 8) + 8) % 8, W = q % 2 ? 32 : 24; if (q) { x.fillStyle = MAR; x.beginPath(); x.arc(nx, ny, 10, 0, 7); x.fill(); x.fillStyle = RED; x.beginPath(); x.arc(nx, ny, 8, 0, 7); x.fill(); text('N', nx, ny + .5, 13, '#fff'); }
+    x.fillStyle = MAR; rr(cx - W / 2 - 2, cy - r - 13, W + 4, 22, 9); x.fill(); x.fillStyle = q ? CREAM : RED; rr(cx - W / 2, cy - r - 11, W, 18, 7); x.fill(); text(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][q], cx, cy - r - 1.5, 15, q ? MAR : '#fff'); };
   const crumb = (a, b, k) => { for (const [dx, dz, r] of [[-3, 1.5, 4], [3.5, -2, 3.4], [4, 4, 2.4]]) { x.fillStyle = INK; x.beginPath(); x.arc(a + dx * k, b + dz * k, (r + 1.7) * k, 0, 7); x.fill(); } for (const [dx, dz, r] of [[-3, 1.5, 4], [3.5, -2, 3.4], [4, 4, 2.4]]) { x.fillStyle = '#f0b45a'; x.beginPath(); x.arc(a + dx * k, b + dz * k, r * k, 0, 7); x.fill(); } };
   const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
 
