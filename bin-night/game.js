@@ -1,23 +1,23 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=49';
-import { makeStadium } from './stadium.js?v=49';
-import { makeLandmarks } from './landmarks-a.js?v=49';
-import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=49';
-import { makeSlides } from './slides.js?v=49';
-import { makeRail } from './rail.js?v=49';
-import { guide } from './guide.js?v=49';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=49';
-import * as MD from './models.js?v=49';
-import { carKinds, dogGeo, BED } from './cars.js?v=49';
-import { makeHud } from './hud.js?v=49';
-import { PLACES, RUNS } from './places.js?v=49';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=49';
-import { KINDS, makeMate, headOf } from './mates.js?v=49';
-import { makeScrap } from './scrap.js?v=49';
-import { makeMall } from './mall.js?v=49';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=49';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=49';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=50';
+import { makeStadium } from './stadium.js?v=50';
+import { makeLandmarks } from './landmarks-a.js?v=50';
+import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=50';
+import { makeSlides } from './slides.js?v=50';
+import { makeRail } from './rail.js?v=50';
+import { guide } from './guide.js?v=50';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=50';
+import * as MD from './models.js?v=50';
+import { carKinds, dogGeo, BED } from './cars.js?v=50';
+import { makeHud } from './hud.js?v=50';
+import { PLACES, RUNS } from './places.js?v=50';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=50';
+import { KINDS, makeMate, headOf } from './mates.js?v=50';
+import { makeScrap } from './scrap.js?v=50';
+import { makeMall } from './mall.js?v=50';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=50';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=50';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -25,7 +25,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 49; // shown on the pause screen, and compared with the page on the server
+const VER = 50; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -59,7 +59,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=49'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=50'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(trimFar(ov), scene, k => getJSON('tiles/' + k + '.json').then(d => trimTile(k, d))); hud.bakeMap(city);
@@ -307,7 +307,8 @@ const G = { mode: 'title', t: 0, score: 0, combo: 1, comboT: 0, last: null, heat
 const popAt = (x, y, z, s, o = {}) => { if (G.pops.length > 14) G.pops.shift(); G.pops.push({ wx: x, wy: y, wz: z, s, t: 0, l: o.say ? 1.7 : 1.1, ...o }); };
 const toast = (a, b, t = 2.6) => { G.toast = [a, b]; G.toastT = t; }, gist = s => s.replace(/\d[\d,.]*/g, ''), swiped = new Set(), hint = (s, t = 5) => { if (swiped.has(gist(s))) return; G.hint = s; G.hintT = t; };
 function ev(k, n = 1, mate) { G.stat[k] = (G.stat[k] || 0) + n; const r = G.run; if (r && r.go && r.def.type === k) { r.n += n; } tell(k, n); if (!mate || tr.t > 0) trialEv(k, n); if (k === 'bin' && !mate) turfEv(); }
-const heat = v => { if (F || DN.on || on('vest') || (sk('night') && dark())) return; if (hat('bucket')) v *= .5; if (!bazza.on) { G.heat = Math.min(1, G.heat + v); if (G.heat >= 1) callBazza(); } else if (CN.lv && CN.lv < cnMax()) CN.esc += v * 1.4; };
+// Trouble fills the bar and it holds for six seconds before it starts to drop. Runs keep the old pace, so the medals mean the same
+const heat = v => { if (F || DN.on || on('vest') || (sk('night') && dark())) return; if (hat('bucket')) v *= .5; if (!bazza.on) { G.hotT = G.t + 6; G.heat = Math.min(1, G.heat + v * (G.run ? 1 : 1.65)); if (G.heat >= 1) callBazza(); } else if (CN.lv && CN.lv < cnMax()) CN.esc += v * 1.4; };
 // A big combo is worth all of its crumbs to your level, but only some of them reach the pantry: past x3 each step adds a little.
 const pantry = c => (c > 3 ? 3 + (c - 3) * .15 : c) / c;
 function pay(v, flat, part = 1) { if (!flat) v = Math.round(v * (on('dbl') ? 2 : 1) * (hat('crown') ? 1.25 : hat('cap') ? 1.1 : 1)); const a = G.run ? 0 : lv().lv; G.score += v; if (!G.run) { S.crumbs = G.score; if (flat !== 'xp') S.pan += Math.round(v * part * (nestAt(4) ? 1.25 : 1)); dirty = 1; const b = lv().lv; if (b > a) levelUp(b); } return v; }
@@ -677,7 +678,7 @@ function council(dt) { const b = bazza; { const u = CN.ute; uteM.visible = u.x <
   if (!CN.lv) { CN.lv = 1; CN.esc = CN.clear = 0; shane.on = false; shane.hit = 0; } b.t += dt; let d = man(b, dt); if (CN.lv > 1) d = Math.min(d, man(shane, dt)); if (!b.on) return;
   const up = P.y - (P.gy || 0), mx = cnMax(), ice = G.ice > G.t; let safe = d > CNFAR || up > CNUP; if (CN.lv > 2) { const u = CN.ute; if (!ice) ute(u, dt); safe = Math.min(d, Math.hypot(u.x - P.x, u.z - P.z)) > 90; } uteM.position.set(CN.ute.x, CN.ute.y, CN.ute.z); uteM.rotation.set(0, CN.ute.yaw, 0);
   G.heat = 1; const hits = b.hit + shane.hit; if (!safe && CN.lv < mx && d < 45 && !ice) { CN.esc += dt / 26; if (CN.esc >= 1) stepUp(); } CN.clear = safe ? CN.clear + dt : Math.max(0, CN.clear - dt * 2);
-  if (CN.lv === 1 ? d > CNFAR || (up > CNUP && b.t > 6) : CN.clear > CNHOLD[CN.lv]) { const v = CNPAY[CN.lv], who = ['', 'Bazza', 'Bazza and Shane', 'the whole council'][CN.lv]; councilOff(); G.heat = 0; if (hits === 0) { pay(v); toast(`Gave ${who} the slip`, `+${v}`); trialEv('slip'); } else toast(CN.lv > 1 ? 'They give up' : 'Bazza gives up', 'There\'s a form to fill in'); }
+  if (CN.lv === 1 ? d > CNFAR || (up > CNUP && b.t > 6) : CN.clear > CNHOLD[CN.lv]) { const v = Math.round(CNPAY[CN.lv] * (G.slipT > G.t ? .25 : 1) / 5) * 5, who = ['', 'Bazza', 'Bazza and Shane', 'the whole council'][CN.lv]; councilOff(); G.heat = 0; if (hits === 0) { if (!(G.slipT > G.t)) G.slipT = G.t + 240; pay(v); toast(`Gave ${who} the slip`, `+${v}`); trialEv('slip'); } else toast(CN.lv > 1 ? 'They give up' : 'Bazza gives up', 'There\'s a form to fill in'); }
   else if (hits >= 3 + CN.lv - 1 || b.t > (mx > 1 ? 120 : 40)) { councilOff(); G.heat = .2; toast('Bazza knocks off', 'It was nearly five anyway'); }
   netFly(dt); }
 function ute(u, dt) { if (dt <= 0) return; const dx = P.x - u.x, dz = P.z - u.z, d = Math.hypot(dx, dz) || 1, want = Math.atan2(dx, dz); u.stuck = Math.max(0, u.stuck - dt); const free = a => { const x = u.x + Math.sin(a) * 4.5, z = u.z + Math.cos(a) * 4.5; return !city.blocked(x, z, gnd(x, z) + .3) && !city.inRiver(x, z); }; let a = want; for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) if (free(want + o)) { a = want + o; break; } u.yaw += clamp(wrapA(a - u.yaw), -2.4 * dt, 2.4 * dt); const top = d < 16 ? 0 : 14; u.sp += (top - u.sp) * damp(1.6, dt); const nx = u.x + Math.sin(u.yaw) * u.sp * dt, nz = u.z + Math.cos(u.yaw) * u.sp * dt; if (!city.blocked(nx + Math.sin(u.yaw) * 2, nz + Math.cos(u.yaw) * 2, gnd(nx, nz) + .3) && !city.inRiver(nx, nz)) { u.x = nx; u.z = nz; } else u.sp *= .5; u.y = gnd(u.x, u.z); if (u.sp > 4 && Math.random() < dt * 12) puff(u.x - Math.sin(u.yaw) * 2, u.y + .2, u.z - Math.cos(u.yaw) * 2, 1, DUST, 1.4, 1);
@@ -878,7 +879,7 @@ function puffTick(dt) {
 function tick(dt) { if (F?.teach && G.mode === 'play') { if ((F.teach.t += dt) > 4) FT.unteach(); P.honkT = P.peckT = 0; dt *= .015; } else if (F?.stop > 0 && G.mode === 'play') { F.stop -= dt; dt *= .06; } else if (F && F.slow > 0 && G.mode === 'play') { F.slow -= dt; dt *= .32; } if (G.res && G.mode === 'play' && (G.res.t += dt) > G.res.l) G.res = null; G.wt = (G.wt || 0) + dt; U.t.value = G.wt; const m = G.mode, play = m === 'play'; city.update(P.x, P.z, m === 'go' ? 14 : 5);
   if (m === 'pause' || m === 'talk' || m === 'bird' || (m === 'map' && G.from === 'play') || (m === 'runs' && G.back === 'map' && G.from === 'play')) return;
   if (m === 'go') { G.go.t += dt; if (G.go.t > .5 && !city.pending(P.x, P.z, 320)) arrive(); else if (G.go.t > 20) arrive(); }
-  if (play) { G.t += dt; G.cyc += dt; if (G.comboT > 0) { G.comboT -= dt / (6 * [1, 1.34, 2, 2][sk('gut')] * (1 + .35 * Math.min(3, flockOf('ibis')))); if (G.comboT <= 0) { G.combo = 1; G.last = null; } } if (!bazza.on) G.heat = Math.max(0, G.heat - dt * (hat('fringe') && !P.air && P.sp < .4 ? .07 : .014)); if (G.edge) G.edge = Math.max(0, G.edge - dt);
+  if (play) { G.t += dt; G.cyc += dt; if (G.comboT > 0) { G.comboT -= dt / (6 * [1, 1.34, 2, 2][sk('gut')] * (1 + .35 * Math.min(3, flockOf('ibis')))); if (G.comboT <= 0) { G.combo = 1; G.last = null; } } if (!bazza.on) G.heat = Math.max(0, G.heat - dt * (hat('fringe') && !P.air && P.sp < .4 ? .07 : G.run ? .014 : G.hotT > G.t ? 0 : .012)); if (G.edge) G.edge = Math.max(0, G.edge - dt);
     if (!G.run) { if (!DN.on) discover(dt); if (DN.on) ; else if (S.tut === 1 && G.stat.bin) { S.tut = 2; hint('Now walk over the scraps. Different scraps in a row build a combo.', 6); } else if (S.tut >= 2 && !S.met && !S.q.first && !G.hint && G.t > 8 && Math.hypot(P.x - npc.gran.x, P.z - npc.gran.z) < 130) { S.met = 1; hint('That\'s Gran over by the gold mark. Walk up and tap Talk.'.replace('tap Talk', touch ? 'tap Talk' : 'press E'), 8); } else if (S.tut === 2 && G.t > 14 && !G.hint) { S.tut = 3; hint(touch ? 'Hold Flap to fly, let go to glide, hold Dive to drop fast. The higher you go, the faster you soar.' : 'Hold space to fly, let go to glide, hold E to dive. The higher you go, the faster you soar.', 8); } else if (S.tut === 3 && G.t > 34 && !G.hint) { S.tut = 4; hint(`The ? points to a place you haven't found. ${touch ? 'Tap the little map' : 'Press M'} to see the whole city.`, 8); } else if (S.tut === 4 && G.t > 70 && !G.hint) { S.tut = 5; hint('Honk near people and they drop their lunch. Yellow clocks start an arcade run, if you feel like one.', 8); } else if (S.tut > 4 && !S.fl.gd && G.t > 110 && !G.hint && !G.toast && !F && !bazza.on) { S.fl.gd = 1; hint('Want the full story? Pause, then tap How to play.', 7); }
       if ((saveT += dt) > 6) { saveT = 0; if (!P.carry && !DN.on) S.pos = [Math.round(P.x), Math.round(P.z), +P.yaw.toFixed(2)]; save(); } } }
   P.peckT = Math.max(0, P.peckT - dt); P.honkT = Math.max(0, P.honkT - dt); P.gulpT = Math.max(0, P.gulpT - dt); size1 += ((on('big') ? 2.6 : 1) - size1) * damp(5, dt); ibis.g.scale.setScalar(BSC * size1); G.up = Math.max(0, (G.up || 0) - dt); if (DN.on) { if (play) { movePlayer(dt); for (const k in fx) if (fx[k] > 0 && (fx[k] -= dt) <= 0) { fx[k] = 0; sfx.fade(); } DN.tick(dt); pickTick(dt); if (WB.ride) rideTick(dt); if (DN.on) useTick(dt); } puffTick(dt); } else { if (play) { movePlayer(dt); fence(dt); if (G.mode === 'play') powers(dt); whereAmI(dt); if (G.run) runTick(dt); } refresh(P.x, P.z); stad.tick(P.x, P.y, P.z); lmB.tick(P.x, P.y, P.z); SL.tick(play ? dt : 0, P.x, P.y, P.z); const ice = G.ice > G.t; if (m !== 'go') { people(ice ? 0 : dt); feed(dt); } others(m === 'go' ? 0 : dt, ice); if (play) useTick(dt); lockTick(dt); if (play && !G.run) mallTick(dt); }
