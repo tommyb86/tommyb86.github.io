@@ -1,8 +1,11 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=44';
+import { Mesher, U } from './city.js?v=46';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
+// A colour for each copy in a batch, kept the way the crowd keeps its shirts. three's own way (instanceColor) is what the cars were using when they went black on a phone. The batch needs a shape to itself, and everything using the material must be tinted
+export function tint(q) { const n = q.instanceMatrix.count, a = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage), m = q.material, was = m.onBeforeCompile, key = 'tint' + was; q.geometry.setAttribute('aT', a); q.setColorAt = (i, c) => { a.setXYZ(i, c.r, c.g, c.b); a.needsUpdate = true; };
+  if (m.userData.tint) return q; m.userData.tint = true; m.defines = { ...m.defines, USE_COLOR: '' }; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT;').replace('#include <color_vertex>', m.vertexColors ? 'vColor=color*aT;' : 'vColor=aT;'); }; m.customProgramCacheKey = () => key + m.vertexColors; return q; }
 
 // a tube that tapers along a curve, coloured from one end to the other
 function taper(M, pts, rs, cols, seg = 7) {
@@ -130,7 +133,6 @@ export function propGeos() {
     M.beam([0, .7, 0], [0, 2.5, 0], .045, C(0xe8e2d2), 6); const n = 8, cs = [C(0xd8322c), C(0xfff6e6)]; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283; M.tri([0, 2.72, 0], [Math.sin(b) * 1.35, 2.2, Math.cos(b) * 1.35], [Math.sin(a) * 1.35, 2.2, Math.cos(a) * 1.35], cs[i % 2]); M.tri([0, 2.7, 0], [Math.sin(a) * 1.35, 2.19, Math.cos(a) * 1.35], [Math.sin(b) * 1.35, 2.19, Math.cos(b) * 1.35], C(0x9c5a4a)); } });
   mk('rug', M => { const a = C(0xd8322c), b = C(0xf6efe0); for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) M.box(i * .42 - 1.05, .015, j * .42 - .84, .42, .02, .42, (i + j) % 2 ? a : b); M.box(-.7, .03, -.5, .55, .32, .36, C(0xc98a4a)); M.box(-.7, .35, -.5, .57, .05, .38, C(0xa86c32)); M.beam([-.95, .38, -.5], [-.45, .38, -.5], .04, C(0xa86c32), 5); });
   mk('bench', M => { for (let i = 0; i < 3; i++) { M.box(0, .44, i * .15 - .15, 1.7, .04, .12, C(0xa9683a)); M.box(0, .6 + i * .14, -.27, 1.7, .11, .04, C(0xa9683a)); } for (const s of [-.7, .7]) { M.box(s, 0, -.05, .06, .44, .45, C(0x3b3842)); M.box(s, .4, -.29, .06, .6, .04, C(0x3b3842)); } });
-  mk('car', M => { const w = C(0xffffff), k = C(0x24262e); M.box(0, .3, 0, 1.75, .55, 4.2, w); M.box(0, .82, -.2, 1.5, .5, 2.2, k); M.box(0, 1.3, -.2, 1.42, .05, 1.9, w); for (const x of [-.8, .8]) for (const z of [-1.3, 1.3]) { const g = new THREE.CylinderGeometry(.33, .33, .22, 12); g.rotateZ(1.57); g.translate(x, .33, z); M.geo(g, C(0x17161b)); } for (const x of [-.6, .6]) { M.box(x, .58, 2.09, .34, .14, .05, C(0xfff3cf)); M.box(x, .6, -2.1, .34, .12, .05, C(0xc91f1f)); } });
   // a council bus: white over a blue skirt, with a yellow face round a black windscreen
   mk('bus', M => { const w = C(0xf4f3ef), k = C(0x1b232c), b = C(0x1d5cb4), y = C(0xffb21a), d = C(0x15151a); M.box(0, .3, 0, 2.5, .68, 11.1, b); M.box(0, .98, 0, 2.5, .47, 11.1, w); M.box(0, 1.45, 0, 2.46, 1.05, 11, k); M.box(0, 2.5, 0, 2.5, .5, 11.1, w); for (const z of [2.6, -3.6]) { M.box(0, 3, z, 1.9, .2, 2.6, w); M.box(0, 3.2, z, 1.6, .08, 2, w); }
     M.box(0, .3, 5.5, 2.54, .62, .3, b); M.box(0, .92, 5.5, 2.54, 2.1, .3, y); M.box(0, 1.3, 5.52, 2.24, 1.68, .3, k); M.box(0, 2.5, 5.54, 2.14, .42, .3, d); M.box(0, .92, -5.5, 2.54, 2.1, .3, y); M.box(0, .3, -5.5, 2.54, .62, .3, b); M.box(0, 1.5, -5.52, 2.2, 1, .3, k); M.box(1.24, .5, 4.4, .06, 2, 1.1, k); M.box(1.24, .5, -.6, .06, 2, 1.2, k);

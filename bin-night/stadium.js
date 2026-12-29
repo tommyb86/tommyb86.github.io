@@ -1,7 +1,8 @@
 // Suncorp Stadium, or Lang Park if you're over forty. The outline is the real one from the map; the rest is built here in
 // code: a league field, three tiers of red and gold seats, a thin roof hung off white trusses, and a crowd that turned up early.
 import * as THREE from 'three';
-import { U, NOISE, Mesher } from './city.js?v=44';
+import { U, NOISE, Mesher } from './city.js?v=46';
+import { tint } from './models.js?v=46';
 
 // ---- where it is, in its own metres: u runs across the field (east), v runs down it (south), y is height above the grass ----
 const X = -1426.35, Z = -960.6, A = .16912, c = Math.cos(A), s = Math.sin(A), HU = 40.2, HV = 68.2, CUT = 4;
@@ -105,7 +106,7 @@ export function makeStadium(city, scene, mkCanvas) {
       vM=aM;vec3 o=instanceMatrix[3].xyz;vR=fract(sin(dot(o.xz,vec2(12.99,78.23)))*43758.5);float w=fract(atan(o.x,o.z)/6.2832-uT*.045);transformed.y+=.55*smoothstep(.0,.02,w)*(1.-smoothstep(.03,.06,w))+.03*sin(uT*3.+vR*40.);`);
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vM,vR;uniform float uN;').replace('#include <color_fragment>', '#include <color_fragment>\nif(vM>.5)diffuseColor.rgb=mix(vec3(.62,.36,.22),vec3(.16,.075,.04),step(.72,vR)*.9);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uN*.55;'); };
   const crowds = [0, 1, 2, 3].map(() => []); { let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647, MAR = [0x6d1230, 0x7d1838, 0x5c0f28, 0x7d1838, 0x6d1230, 0xf4efe6, 0xffc21a, 0x2b2d36].map(col), BLU = [0x4f9fdc, 0x3a86c8, 0x9ccdf0].map(col), rows = STEP.filter(q => q[2]); for (let t = 0, n = 0; n < FANS && t < 60000; t++) { const i = Math.floor(R() * 8), k = Math.floor(R() ** 1.5 * rows.length), [d, y] = rows[k], L = len(i, d), a = Math.round((R() - .5) * (L - 1) / .55) * .55, lump = Math.sin(a * .11 + i * 1.7) * .5 + Math.sin(a * .037 + k * .21 + i) * .5; if (R() > .52 + lump * .48 || Math.abs((((a + i * 211) % 14) + 14) % 14 - 7) < .95 || ((i === 2 || i === 6) && Math.abs(a) < GATE + 1 && d < LINTEL + 1)) continue; const [u, v] = side(i, d + .5, .5 + a / L), away1 = i === 1 && y > 12; if (Math.abs(u) < 10.5 && Math.abs(v) > 97 && y < 29 && y > 17) continue; crowds[(u > 0 ? 1 : 0) + (v > 0 ? 2 : 0)].push([u, y, v, Math.atan2(Math.abs(u) > HU + d * .45 ? -u : 0, Math.abs(v) > HV + d * .45 ? -v : 0) , (away1 ? BLU : MAR)[Math.floor(R() * (away1 ? 3 : 8))], .9 + R() * .2]); n++; } }
-  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), fans = crowds.map(l => { const q = new THREE.InstancedMesh(body1, fanM, l.length); l.forEach(([u, y, v, a, k, z], i) => { m4.compose(new THREE.Vector3(u, y, v), q4.setFromAxisAngle(up, a), new THREE.Vector3(z, z, z)); q.setMatrixAt(i, m4); q.setColorAt(i, k); }); q.computeBoundingSphere(); q.receiveShadow = true; q.visible = false; all.add(q); return q; });
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), fans = crowds.map(l => { const q = tint(new THREE.InstancedMesh(body1.clone(), fanM, l.length)); l.forEach(([u, y, v, a, k, z], i) => { m4.compose(new THREE.Vector3(u, y, v), q4.setFromAxisAngle(up, a), new THREE.Vector3(z, z, z)); q.setMatrixAt(i, m4); q.setColorAt(i, k); }); q.computeBoundingSphere(); q.receiveShadow = true; q.visible = false; all.add(q); return q; });
 
   const palms = [-1, 1].flatMap(e => [-30, -21, -12, 12, 21, 30].map(u => xz(u, e * (OUT + 6))));
   // only drawn when it could be seen, and the crowd only when you could tell it's a crowd

@@ -41,6 +41,8 @@ export const sfx = {
   goal() { A && [659, 784, 988].forEach((f, i) => tone('triangle', f, f, .3, .16, i * .1)); },
   blower() { A && hiss('bandpass', 620, 760, .3, .13, 2.5); },
   beep(bus) { if (!A) return; const f = bus ? 233 : 392; for (const [at, d] of bus ? [[0, .5]] : [[0, .12], [.17, .22]]) for (const k of [1, 1.26]) tone('square', f * k, f * k * .99, d, .055, at); }, horn() { if (!A) return; for (const f of [116, 147, 174]) tone('sawtooth', f, f * .98, 1.1, .08); },
+  skid(k = 1) { if (!A) return; k = Math.max(.1, k); hiss('bandpass', 1500, 900, 1.1, .3 * k, 9); hiss('bandpass', 2300, 1500, .9, .12 * k, 12, .05); tone('sawtooth', 70, 160, 1, .1 * k); }, doof(k = 1) { if (!A) return; k = Math.max(.05, k); tone('sine', 150, 48, .17, .5 * k); tone('triangle', 95, 55, .1, .2 * k); hiss('highpass', 7000, 6000, .03, .05 * k, 1, .23); },
+  bark() { if (!A) return; const f = R(.92, 1.12); for (const at of [0, .19]) { tone('sawtooth', 520 * f, 210 * f, .1, .13, at); tone('triangle', 330 * f, 170 * f, .11, .2, at); hiss('bandpass', 1300, 700, .07, .16, 2, at); } },
   train(k) { A && hiss('lowpass', 210, 90, .3, .3 * k, .7); }, choo(k = 1) { if (!A) return; for (const [at, d] of [[0, .45], [.55, .9]]) for (const f of [311, 370, 466]) tone('sawtooth', f, f * .99, d, .055 * k, at); },
   warble() { if (!A) return; [880, 1320, 990, 1480, 1175, 1560].forEach((f, i) => { tone('sine', f, f * (i % 2 ? .8 : 1.2), .13, .12, i * .12); tone('triangle', f * .5, f * .55, .12, .06, i * .12); }); },
   thunder(far) { if (!A) return; hiss('lowpass', far ? 220 : 900, 60, far ? 2.2 : 1.7, far ? .3 : .55, .6); hiss('lowpass', 160, 50, 2.6, .4, .8, .35); if (!far) hiss('highpass', 1800, 500, .16, .25); },
