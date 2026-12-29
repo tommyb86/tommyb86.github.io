@@ -1,23 +1,23 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=52';
-import { makeStadium } from './stadium.js?v=52';
-import { makeLandmarks } from './landmarks-a.js?v=52';
-import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=52';
-import { makeSlides } from './slides.js?v=52';
-import { makeRail } from './rail.js?v=52';
-import { guide } from './guide.js?v=52';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=52';
-import * as MD from './models.js?v=52';
-import { carKinds, dogGeo, BED } from './cars.js?v=52';
-import { makeHud } from './hud.js?v=52';
-import { PLACES, RUNS } from './places.js?v=52';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=52';
-import { KINDS, makeMate, headOf } from './mates.js?v=52';
-import { makeScrap } from './scrap.js?v=52';
-import { makeMall } from './mall.js?v=52';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=52';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=52';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=53';
+import { makeStadium } from './stadium.js?v=53';
+import { makeLandmarks } from './landmarks-a.js?v=53';
+import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=53';
+import { makeSlides } from './slides.js?v=53';
+import { makeRail } from './rail.js?v=53';
+import { guide } from './guide.js?v=53';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=53';
+import * as MD from './models.js?v=53';
+import { carKinds, dogGeo, BED } from './cars.js?v=53';
+import { makeHud } from './hud.js?v=53';
+import { PLACES, RUNS } from './places.js?v=53';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=53';
+import { KINDS, makeMate, headOf } from './mates.js?v=53';
+import { makeScrap } from './scrap.js?v=53';
+import { makeMall } from './mall.js?v=53';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=53';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=53';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -25,7 +25,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 52; // shown on the pause screen, and compared with the page on the server
+const VER = 53; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -59,7 +59,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=52'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=53'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(trimFar(ov), scene, k => getJSON('tiles/' + k + '.json').then(d => trimTile(k, d))); hud.bakeMap(city);
@@ -848,7 +848,7 @@ function others(dt, ice) {
   IM.bus.count = dogI.count = 0; for (const k of FLEET) { k.q.count = 0; k.near = false; } camera.getWorldDirection(v3); const lookX = v3.x, lookZ = v3.z; let bud = 3; for (const c of cars) { if (!c.l || d2(c.x, c.z, P.x, P.z) > 78400) { c.l = null; if (bud-- > 0) for (let i = 0; i < 24 && LN.length; i++) { const l = pick(LN), s = rnd(l.L), [x, z] = along(l, s), d = d2(x, z, P.x, P.z); if (d < 72000 && d > 2500 && (!c.bus || l.w >= 85) && !cars.some(o => o.l && o !== c && Math.abs(o.x - x) < 16 && Math.abs(o.z - z) < 16)) { c.l = l; c.s = s; c.d = l.o || Math.random() < .5 ? 1 : -1; c.x = x; c.z = z; c.u = c.v; c.a = undefined; newCar(c); break; } } if (!c.l) continue; }
     const s0 = c.s; if (!ice) { const was = c.u; traffic(c, dt); c.s += c.u * dt * c.d; if (c.k?.bog && c.a !== undefined && dt > 0) bogan(c, dt, was); } if (!ice) for (const [s, q, d] of joins(c.l)) if ((s - s0) * (s - c.s) < 0 && (!c.bus || q.w >= 60) && Math.random() < (c.l.a === c.l.z ? .45 : .3)) { const e = Math.abs(c.s - s); c.l = q; c.d = d; c.s = d > 0 ? e : q.L - e; break; }
     for (let i = 0; i < 4 && c.l && (c.s > c.l.L || c.s < 0); i++) { const e = c.s < 0 ? -c.s : c.s - c.l.L, o = waysOn(c); if (!o.length) { c.x = 1e6; c.l = null; break; } const [l, d, s] = pick(o); c.l = l; c.d = d; c.s = s + e * d; } if (!c.l) continue; c.s = clamp(c.s, 0, c.l.L);
-    const [x, z, a0] = along(c.l, c.s), a = c.d > 0 ? a0 : a0 + Math.PI, side = c.l.o ? 0 : Math.min(3.2, c.l.w * .025), off = c.off = c.a === undefined ? side : lerp(c.off, side, damp(3, dt)); c.a = c.a === undefined ? a : c.a + clamp(wrapA(a - c.a) * damp(7, dt * Math.min(1, c.u / 5)), -3.5 * dt, 3.5 * dt); c.x = x + Math.cos(c.a) * off; c.z = z - Math.sin(c.a) * off; const Y = (x, z) => c.l.b ? Math.max(city.deckY(x, z), gnd(x, z)) : gnd(x, z), b = c.bus ? 3.5 : 1.5, y0 = Y(x - Math.sin(a) * b, z - Math.cos(a) * b), y1 = Y(x + Math.sin(a) * b, z + Math.cos(a) * b), far = d2(c.x, c.z, P.x, P.z); c.y = (y0 + y1) / 2; if (far > 8100 && (c.x - camera.position.x) * lookX + (c.z - camera.position.z) * lookZ < -8) continue; // a long way behind you
+    const [x, z, a0] = along(c.l, c.s), a = c.d > 0 ? a0 : a0 + Math.PI, side = c.l.o ? 0 : Math.min(3.2, c.l.w * .025), off = c.off = c.a === undefined ? side : lerp(c.off, side, damp(3, dt)); c.a = c.a === undefined ? a : c.a + clamp(wrapA(a - c.a) * damp(7, dt * Math.min(1, c.u / 5)), -3.5 * dt, 3.5 * dt); c.x = x + Math.cos(c.a) * off; c.z = z - Math.sin(c.a) * off; const Y = (x, z) => c.l.b ? city.laneY(c.l, x, z, c.y) : gnd(x, z), b = c.bus ? 3.5 : 1.5, y0 = Y(x - Math.sin(a) * b, z - Math.cos(a) * b), y1 = Y(x + Math.sin(a) * b, z + Math.cos(a) * b), far = d2(c.x, c.z, P.x, P.z); c.y = (y0 + y1) / 2; if (far > 8100 && (c.x - camera.position.x) * lookX + (c.z - camera.position.z) * lookZ < -8) continue; // a long way behind you
     setI(c.bus ? IM.bus : c.k.q, c.x, c.y + .04, c.z, c.a, 1, -Math.atan2(y1 - y0, b * 2)); if (!c.bus && far < 8100) c.k.near = true; if (c.k?.dog) doggo(c, dt, (y1 - y0) / (b * 2)); }
   for (const k of FLEET) { k.q.visible = k.q.count > 0; k.q.castShadow = k.near; k.q.instanceMatrix.needsUpdate = true; } dogI.visible = dogI.count > 0; dogI.instanceMatrix.needsUpdate = IM.bus.instanceMatrix.needsUpdate = true; // shadows only reach 62 m
   dangers(dt); storm(dt); turf(dt);

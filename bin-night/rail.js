@@ -1,7 +1,7 @@
 // The railway: ballast, sleepers and rails along every real track, platforms, tunnel mouths, wires, and the trains that run on it.
 // All of it is drawn only near the bird. The lines come from rail.json, made from the open map by tools/rail1-4.py.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=52';
+import { Mesher } from './city.js?v=53';
 const C = h => new THREE.Color(h), hyp = Math.hypot, CELL = 1000 / 32, CAR = 22.4, GAP = .6, NCAR = 3, RH = 3.85;
 const un = (a, s, k) => { const o = new Array(a.length - s), l = new Array(k).fill(0); for (let i = s; i < a.length; i++) { const j = (i - s) % k; o[i - s] = l[j] += a[i]; } return o; };
 
@@ -18,7 +18,7 @@ export function makeRail(D, city, scene, U, NOISE, o = {}) {
   const root = new THREE.Group(); scene.add(root);
   const T = D.t.map(a => { const k = a[0], b = (k & 3) === 1, n = b ? 3 : 2, q = un(a, 1, n), p = []; for (let i = 0; i < q.length; i += n) p.push([q[i] / 10, q[i + 1] / 10, b ? q[i + 2] / 10 : null]); return { k: k & 3, wire: !(k & 4), yard: !!(k & 8), p }; });
   // ground tracks get a point wherever the ground itself bends, so nothing floats or sinks
-  const fine = t => { if (t.f) return t.f; const f = [], y = (x, z) => city.ground(x, z) + .03; for (let i = 0; i < t.p.length; i++) { const [x, z, h] = t.p[i]; if (i && t.k !== 1) { const [a, b] = t.p[i - 1], dx = x - a, dz = z - b, c = []; for (const [u0, du] of [[a, dx], [b, dz], [a + b, dx + dz]]) if (Math.abs(du) > 1e-6) { const lo = Math.min(u0, u0 + du), hi = Math.max(u0, u0 + du); for (let k = Math.ceil(lo / CELL); k * CELL < hi; k++) { const v = (k * CELL - u0) / du; if (v > 0 && v < 1) c.push(v); } } c.sort((p, q) => p - q); let l = -1; for (const v of c) if ((v - l) * hyp(dx, dz) > .4) { l = v; f.push([a + dx * v, b + dz * v, y(a + dx * v, b + dz * v)]); } } f.push([x, z, h ?? y(x, z)]); } return t.f = f; };
+  const fine = t => { if (t.f) return t.f; const f = [], y = (x, z) => city.ground(x, z) + .03; for (let i = 0; i < t.p.length; i++) { const [x, z, h] = t.p[i]; if (i && t.k !== 1) { const [a, b] = t.p[i - 1], dx = x - a, dz = z - b, c = []; for (const [u0, du] of [[a, dx], [b, dz], [a + b, dx + dz]]) if (Math.abs(du) > 1e-6) { const lo = Math.min(u0, u0 + du), hi = Math.max(u0, u0 + du); for (let k = Math.ceil(lo / CELL); k * CELL < hi; k++) { const v = (k * CELL - u0) / du; if (v > 0 && v < 1) c.push(v); } } c.sort((p, q) => p - q); let l = -1; for (const v of c) if ((v - l) * hyp(dx, dz) > .4) { l = v; f.push([a + dx * v, b + dz * v, y(a + dx * v, b + dz * v)]); } } f.push([x, z, h === null ? y(x, z) : Math.max(h, city.ground(x, z) + .03)]); } return t.f = f; };
 
   // ---------- file every stretch under its square kilometre ----------
   const tile = new Map(), key = (x, z) => Math.floor(x / 1000) + '_' + Math.floor(z / 1000), slot = k => tile.get(k) || tile.set(k, { k, t: [], p: [], m: [], b: [], g: null }).get(k), hash = new Map(), hk = (x, z) => (Math.floor(x / 12) + 900) * 4096 + Math.floor(z / 12) + 1200;
