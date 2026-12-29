@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=17';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=17';
+import { makeMate } from './mates.js?v=18';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=18';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };
@@ -33,7 +33,7 @@ export function makeScrap(X) {
 
   // ---------- what you've learned ----------
   const mvl = g => { const u = S.mv[g] || 0; return !u ? 0 : u >= FMOVES[g].up[1] ? 3 : u >= FMOVES[g].up[0] ? 2 : 1; };
-  const use = g => { const a = mvl(g); if (!a) return; S.mv[g]++; const b = mvl(g); if (b > a) { X.toast(`${FMOVES[g].name}, level ${b}`, FMOVES[g].d[b - 1], 3.5); sfx.power(); } };
+  const use = g => { const a = mvl(g); if (!a) return; S.mv[g]++; popAt(P.x, P.y + (g === 'kookaburra' ? 3.4 : 2.9), P.z, FMOVES[g].name + '!', { z: 30, c: '#7fdcff', l: 1.5 }); const b = mvl(g); if (b > a) { X.toast(`${FMOVES[g].name}, level ${b}`, FMOVES[g].d[b - 1], 3.5); sfx.power(); } };
   const mastery = () => Object.keys(GANGS).reduce((a, g) => a + (S.fb[g]?.[2] || 0) + mvl(g), 0), lidOf = () => { const m = mastery(); let i = 0; while (LIDS[i + 1] && m >= LIDS[i + 1].at) i++; return i; };
   const pow = () => (1 + .16 * sk('beak')) * (on('big') ? 1.8 : 1) * (F ? 1 + .1 * F.rank : 1);
 
