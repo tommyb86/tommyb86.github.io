@@ -1,7 +1,7 @@
 // Old Brisbane: ghosts of places that aren't there any more, the burger place in the middle of the city, and what people say as you walk past.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=36';
-import { ell, taper, cyl } from './models.js?v=36';
+import { Mesher } from './city.js?v=37';
+import { ell, taper, cyl } from './models.js?v=37';
 const C = h => new THREE.Color(h), hyp = Math.hypot, TAU = Math.PI * 2;
 
 // Every place here was real, and stands where it stood, or on the nearest clear ground to it. Years were checked.

@@ -1,18 +1,18 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=36';
-import { makeRail } from './rail.js?v=36';
-import { guide } from './guide.js?v=36';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=36';
-import * as MD from './models.js?v=36';
-import { makeHud } from './hud.js?v=36';
-import { PLACES, RUNS } from './places.js?v=36';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=36';
-import { KINDS, makeMate, headOf } from './mates.js?v=36';
-import { makeScrap } from './scrap.js?v=36';
-import { makeMall } from './mall.js?v=36';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=36';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=36';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=37';
+import { makeRail } from './rail.js?v=37';
+import { guide } from './guide.js?v=37';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=37';
+import * as MD from './models.js?v=37';
+import { makeHud } from './hud.js?v=37';
+import { PLACES, RUNS } from './places.js?v=37';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=37';
+import { KINDS, makeMate, headOf } from './mates.js?v=37';
+import { makeScrap } from './scrap.js?v=37';
+import { makeMall } from './mall.js?v=37';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=37';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=37';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -20,7 +20,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 36; // shown on the pause screen, and compared with the page on the server
+const VER = 37; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -54,7 +54,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=36'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=37'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(ov, scene, k => getJSON('tiles/' + k + '.json')); hud.bakeMap(city);
@@ -84,7 +84,7 @@ const IM = { binR: inst(PG.binR, propMat, 90), binY: inst(PG.binY, propMat, 90),
 let TREES = [], BINS = [], LAMPS = [], BENCH = [], SPOTS = [], KERB = [], LINES = [], WARM = [];
 function furnish(t) { const d = t.data, ox = t.x * 1000, oz = t.z * 1000, F = t.fit = { TREES: [], BINS: [], LAMPS: [], BENCH: [], SPOTS: [], KERB: [], PUPS: [], LINES: d.lines, WARM: [] }; const clear = (x, z) => Math.hypot(x - NEST.x, z - NEST.z) > 9 && Math.hypot(x - WH.x, z - WH.z) > 17 && Math.hypot(x - sign.position.x, z - sign.position.z) > 9 && Math.hypot(x + 263, z - 222) > 9;
   for (let i = 0; i < d.trees.length; i += 2) { const x = d.trees[i] / 10 + ox, z = d.trees[i + 1] / 10 + oz, r = Math.abs((Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1); if (clear(x, z)) F.TREES.push([x, z, r < .34 ? 'fig' : r < .5 ? 'poin' : r < .72 ? 'palm' : 'gum', .75 + (r * 97 % 1) * .55, r * 6.28, gnd(x, z)]); }
-  const k = d.kerb, k0 = k, B = (x, z, a, g) => F.BINS.push({ x, z, a, g, y: gnd(x, z) }); for (let i = 0, j = 0; i < k.length; i += 3, j++) { const x = k[i] / 10 + ox, z = k[i + 1] / 10 + oz, a = k[i + 2] / 100, m = j % 20, y = gnd(x, z), sub = !(Math.abs(x) < 1000 && z > -1250 && z < 1000); if (!clear(x, z)) continue;
+  const k = d.kerb, k0 = k, B = (x, z, a, g) => F.BINS.push({ x, z, a, g, y: gnd(x, z) }); for (let i = 0, j = 0; i < k.length; i += 3, j++) { const x = k[i] / 10 + ox, z = k[i + 1] / 10 + oz, a = k[i + 2] / 100, m = j % 20, y = gnd(x, z), sub = !(Math.abs(x) < 1000 && z > -1250 && z < 1000); if (k[i + 2] === 9999 || !clear(x, z)) continue;
     if (m < 3) { if (sub) { const c = Math.cos(a), s = Math.sin(a); B(x, z, a, 'binR'); B(x + c * .85, z - s * .85, a, j % 3 ? 'binY' : 'binG'); } else B(x, z, a, 'binC'); } else if (m < 7) F.LAMPS.push([x, z, a, y]); else if (m < 11) F.TREES.push([x, z, ['fig', 'poin', 'gum', 'palm'][(j >> 2) % 4], .5 + (j % 7) * .05, j, y]); else if (m === 11) F.BENCH.push([x, z, a + Math.PI, y]); else if (m === 12 && !sub) F.SPOTS.push({ x, z, a, t: 'table', y }); else F.KERB.push([x, z, a]); }
   for (let i = 0; i < d.picnic.length; i += 2) { const x = d.picnic[i] / 10 + ox, z = d.picnic[i + 1] / 10 + oz; if (!clear(x, z)) continue; F.SPOTS.push({ x, z, a: i, t: 'rug', y: gnd(x, z) }); const bx = x + 5.5, bz = z + 2; if (!city.blocked(bx, bz, gnd(bx, bz)) && !city.isWater(bx, bz)) B(bx, bz, i, 'binC'); }
   { let q = Math.abs(t.x * 7919 + t.z * 104729 + 31) % 9973; const R = () => (q = (q * 1664525 + 1013904223) % 4294967296) / 4294967296; R(); R(); for (let i = 0; i < 8; i++) { const air = i < 5, x = ox + 60 + R() * 880, z = oz + 60 + R() * 880, k = air ? (i < 4 ? 0 : 1) : [1, 2, 3, 4, 5][Math.floor(R() * 5)]; let g = { x, z }; if (!air && k0.length > 6) { const j = Math.floor(R() * (k0.length / 3 - 1)) * 3; g = { x: k0[j] / 10 + ox, z: k0[j + 1] / 10 + oz }; } F.PUPS.push({ id: t.k + ':' + i, k, air, h: 16 + R() * 26, y: 0, ...g }); } // hot air rises off big flat roofs, or off open ground where a tile has none. Two to a square kilometre, well apart, with nothing tall in the way

@@ -1,6 +1,6 @@
 // The birds in your flock: one mesh per kind, with a standing pose and a flying pose the graphics chip blends between, and wings that really beat.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=36';
+import { Mesher } from './city.js?v=37';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const K = C(0x25222a), W = C(0xf8f4ea), LEG = C(0x5a2b33);
 // len and fat: body; wing: span of one wing; neck, bill: lengths; colours for body, belly, wing, wing tip, tail, head, bill, legs
