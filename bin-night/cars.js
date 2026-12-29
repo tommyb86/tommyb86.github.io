@@ -1,7 +1,7 @@
 // The cars. Paint is part of the shape, one batch to each kind, in the same material as the bins and the bus.
 // They used to share one white car tinted copy by copy, and on an iPhone every one of them could turn solid black.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=53';
+import { Mesher } from './city.js?v=54';
 const C = h => new THREE.Color(h), GL = C(0x33424f), TYRE = C(0x1d1c22), ARCH = C(0x26252c), TRIM = C(0x34353d), HEAD = C(0xfff3cf), TAIL = C(0xc91f1f), CHR = C(0xd5dadd), WH = C(0xf6f2e6), RED = C(0xd8262c);
 
 // a solid from a side view. Each point is [z, y, half width, colour of the panel from here to the next point]; the sides take the colour given
@@ -61,7 +61,7 @@ export function dogGeo() { const M = new Mesher(), b = C(0x6f7f8e), d = C(0x3c44
   M.box(0, .665, .585, .05, .075, .02, C(0xe8788a)); M.box(0, .715, .56, .055, .02, .1, C(0x8a3a44)); const g = M.build(); g.scale(1.2, 1.2, 1.2); return g; }
 
 // what's on the road. n: half the length and half: half the width, for anything that gets in the way. w: how common. bog: bogan. dog: carries one
-export function carKinds() { const e = { n: 2.1, half: .88 }, b = { n: 2.42, half: .95, bog: 1 }; return [
-  { ...e, w: 7, geo: everyday(hatch, 0xf4f2ea) }, { ...e, w: 5, geo: everyday(wagon, 0xd0d5da) }, { ...e, w: 3, geo: everyday(hatch, 0x7d8792) }, { ...e, w: 4, geo: everyday(hatch, 0xd8322c) }, { ...e, w: 4, geo: everyday(wagon, 0x2f8fc4) }, { ...e, w: 2, geo: everyday(wagon, 0x7a8a78) }, { ...e, w: 3, geo: everyday(hatch, 0xffc21a, true) },
+export function carKinds() { const e = { n: 2.1, half: .88, rf: [1.38, -.15] }, w = { rf: [1.62, -.5] }, b = { n: 2.42, half: .95, bog: 1, rf: [1.33, -.4] }, u = { rf: [1.38, -.12] }; /* rf: where a bird can stand on the roof, how high and how far forward */ return [
+  { ...e, w: 7, geo: everyday(hatch, 0xf4f2ea) }, { ...e, ...w, w: 5, geo: everyday(wagon, 0xd0d5da) }, { ...e, w: 3, geo: everyday(hatch, 0x7d8792) }, { ...e, w: 4, geo: everyday(hatch, 0xd8322c) }, { ...e, ...w, w: 4, geo: everyday(wagon, 0x2f8fc4) }, { ...e, ...w, w: 2, geo: everyday(wagon, 0x7a8a78) }, { ...e, w: 3, taxi: 1, geo: everyday(hatch, 0xffc21a, true) },
   { ...b, w: 3, geo: lairy(0x9ad61e, 0x2a2a32, 'SKID 1') }, { ...b, w: 2, geo: lairy(0x7a3cc8, 0xf6f2e6, 'LOUD 8') }, { ...b, w: 3, geo: bitsa() },
-  { ...b, w: 3, geo: ute(0x1f62d8, { rims: CHR, stripe: 0xf6f2e6, scoop: 1, t: 'BBQ 4U', load: barbie }) }, { ...b, w: 4, dog: 1, geo: ute(0x8a1c3c, { rims: C(0xe0b040), stripe: 0xffc21a, t: 'GOOD DOG', load: flagged }) }, { ...b, w: 3, geo: ute(0xf07820, { rims: WH, t: 'TOOLS', load: tradie }) }]; }
+  { ...b, ...u, w: 3, geo: ute(0x1f62d8, { rims: CHR, stripe: 0xf6f2e6, scoop: 1, t: 'BBQ 4U', load: barbie }) }, { ...b, ...u, w: 4, dog: 1, geo: ute(0x8a1c3c, { rims: C(0xe0b040), stripe: 0xffc21a, t: 'GOOD DOG', load: flagged }) }, { ...b, ...u, w: 3, geo: ute(0xf07820, { rims: WH, t: 'TOOLS', load: tradie }) }]; }

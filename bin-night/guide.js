@@ -15,6 +15,7 @@ export const guide = v => [
   { k: 'level', name: 'Levels and talents', ic: 'boss', L: [
     ['#plus', 'Every level gives you a point. Tap your level at the top to spend it.'],
     ['boss', `Skills make you better at things. Talents teach you new tricks, one at a time from level ${v.tal[0]} to ${v.tal[1]}.`],
+    ['#peck', `From level ${v.tricks} the Peck button learns new tricks. It always says what it's about to do.`, null, v.tricks],
     ['aim', `At levels ${list(v.trials)} there's a trial to pass before you can go on.`],
     ['#crumb', `Level ${v.max} is the top. Losing crumbs never costs you a level.`]] },
   { k: 'jobs', name: 'Locals and votes', ic: 'talk', L: [

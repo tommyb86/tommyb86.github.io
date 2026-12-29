@@ -1,5 +1,5 @@
 // The long game: crumbs make levels, levels make skills, and the locals hand out jobs, votes and hats.
-export const MAXLV = 40;
+export const MAXLV = 60, OLDTOP = 40;
 // To level 15 the steps grow gently. After that each one is a good deal bigger than the last.
 export const needFor = lv => { const v = lv <= 15 ? 800 * (lv - 1) ** 1.12 - 400 : 23000 * 1.05 ** (lv - 16); return Math.round(v / 50) * 50; };
 const SUM = [0, 0]; for (let i = 2; i <= MAXLV; i++) SUM[i] = SUM[i - 1] + needFor(i);
@@ -14,8 +14,13 @@ export const TRIALS = [
   { id: 'show', at: 25, n: 5, t: 'medal', name: 'Show-off', todo: 'Win silver or better in 5 arcade runs', tip: 'Medals you already have count' },
   { id: 'haul', at: 30, n: 5000, t: 'fly', name: 'The long haul', todo: 'Fly 5 km without touching down', tip: 'Roofs, water and streets all count as down' },
   { id: 'gold', at: 35, n: 40, t: 'gold', name: 'Forty golden chips', todo: 'Have 40 golden chips', tip: 'They are all on rooftops' },
+  // past 40. Nothing here needs a talent, a fight or a place you might not have, so nobody can get stuck
+  { id: 'full', at: 40, n: 3, t: 'full', name: 'Full council meeting', todo: 'Lose Bazza, Shane and the net ute 3 times without being hit', tip: 'Hang about until the ute comes, then get right away. If the bar won\'t fill at night, wait for morning' },
+  { id: 'flumes', at: 45, n: 3, t: 'slide', secs: 60, name: 'No running by the pool', todo: 'Go down all 3 big slides at Chermside pool in a minute', tip: 'They start on top of the timber tower. The clock starts at the bottom of the first one' },
+  { id: 'kerb', at: 50, n: 8, t: 'burb', secs: 210, name: 'Kerbside collection', todo: 'Tip a bin in 8 different suburbs in 3½ minutes', tip: 'Start in the inner city, where the suburbs are small. The clock starts with the first bin' },
+  { id: 'degu', at: 55, n: 75, t: 'hold', name: 'Degustation', todo: 'Keep a ×12 combo going for 75 seconds', tip: 'Never the same thing twice in a row. Go where the crowds are' },
 ];
-export const TITLES = [[1, 'Fledgling'], [3, 'Tip turkey'], [5, 'Certified bin chicken'], [7, 'Picnic pirate'], [9, 'Wheelie bin sommelier'], [11, 'Food court legend'], [13, 'Alderbird'], [16, 'Lord Mayor in waiting'], [20, 'Premier of Scraps'], [25, 'Governor of Gutters'], [30, 'Prime Minister of Peck'], [35, 'Monarch of the Tip'], [40, 'The Great Southern Ibis']];
+export const TITLES = [[1, 'Fledgling'], [3, 'Tip turkey'], [5, 'Certified bin chicken'], [7, 'Picnic pirate'], [9, 'Wheelie bin sommelier'], [11, 'Food court legend'], [13, 'Alderbird'], [16, 'Lord Mayor in waiting'], [20, 'Premier of Scraps'], [25, 'Governor of Gutters'], [30, 'Prime Minister of Peck'], [35, 'Monarch of the Tip'], [40, 'The Great Southern Ibis'], [44, 'Commodore of the CityCats'], [47, 'Boss of Boggo Road'], [50, 'Legend of Logan Road'], [54, 'Grand Poobird of Paddington'], [57, 'Ruler of the River City'], [59, 'Almost a landmark'], [60, 'The Big Bin Chicken']];
 export const titleOf = (lv, mayor) => mayor && lv < 20 ? 'Lord Mayor of Bins' : [...TITLES].reverse().find(t => lv >= t[0])[1];
 
 export const SKILLS = [
@@ -24,6 +29,8 @@ export const SKILLS = [
   { k: 'lungs', name: 'Big lungs', d: ['Honk reaches 12 metres', 'Honk reaches 16 metres', 'Honk reaches 22 metres'] },
   { k: 'gut', name: 'Iron gut', d: ['Combos last a third longer', 'Combos last twice as long', 'Combos go up to ×16'] },
   { k: 'eyes', name: 'Sharp eyes', d: ['Power-ups last longer', 'See chips from further away', 'Both of those, a lot more'] },
+  { k: 'feet', lv: 42, name: 'Quick feet', d: ['Run 20% faster', 'Run 40% faster', 'Run 60% faster'] },
+  { k: 'hand', lv: 52, name: 'Old hand', d: ['Your Use button is ready a fifth sooner', 'Ready a third sooner', 'Ready in half the time'] },
 ];
 // Talents change what you can do, not how much. Two steps each, and they open one by one as you climb.
 export const TALENTS = [
@@ -39,7 +46,17 @@ export const TALENTS = [
   { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
   { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, the Ruckus bar never fills', 'After dark, bins tip as you walk past'] },
   { k: 'kite', lv: 35, name: 'Kite', d: ['Glide for ages, hardly sinking', 'Glide forever, and faster'] },
+  // past 40: one for each place you can find yourself. How they work is in tricks.js
+  { k: 'hitch', lv: 41, name: 'Hitchhiker', d: ['Dive on to a car, ute or bus and ride on the roof', 'Tap Wheel up there and you do the driving'] },
+  { k: 'bomb', lv: 43, name: 'Bomb dive', d: ['Dive into a pool or the river and shoot sky-high', 'The wave knocks over every bin nearby'] },
+  { k: 'bowl', lv: 46, name: 'Bin bowling', d: ['Kick a tipped bin and it bowls over the next ones', 'It rolls twice as far and goes looking for more'] },
+  { k: 'possum', lv: 48, name: 'Possum noises', d: ['Stomp on a roof and they run out with their dinner', 'The whole street comes, and brings the bins out'] },
+  { k: 'shark', lv: 51, name: 'Bull shark', d: ['Afloat, hold Shark. The whole bank drops its lunch', 'Swim faster, and Flap leaps you out of the water'] },
+  { k: 'toll', lv: 53, name: 'Toll booth', d: ['Stand on a road and hold Toll. Drivers pay in food', 'Twice the traffic, and buses pay double'] },
+  { k: 'gnome', lv: 56, name: 'Garden gnome', d: ['Stand still and hold Pose. Council walks right past', 'People stop for a photo and leave you their lunch'] },
 ];
+// The statue council is putting up at South Bank, and the level each bit of it turns up
+export const STATUE = [[45, 'Council wants to build a statue of you'], [49, 'The feet of your statue are up'], [55, 'Your statue has legs'], [58, 'Your statue is under a tarp'], [60, 'Your statue is finished']], statueAt = lv => STATUE.filter(s => lv >= s[0]).length;
 // What crumbs buy. The nest gets bigger where you can see it, and every step does something.
 export const NESTS = [
   { name: 'A pile of sticks', d: '' },
