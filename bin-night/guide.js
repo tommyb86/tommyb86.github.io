@@ -12,9 +12,12 @@ export const guide = v => [
     ['#honk', 'Honk near people and they drop their lunch. Get close and you can pinch it.'],
     ['#x', `Eat something different each time and your combo climbs, up to ×${v.combo}. The same thing twice and it won't.`],
     ['#crumb', 'Crumbs count twice. They raise your level, and they fill your pantry to spend.']] },
-  { k: 'level', name: 'Levels and talents', ic: 'boss', L: [
-    ['#plus', 'Every level gives you a point. Tap your level at the top to spend it.'],
-    ['boss', `Skills make you better at things. Talents teach you new tricks, one at a time from level ${v.tal[0]} to ${v.tal[1]}.`],
+  { k: 'level', name: 'Levels and styles', ic: 'boss', L: [
+    ['boss', 'Every level brings a new move or makes one better. Tap your level at the top, then Moves, to see them all.'],
+    ['#plus', `Every level gives you a point too. Spend it in one of three trees: ${v.trees[0]}, ${v.trees[1]} or ${v.trees[2]}.`],
+    ['boss', `A move takes ${v.full} points, and the last one changes how it works. A point also brings a move early.`],
+    ['#plus', `Put ${v.gate} points in one tree and the big one at the bottom opens. It gets its own button.`],
+    ['#respawn', 'Nothing is for keeps. Swap to another bird at your nest, and each one remembers its points.'],
     ['#peck', `From level ${v.tricks} the Peck button learns new tricks. It always says what it's about to do.`, null, v.tricks],
     ['aim', `At levels ${list(v.trials)} there's a trial to pass before you can go on.`],
     ['#crumb', `Level ${v.max} is the top. Losing crumbs never costs you a level.`]] },

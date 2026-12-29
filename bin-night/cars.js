@@ -1,7 +1,7 @@
 // The cars. Paint is part of the shape, one batch to each kind, in the same material as the bins and the bus.
 // They used to share one white car tinted copy by copy, and on an iPhone every one of them could turn solid black.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=55';
+import { Mesher } from './city.js?v=56';
 const C = h => new THREE.Color(h), GL = C(0x33424f), TYRE = C(0x1d1c22), ARCH = C(0x26252c), TRIM = C(0x34353d), HEAD = C(0xfff3cf), TAIL = C(0xc91f1f), CHR = C(0xd5dadd), WH = C(0xf6f2e6), RED = C(0xd8262c);
 
 // a solid from a side view. Each point is [z, y, half width, colour of the panel from here to the next point]; the sides take the colour given
@@ -65,3 +65,10 @@ export function carKinds() { const e = { n: 2.1, half: .88, rf: [1.38, -.15] }, 
   { ...e, w: 7, geo: everyday(hatch, 0xf4f2ea) }, { ...e, ...w, w: 5, geo: everyday(wagon, 0xd0d5da) }, { ...e, w: 3, geo: everyday(hatch, 0x7d8792) }, { ...e, w: 4, geo: everyday(hatch, 0xd8322c) }, { ...e, ...w, w: 4, geo: everyday(wagon, 0x2f8fc4) }, { ...e, ...w, w: 2, geo: everyday(wagon, 0x7a8a78) }, { ...e, w: 3, taxi: 1, geo: everyday(hatch, 0xffc21a, true) },
   { ...b, w: 3, geo: lairy(0x9ad61e, 0x2a2a32, 'SKID 1') }, { ...b, w: 2, geo: lairy(0x7a3cc8, 0xf6f2e6, 'LOUD 8') }, { ...b, w: 3, geo: bitsa() },
   { ...b, ...u, w: 3, geo: ute(0x1f62d8, { rims: CHR, stripe: 0xf6f2e6, scoop: 1, t: 'BBQ 4U', load: barbie }) }, { ...b, ...u, w: 4, dog: 1, geo: ute(0x8a1c3c, { rims: C(0xe0b040), stripe: 0xffc21a, t: 'GOOD DOG', load: flagged }) }, { ...b, ...u, w: 3, geo: ute(0xf07820, { rims: WH, t: 'TOOLS', load: tradie }) }]; }
+// the council garbage truck: 8.2 m long, 2.6 m wide. White cab, council blue below, a big green hopper with its mouth open
+export function garboGeo() { const M = new Mesher(), w = WH, b = C(0x1d5cb4), y = C(0xffb21a), g = C(0x2f7a4a), g2 = C(0x25633c), am = C(0xff9a1f), k = TRIM;
+  M.box(0, .45, 0, 2.2, .35, 8.1, k); wheels(M, 1.28, [2.75, -1.55, -2.7], .52, .4, C(0xaab0b4));
+  slab(M, [[1.75, .75, 1.27], [4.05, .75, 1.27], [4.1, 1.45, 1.27, GL], [3.92, 2.45, 1.2, w], [3.8, 2.7, 1.16, w], [1.75, 2.7, 1.22, w]], w); M.box(0, .62, 2.92, 2.58, .34, 2.34, b); for (const s of [1, -1]) { M.box(s * 1.24, 1.5, 3.05, .06, .8, 1.15, GL); M.box(s * 1.5, 1.6, 3.95, .16, .5, .1, k); M.box(s * .85, .82, 4.08, .4, .22, .08, HEAD); M.box(s * .95, .85, -4.1, .32, .22, .06, TAIL); }
+  M.box(0, 1, 4.1, .9, .3, .05, k); plate(M, 'BIN 1', 4.14, .62); M.box(0, 2.7, 2.2, 1.7, .12, .3, k); for (const x of [-.65, .65]) { const c = new THREE.CylinderGeometry(.13, .15, .2, 8); c.translate(x, 2.92, 2.2); M.geo(c, am); }
+  slab(M, [[-3.95, .95, 1.27], [1.5, .95, 1.27], [1.6, 3.25, 1.2, g2], [-.2, 3.5, 1.15, k], [-2.7, 3.5, 1.15, g2], [-4.1, 2.7, 1.2, g2]], g); for (const s of [1, -1]) { M.box(s * 1.26, 1.05, -1.2, .06, .26, 5.2, y); for (const z of [1.1, -.4, -1.9, -3.4]) M.box(s * 1.25, 1.35, z, .09, 1.7, .12, g2); const q = new Mesher(); text(q, 'BIN NIGHT', .11, 0, 0, w); const t = q.build(); t.rotateY(s * Math.PI / 2); t.translate(s * 1.31, 2.35, -1.15); M.geo(t); M.box(s * 1.36, 1.5, 1.72, .2, 1.5, .2, y); M.box(s * 1.36, 2.9, 1.2, .2, .2, 1.2, y); }
+  for (const [x, z, a, l] of [[-.6, -1.3, C(0xf3efe4), .4], [.3, -.8, C(0x24262e), .55], [.5, -1.9, C(0xe8c23a), .35], [-.3, -2.2, C(0xd8322c), .3], [0, -1.5, C(0x24262e), .6]]) { const s = new THREE.IcosahedronGeometry(l, 0); s.translate(x, 3.55, z); M.geo(s, a); } return M.build(); }
