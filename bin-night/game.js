@@ -1,18 +1,18 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=41';
-import { makeRail } from './rail.js?v=41';
-import { guide } from './guide.js?v=41';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=41';
-import * as MD from './models.js?v=41';
-import { makeHud } from './hud.js?v=41';
-import { PLACES, RUNS } from './places.js?v=41';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=41';
-import { KINDS, makeMate, headOf } from './mates.js?v=41';
-import { makeScrap } from './scrap.js?v=41';
-import { makeMall } from './mall.js?v=41';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=41';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=41';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=43';
+import { makeRail } from './rail.js?v=43';
+import { guide } from './guide.js?v=43';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=43';
+import * as MD from './models.js?v=43';
+import { makeHud } from './hud.js?v=43';
+import { PLACES, RUNS } from './places.js?v=43';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=43';
+import { KINDS, makeMate, headOf } from './mates.js?v=43';
+import { makeScrap } from './scrap.js?v=43';
+import { makeMall } from './mall.js?v=43';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=43';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=43';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -20,7 +20,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 41; // shown on the pause screen, and compared with the page on the server
+const VER = 43; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -54,7 +54,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=41'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=43'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(ov, scene, k => getJSON('tiles/' + k + '.json')); hud.bakeMap(city);
@@ -80,7 +80,7 @@ const L2 = { on: null }; { const g = new THREE.BufferGeometry(), l = city.lights
 const PG = MD.propGeos(), propMat = MD.lam(), carMat = MD.lam(), tMat = MD.treeMat(), mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc3 = new THREE.Vector3();
 const inst = (g, mat, n, cast = true) => { const q = new THREE.InstancedMesh(g, mat, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = cast; q.receiveShadow = true; q.count = 0; scene.add(q); return q; };
 const setI = (q, x, y, z, yaw = 0, s = 1, tilt = 0) => { if (q.count >= q.instanceMatrix.count) return -1; qt.setFromAxisAngle(UPV, yaw); if (tilt) qt.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tilt)); mt.compose(v3.set(x, y, z), qt, sc3.set(s, s, s)); q.setMatrixAt(q.count, mt); return q.count++; };
-const IM = { binR: inst(PG.binR, propMat, 90), binY: inst(PG.binY, propMat, 90), binG: inst(PG.binG, propMat, 60), binC: inst(PG.binC, propMat, 120), lamp: inst(PG.lamp, propMat, 160), bench: inst(PG.bench, propMat, 70), table: inst(PG.table, propMat, 70), rug: inst(PG.rug, propMat, 40), fig: inst(PG.fig, tMat, 160), poin: inst(PG.poin, tMat, 160), palm: inst(PG.palm, tMat, 160), gum: inst(PG.gum, tMat, 160), far: inst(PG.far, tMat, 6500, false), car: inst(PG.car, carMat, 44), bus: inst(PG.bus, carMat, 8) };
+const IM = { binR: inst(PG.binR, propMat, 90), binY: inst(PG.binY, propMat, 90), binG: inst(PG.binG, propMat, 60), binC: inst(PG.binC, propMat, 120), lamp: inst(PG.lamp, propMat, 160), bench: inst(PG.bench, propMat, 70), table: inst(PG.table, propMat, 70), rug: inst(PG.rug, propMat, 40), fig: inst(PG.fig, tMat, 160), poin: inst(PG.poin, tMat, 160), palm: inst(PG.palm, tMat, 160), gum: inst(PG.gum, tMat, 160), far: inst(PG.far, tMat, 6500, false), car: inst(PG.car, carMat, 44), bus: inst(PG.bus, propMat, 8) };
 let TREES = [], BINS = [], LAMPS = [], BENCH = [], SPOTS = [], KERB = [], LINES = [], WARM = [];
 function furnish(t) { const d = t.data, ox = t.x * 1000, oz = t.z * 1000, F = t.fit = { TREES: [], BINS: [], LAMPS: [], BENCH: [], SPOTS: [], KERB: [], PUPS: [], LINES: d.lines, WARM: [] }; const clear = (x, z) => Math.hypot(x - NEST.x, z - NEST.z) > 9 && Math.hypot(x - WH.x, z - WH.z) > 17 && Math.hypot(x - sign.position.x, z - sign.position.z) > 9 && Math.hypot(x + 263, z - 222) > 9;
   for (let i = 0; i < d.trees.length; i += 2) { const x = d.trees[i] / 10 + ox, z = d.trees[i + 1] / 10 + oz, r = Math.abs((Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1); if (clear(x, z)) F.TREES.push([x, z, r < .34 ? 'fig' : r < .5 ? 'poin' : r < .72 ? 'palm' : 'gum', .75 + (r * 97 % 1) * .55, r * 6.28, gnd(x, z)]); }
@@ -91,7 +91,7 @@ function furnish(t) { const d = t.data, ox = t.x * 1000, oz = t.z * 1000, F = t.
     { const open = (x, z, y) => !(t.blds || []).some(b => b.top > y + 14 && x > b.bb[0] - 27 && x < b.bb[1] + 27 && z > b.bb[2] - 27 && z < b.bb[3] + 27), roofs = (t.blds || []).filter(b => b.k && b.h < 28 && !b.roof && (b.bb[1] - b.bb[0]) * (b.bb[3] - b.bb[2]) > 1600).map(b => ({ x: (b.bb[0] + b.bb[1]) / 2, z: (b.bb[2] + b.bb[3]) / 2, y: b.top, w: Math.min(b.bb[1] - b.bb[0], 160) * Math.min(b.bb[3] - b.bb[2], 160) })).sort((a, b) => b.w - a.w), rnds = Array.from({ length: 14 }, () => ({ x: ox + 90 + R() * 820, z: oz + 90 + R() * 820, y: null }));
       for (const q of [...roofs, ...rnds]) { if (F.WARM.length > 1) break; if (q.x < ox + 40 || q.x > ox + 960 || q.z < oz + 40 || q.z > oz + 960 || F.WARM.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 420) || !open(q.x, q.z, q.y ?? city.ground(q.x, q.z))) continue; F.WARM.push({ x: q.x, z: q.z, y: q.y, id: t.k + ':' + F.WARM.length }); } } if (t.k === START.tile) F.PUPS.push({ id: 'first', k: 2, air: false, x: START.x + 34, z: START.z - 6, y: 0 }); }
   if (t.k === START.tile) for (const b of homeBins) F.BINS.push(b); t.data = null; }
-city.onTiles = ts => { for (const t of ts) if (!t.fit || t.data) furnish(t); const all = k => ts.flatMap(t => t.fit[k]); TREES = all('TREES'); BINS = all('BINS'); LAMPS = all('LAMPS'); BENCH = all('BENCH'); SPOTS = all('SPOTS'); KERB = all('KERB'); LINES = all('LINES'); WARM = all('WARM'); laneNet(); walkNet(); PUPS = all('PUPS'); settle(); near.x = 1e9; };
+city.onTiles = ts => { for (const t of ts) if (!t.fit || t.data) { furnish(t); for (const k of ['TREES', 'LAMPS']) t.fit[k] = t.fit[k].filter(q => !city.treeInDeck(q[0], q[1])); } const all = k => ts.flatMap(t => t.fit[k]); TREES = all('TREES'); BINS = all('BINS'); LAMPS = all('LAMPS'); BENCH = all('BENCH'); SPOTS = all('SPOTS'); KERB = all('KERB'); LINES = all('LINES'); WARM = all('WARM'); laneNet(); walkNet(); PUPS = all('PUPS'); settle(); near.x = 1e9; };
 const farCol = { fig: 0x4a7c33, poin: 0xd8502e, palm: 0x5a8f3a, gum: 0x7f9c62 }; for (const k in farCol) farCol[k] = new THREE.Color(farCol[k]);
 const near = { x: 1e9, z: 1e9, bins: [], spots: [], kerb: [], lamps: [], pups: [], walk: [], warm: [] };
 const d2 = (a, b, x, z) => (a - x) * (a - x) + (b - z) * (b - z);
@@ -744,7 +744,7 @@ function others(dt, ice) {
   flM.instanceMatrix.needsUpdate = flF.instanceMatrix.needsUpdate = true;
   IM.car.count = IM.bus.count = 0; let bud = 3; for (const c of cars) { if (!c.l || d2(c.x, c.z, P.x, P.z) > 78400) { c.l = null; if (bud-- > 0) for (let i = 0; i < 24 && LN.length; i++) { const l = pick(LN), s = rnd(l.L), [x, z] = along(l, s), d = d2(x, z, P.x, P.z); if (d < 72000 && d > 2500 && (!c.bus || l.w >= 85)) { c.l = l; c.s = s; c.d = l.o || Math.random() < .5 ? 1 : -1; c.x = x; c.z = z; c.u = c.v; c.a = undefined; break; } } if (!c.l) continue; }
     if (!ice) { traffic(c, dt); c.s += c.u * dt * c.d; } if (c.s > c.l.L || c.s < 0) { const o = (byNode.get(c.d > 0 ? c.l.z : c.l.a) || []).filter(q => q[0] !== c.l && (!c.bus || q[0].w >= 60)); if (!o.length) { c.x = 1e6; c.l = null; continue; } const [l, d] = pick(o); c.l = l; c.d = d; c.s = d > 0 ? 0 : l.L; }
-    const [x, z, a0] = along(c.l, c.s), a = c.d > 0 ? a0 : a0 + Math.PI, off = c.l.o ? 0 : Math.min(3.2, c.l.w * .025); c.a = c.a === undefined ? a : c.a + wrapA(a - c.a) * damp(7, dt * Math.min(1, c.u / 5)); c.x = x + Math.cos(a) * off; c.z = z - Math.sin(a) * off; const Y = (x, z) => c.l.b ? Math.max(city.deckY(x, z), gnd(x, z)) : gnd(x, z), b = c.bus ? 3.5 : 1.5, y0 = Y(x - Math.sin(a) * b, z - Math.cos(a) * b), y1 = Y(x + Math.sin(a) * b, z + Math.cos(a) * b), q = c.bus ? IM.bus : IM.car, i = setI(q, c.x, (y0 + y1) / 2 + .04, c.z, c.a, 1, -Math.atan2(y1 - y0, b * 2)); c.y = (y0 + y1) / 2; if (i >= 0) q.setColorAt(i, c.bus ? WHT : c.c); }
+    const [x, z, a0] = along(c.l, c.s), a = c.d > 0 ? a0 : a0 + Math.PI, off = c.l.o ? 0 : Math.min(3.2, c.l.w * .025); c.a = c.a === undefined ? a : c.a + wrapA(a - c.a) * damp(7, dt * Math.min(1, c.u / 5)); c.x = x + Math.cos(a) * off; c.z = z - Math.sin(a) * off; const Y = (x, z) => c.l.b ? Math.max(city.deckY(x, z), gnd(x, z)) : gnd(x, z), b = c.bus ? 3.5 : 1.5, y0 = Y(x - Math.sin(a) * b, z - Math.cos(a) * b), y1 = Y(x + Math.sin(a) * b, z + Math.cos(a) * b), q = c.bus ? IM.bus : IM.car, i = setI(q, c.x, (y0 + y1) / 2 + .04, c.z, c.a, 1, -Math.atan2(y1 - y0, b * 2)); c.y = (y0 + y1) / 2; if (i >= 0 && !c.bus) q.setColorAt(i, c.c); }
   for (const q of [IM.car, IM.bus]) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; }
   dangers(dt); storm(dt); turf(dt);
   trains(dt); oldTick(dt); boats.show(P.x, P.z, G.wt); mud.tick(dt);
