@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=18';
-import * as MD from './models.js?v=18';
-import { makeHud } from './hud.js?v=18';
-import { PLACES, RUNS } from './places.js?v=18';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=18';
-import { KINDS, makeMate } from './mates.js?v=18';
-import { makeScrap } from './scrap.js?v=18';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=18';
+import { buildCity, U, WATER, Mesher } from './city.js?v=19';
+import * as MD from './models.js?v=19';
+import { makeHud } from './hud.js?v=19';
+import { PLACES, RUNS } from './places.js?v=19';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=19';
+import { KINDS, makeMate } from './mates.js?v=19';
+import { makeScrap } from './scrap.js?v=19';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=19';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 18; // shown on the pause screen, and compared with the page on the server
+const VER = 19; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -172,7 +172,7 @@ const markI = inst(MD.markGeo(), MD.lam({ emissive: 0x5a3a00 }), 8), ringG = new
 for (const r of RUNS) if (r.type === 'ring') { r.pts = ov.rings[r.k].map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.sx = r.from?.[0] ?? a.x - (b.x - a.x) / L * 45; r.sz = r.from?.[1] ?? a.z - (b.z - a.z) / L * 45; r.x = r.mark?.[0] ?? r.sx; r.z = r.mark?.[1] ?? r.sz; r.yaw = r.from ? Math.atan2(a.x - r.sx, a.z - r.sz) : Math.atan2(b.x - a.x, b.z - a.z); }
 
 // ---------- what you have found, kept on this device ----------
-const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
+const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0, hf: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
 if (S.ver < 4) { if (S.crumbs > 0) { const o = oldLevel(S.crumbs); S.pan = Math.min(20000, Math.round(S.crumbs * .2)); S.crumbs = Math.round(sumTo(o.lv) + (o.lv < 15 ? o.f * needFor(o.lv + 1) : Math.min(o.over, needFor(16) * .5))); S.pt = (S.pt || 0) + (o.lv > 9 ? 2 : 1); S.hello = 1; } S.ver = 4; }
 if (S.ver < 5) { if (S.fe.length) S.meet = 1; S.ver = 5; }   // the ladder got longer: same level, same place on it
 let kept = new Set(store.get('nest', [])), found = new Set(S.places), golds = new Set(S.chips), seen = new Set(S.seen), dirty = 0;
@@ -195,8 +195,9 @@ const nestAt = n => S.nst >= n, pdur = () => (1 + [0, .3, .3, .7][sk('eyes')]) *
 // ---------- trials ----------
 const tr = { n: 0, t: 0 }, trialN = t => t.t === 'medal' ? RUNS.filter(r => (S.medals[r.k]?.m || 0) > 1).length : t.t === 'gold' ? golds.size : tr.n;
 function trialEv(k, n = 1) { const t = trial(); if (G.run || !t || t.t !== k) return; if (t.secs && tr.t <= 0) { tr.t = t.secs; tr.n = 0; toast(t.name, `${t.secs} seconds. Go!`, 2); sfx.goal(); } tr.n += n; if (t.t === 'slip') { S.sl = tr.n; save(); } if (t.t !== 'fly') { popAt(P.x, P.y + 2.4, P.z, `${tr.n}/${t.n}`, { z: 26, c: '#ffd96a' }); } }
-function trialTick(dt) { const t = trial(); if (!t || G.run) return; if (tr.id !== t.id) { tr.id = t.id; tr.t = 0; tr.n = t.t === 'slip' ? S.sl : 0; } if (trialN(t) >= t.n) return passTrial(t); if (t.secs && tr.t > 0) { const o = Math.ceil(tr.t); tr.t -= dt; if (tr.t < 10 && Math.ceil(tr.t) !== o) sfx.tick(); if (tr.t <= 0) { toast('Out of time', `${tr.n} of ${t.n}. The next bin starts the clock again`, 3.5); sfx.over(); tr.n = 0; } }
-  if (t.t === 'fly') { if (!P.air || P.y - (P.gy || 0) > 15) { if (tr.n > 400) { toast(P.air ? 'Too high!' : 'Touched down', `${(tr.n / 1000).toFixed(1)} of ${t.n / 1000} km. Start again`, 3); sfx.over(); } tr.n = 0; } else tr.n += P.sp * dt; } }
+// The long haul once had a height limit it never mentioned, so a bird that was on it back then has earned it (S.hf: this has been looked at)
+function trialTick(dt) { const t = trial(); if (!S.hf) { S.hf = 1; dirty = 1; if (t?.id === 'haul' && !G.run) return passTrial(t); } if (!t || G.run) return; if (tr.id !== t.id) { tr.id = t.id; tr.t = 0; tr.n = t.t === 'slip' ? S.sl : 0; } if (trialN(t) >= t.n) return passTrial(t); if (t.secs && tr.t > 0) { const o = Math.ceil(tr.t); tr.t -= dt; if (tr.t < 10 && Math.ceil(tr.t) !== o) sfx.tick(); if (tr.t <= 0) { toast('Out of time', `${tr.n} of ${t.n}. The next bin starts the clock again`, 3.5); sfx.over(); tr.n = 0; } }
+  if (t.t === 'fly') { if (!P.air) { if (tr.n > 400) { toast('Touched down', `${(tr.n / 1000).toFixed(1)} of ${t.n / 1000} km. Start again`, 3); sfx.over(); } tr.n = 0; } else { const k = Math.floor(tr.n / 1000); tr.n += P.sp * dt; if (Math.floor(tr.n / 1000) > k && tr.n < t.n) { popAt(P.x, P.y + 2.4, P.z, `${k + 1} of ${t.n / 1000} km`, { z: 26, c: '#ffd96a' }); sfx.goal(); } } } }
 function passTrial(t) { const a = lv().lv; S.tr.push(t.id); tr.n = tr.t = 0; if (S.track === 'trial') S.track = live()[0] || null; sfx.treasure(); shake = .3; puff(P.x, P.y + 1, P.z, 24, GOLD, 5, 6); const b = lv().lv; if (b > a) levelUp(b, `${t.name}: passed. `); else toast(`${t.name}: passed!`, `The way to level ${t.at + 1} is open`, 5); save(); }
 const SPOT = k => k === 'clock' ? { x: CLK.x, z: CLK.z, y: CY + 92, name: 'City Hall clock', r: 7, top: true } : PLACES.find(p => p.k === k), defOf = id => id === 'job' ? S.job : QUESTS.find(q => q.id === id), live = () => Object.keys(S.q).filter(id => S.q[id].s === 'on' && defOf(id)), ready = id => { const q = S.q[id], d = defOf(id); return q && q.s === 'on' && q.n >= d.n; }, giver = d => npc[d.t === 'post' ? d.to : d.who];
 const offer = n => { const o = QUESTS.find(q => q.who === n.k && !S.q[q.id] && (q.id === 'first' || S.q.first?.s === 'done') && (!q.votes || votes() >= q.votes)); return o || null; }, dueAt = n => live().find(id => ready(id) && giver(defOf(id)) === n) || (S.job?.t === 'post' && S.q.job?.s === 'on' && S.job.to === n.k && P.carry === quest.parcel ? 'job' : null);
@@ -204,7 +205,7 @@ function tell(k, n = 1, abs) { if (G.run) return; for (const id of live()) { con
 function jobDone(d) { sfx.goal(); const g = giver(d); toast('Job done!', `Go back to ${g.name} at ${g.where}`, 4); save(); }
 function takeJob(d) { S.q[d.id] = { s: 'on', n: 0, v: [] }; if (d.id === 'job') S.job = d; S.track = d.id; G.way = null; if (d.item === 'doona') Object.assign(quest.doona, { on: true, loose: false, x: d.from.x, z: d.from.z, fix: false }), settle(); if (d.item === 'parcel') { if (P.carry) letGo(); quest.parcel.on = true; P.carry = quest.parcel; } if (d.t === 'gold') tell('gold', golds.size, true); if (d.t === 'home' && S.home) tell('home'); sfx.goal(); save(); }
 function claim(id) { const d = defOf(id); S.q[id].s = 'done'; if (d.item) { const t = quest[d.item]; t.on = false; if (P.carry === t) P.carry = null; } if (id === 'job') { delete S.q.job; S.job = null; } if (S.track === id) S.track = live()[0] || null; if (d.pt) S.pt = (S.pt || 0) + d.pt; if (d.hat && !S.hats.includes(d.hat)) { S.hats.push(d.hat); wear(d.hat); } sfx.treasure(); puff(P.x, P.y + 1, P.z, 14, GOLD, 3, 4); pay(d.xp, true); G.gain = null; save(); }
-const trialT = () => { const t = trial(); if (!t) return null; const n = trialN(t), by = (a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z); return { id: 'trial', d: t, q: { n }, to: t.t === 'gold' ? CHIPS.filter(c => !golds.has(c.i)).sort(by)[0] : t.t === 'medal' ? RUNS.filter(r => (S.medals[r.k]?.m || 0) < 2).sort(by)[0] : null, text: `Trial: ${t.todo}` + (t.secs && tr.t > 0 ? `  ${tr.n}/${t.n}, ${Math.ceil(tr.t)} s` : t.t === 'fly' ? (n > 50 ? `  ${(n / 1000).toFixed(1)} km` : '') : `  ${n}/${t.n}`) }; };
+const trialT = () => { const t = trial(); if (!t) return null; const n = trialN(t), by = (a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z); return { id: 'trial', d: t, q: { n }, to: t.t === 'gold' ? CHIPS.filter(c => !golds.has(c.i)).sort(by)[0] : t.t === 'medal' ? RUNS.filter(r => (S.medals[r.k]?.m || 0) < 2).sort(by)[0] : null, text: `Trial: ${t.todo}` + (t.secs && tr.t > 0 ? `  ${tr.n}/${t.n}, ${Math.ceil(tr.t)} s` : t.t === 'fly' ? (n > 50 ? `  ${(n / 1000).toFixed(1)} of ${t.n / 1000} km` : '') : `  ${n}/${t.n}`) }; };
 const trackT = () => { const id = S.q[S.track]?.s === 'on' ? S.track : S.track === 'trial' && trial() ? null : live()[0]; if (!id) return trialT(); const d = defOf(id), q = S.q[id]; let to = null; if (ready(id)) to = giver(d); else if (d.t === 'fetch') to = P.carry === quest[d.item] ? npc[d.who] : quest[d.item]; else if (d.t === 'post') to = P.carry === quest.parcel ? npc[d.to] : quest.parcel; else if (d.t === 'goto') to = d.at.filter(k => !q.v.includes(k)).map(SPOT).sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; else if (d.t === 'ride') to = cats.map(c => c.g.position).sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; else if (d.t === 'gold') to = CHIPS.filter(c => !golds.has(c.i)).sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; return { id, d, q, to, text: ready(id) ? `Go back to ${giver(d).name}` : d.n > 1 ? `${d.todo}  ${q.n}/${d.n}` : d.todo }; };
 const hatMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); hatMesh.visible = false; hatMesh.castShadow = true; hatMesh.position.set(0, .012, .0); ibis.head.add(hatMesh);
 function wear(k) { S.hat = k; hatMesh.visible = !!k; if (k) hatMesh.geometry = MD.hatGeo(k); dirty = 1; } wear(S.hat);
