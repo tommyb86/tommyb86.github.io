@@ -1,8 +1,8 @@
 // The Gabba, City Hall and Customs House, built here in code. Outlines come from the map, the rest from photos.
 // Each one has its own metres: u and v on the ground, y up from its own floor. What is drawn as a block is also what a bird stands on.
 import * as THREE from 'three';
-import { U, NOISE, Mesher } from './city.js?v=47';
-import { ell } from './models.js?v=47';
+import { U, NOISE, Mesher } from './city.js?v=48';
+import { ell } from './models.js?v=48';
 
 const TAU = Math.PI * 2, C = h => new THREE.Color(h), K = { plain: 0, stone: 1, glass: 2, copper: 3, seat: 4, turf: 5, sheet: 6, lamp: 7, led: 8, teeth: 9, pool: 10 };
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

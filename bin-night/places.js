@@ -56,7 +56,7 @@ export const PLACES = [
   ['wavell', 'Wavell Heights', 2222, -8869, 230, 'Big yards, lemon trees, and a bin out the front of every single house.'],
   ['cherm', 'Westfield Chermside', 849, -10022, 150, 'The food court is the closest thing the northside has to a natural habitat.'],
   ['ifly', 'iFly Brisbane', 640, -9975, 34, 'People pay to fly indoors. You do it outdoors for free, and land better.'],
-  ['aqua', 'Chermside Aquatic Centre', 1205, -9722, 70, 'Hot chips by the pool, protected by a fence. Fences are for people.'],
+  ['aqua', 'Chermside Aquatic Centre', 1205, -9722, 70, 'Slides off a big timber tower, and hot chips by the pool. Get in at the top. Nobody checks for feathers.'],
   ['brig', '7th Brigade Park', 1511, -10410, 170, 'Barbecues, big trees and a creek. The ducks do not share.'],
   ['march', 'Marchant Park', 523, -10842, 130, 'Cricket all day. The afternoon tea table is the real match.'],
   ['kal', 'Kalinga Park', 2953, -7272, 130, 'Birthday parties all weekend. You are invited to every one of them.'],
