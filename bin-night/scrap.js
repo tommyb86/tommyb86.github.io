@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=29';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=29';
+import { makeMate } from './mates.js?v=30';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=30';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };
@@ -68,7 +68,7 @@ export function makeScrap(X) {
   // a lesson ends when you do what it says, when you do something else, or after four seconds, and doesn't come back in the same fight
   function unteach() { if (F?.teach) { (F.tx ??= {})[F.teach.k] = 1; F.teach = null; } }
   const wrong = () => { if (F.teach.t < .8) return false; unteach(); return true; };
-  function honk() { if (F.over) return; if (F.rank > 3) { S.fl.fin = 1; F.fin = { t: 0, n: 0 }; F.sty = 38; F.rank = 1; F.honk = 2; F.inv = 1.6; F.slow = .5; F.bn++; popAt(P.x, P.y + 2.2, P.z, 'BIN NIGHT!', { z: 38, c: '#ffd96a', l: 1.8 }); sfx.treasure(); shakeTo(.4); const b = F.c.foes[0]; for (const f of F.c.foes) if (f.hp > 0 && f.st !== 'watch') daze(f, f === b ? 3.4 : 3); return; }
+  function honk() { if (F.over) return; if (F.rank > 3) { S.fl.fin = 1; F.fin = { t: 0, n: 0 }; F.sty = 38; F.rank = 1; F.honk = 2; F.inv = 1.6; F.slow = .5; F.bn++; popAt(P.x, P.y + 2.2, P.z, 'BIN DROP!', { z: 38, c: '#ffd96a', l: 1.8 }); sfx.treasure(); shakeTo(.4); const b = F.c.foes[0]; for (const f of F.c.foes) if (f.hp > 0 && f.st !== 'watch') daze(f, f === b ? 3.4 : 3); return; }
     S.fl.honk ||= 0; if (F.honk > 0) return; const R = 10 + sk('lungs') * 2, b = F.c.foes[0]; F.honk = F.hmax = setOn('footy') ? 2.5 : 5; let n = 0; if (F.c.shell?.go) { for (const k of fakes) if (k.on) { k.on = false; puff(k.x, k.y + 1, k.z, 16, WHT, 3, 3); n++; } }
     for (const f of F.c.foes) { if (f.st === 'watch' || f.hp <= 0 || Math.hypot(f.x - P.x, f.z - P.z) > R + (f.boss ? 3 : 0)) continue; if (f.boss) { if (open2honk(f)) { style('honk', 22, 'Shut it!'); F.perf++; S.fl.honk++; daze(f, 2.7); smack(f, 1.5 * pow(), f.x - P.x, f.z - P.z, null); F.lunge = { f, t: 1 }; F.hz = F.hz.filter(h => h.k !== 'ring'); n++; } } else if (f.st !== 'swoop' && f.st !== 'ko') { daze(f, 1.8); n++; } } if (n) shakeTo(.16);
     const l = mvl('lorikeet'); if (l) { const L = mates.filter(m => m.on && m.md); let k = 0; for (const m of L) { if (k >= [0, 3, 6, 15][l]) break; const T = b.hp > 0 && !(b.st === 'swoop' || b.st === 'dash') ? b : null; if (!T) break; m.job = { k: 'squab', f: T, t: 0, hard: 1 }; k++; } if (k) { use('lorikeet'); style('flock', 8); } } }

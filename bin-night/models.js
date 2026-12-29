@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=29';
+import { Mesher, U } from './city.js?v=30';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 
@@ -211,7 +211,7 @@ export const POWER = [
   { k: 'big', name: 'Giant mango', d: 'Big bird! Walk into bins to knock them flat', t: 18, c: 0xff9a2c, css: '#ffa63c', raw: M => { ell(M, 0, .5, 0, .42, .5, .36, C(0xffa81a), 14, 10, .2); ell(M, .14, .62, .08, .3, .34, .3, C(0xf0602a), 12, 8, .2); M.beam([0, .95, 0], [.03, 1.12, 0], .06, C(0x5a3a22), 5); M.quad([.03, 1.08, 0], [.22, 1.22, .1], [.46, 1.12, 0], [.22, 1.12, -.1], C(0x4f8f34)); } },
   { k: 'mag', name: 'Fridge magnet', d: 'Scraps and lunches come to you', t: 22, c: 0xff5a4c, css: '#ff7a6c', raw: M => { const r = C(0xd8322c), w = C(0xf4efe2); let p; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10, q = [Math.cos(a) * -.34, .55 + Math.sin(a) * .34, 0]; if (p) M.beam(p, q, .22, r, 8); p = q; } for (const x of [-.34, .34]) { M.beam([x, .56, 0], [x, .28, 0], .22, r, 8); M.beam([x, .28, 0], [x, .06, 0], .23, w, 8); } } },
   { k: 'mega', name: 'Megaphone', d: 'Your honk now empties every lunch in the street', t: 22, c: 0x5cc0e8, css: '#7fd4f4', raw: M => { taper(M, [[0, .55, -.45], [0, .58, .1], [0, .62, .5]], [.1, .2, .42], [C(0xf4efe2), C(0xf4efe2), C(0x2f8fc4)], 12); M.beam([0, .5, -.2], [0, .16, -.24], .1, C(0x35427a), 6); M.box(0, .48, -.52, .16, .14, .12, C(0x35427a)); } },
-  { k: 'vest', name: 'Hi-vis vest', d: 'Bazza thinks you work for council', t: 30, c: 0xd8f03a, css: '#dcf04a', raw: M => { const y = C(0xd8f03a), o = C(0xff7a1f), s = C(0xf4f7f7); M.box(0, .15, 0, .72, .6, .26, y); M.box(-.22, .75, 0, .2, .2, .22, y); M.box(.22, .75, 0, .2, .2, .22, y); M.box(0, .32, 0, .74, .1, .28, s); M.box(-.22, .15, .01, .08, .8, .27, s); M.box(.22, .15, .01, .08, .8, .27, s); M.box(0, .15, .012, .03, .6, .26, o); } },
+  { k: 'vest', name: 'Hi-vis vest', d: 'You look like council, so the Ruckus bar can\'t fill', t: 30, c: 0xd8f03a, css: '#dcf04a', raw: M => { const y = C(0xd8f03a), o = C(0xff7a1f), s = C(0xf4f7f7); M.box(0, .15, 0, .72, .6, .26, y); M.box(-.22, .75, 0, .2, .2, .22, y); M.box(.22, .75, 0, .2, .2, .22, y); M.box(0, .32, 0, .74, .1, .28, s); M.box(-.22, .15, .01, .08, .8, .27, s); M.box(.22, .15, .01, .08, .8, .27, s); M.box(0, .15, .012, .03, .6, .26, o); } },
   { k: 'dbl', name: 'Golden lamington', d: 'Every scrap counts double', t: 24, c: 0xffd23c, css: '#ffd94c', raw: M => { M.box(0, .1, 0, .74, .56, .74, C(0xffb81a)); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = .05 + (i % 7) * .05; M.box(Math.sin(a) * r, .65, Math.cos(a) * r, .1, .03, .04, C(0xfff6e6), a); } } },
 ];
 export const powerGeo = p => { const M = new Mesher(); p.raw(M); const g = M.build(); g.scale(1.5, 1.5, 1.5); return g; };

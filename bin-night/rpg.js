@@ -37,7 +37,7 @@ export const TALENTS = [
   { k: 'nose', lv: 23, name: 'Nose for it', d: ['Your honk lights up golden chips and junk nearby', 'Sniffs out twice as far, and new places too'] },
   { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two ibises join you. Honk, and mates tip 2 bins', 'Honk, and your mates tip 5 bins'] },
   { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
-  { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, nobody minds the ruckus', 'After dark, bins tip as you walk past'] },
+  { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, the Ruckus bar never fills', 'After dark, bins tip as you walk past'] },
   { k: 'kite', lv: 35, name: 'Kite', d: ['Glide for ages, hardly sinking', 'Glide forever, and faster'] },
 ];
 // What crumbs buy. The nest gets bigger where you can see it, and every step does something.
@@ -48,8 +48,8 @@ export const NESTS = [
   { name: 'Lookout mast', cost: 30000, d: 'Golden chips and junk within 1 km show on your little map' },
   { name: 'Esky', cost: 55000, d: 'A quarter more crumbs go into your pantry' },
   { name: 'Spare room', cost: 90000, d: 'Two ibises move in: combos last longer' },
-  { name: 'Skate ramp', cost: 140000, d: 'Land there, then take off with a minute of iced coffee' },
-  { name: 'The Bin Mahal', cost: 220000, d: 'Takeaway is half price. Also, a gold dome' },
+  { name: 'Skate ramp', cost: 140000, d: 'Land there, then fly nearly twice as fast for a minute' },
+  { name: 'The Bin Mahal', cost: 220000, d: 'Power-ups in the shop are half price. Also, a gold dome' },
 ];
 export const feastCost = n => 2000 + 400 * n, TAKEAWAY = 2500;
 // Your flock. at: how many feasts it takes before this bird joins. Every kind has its own job.
@@ -70,7 +70,7 @@ export const JOBS = {
 // the ones the locals give you
 export const HATINFO = {
   cap: ['Servo cap', '10% more crumbs'], snorkel: ['Snorkel', 'Swim as fast as you run'], helmet: ['Magpie helmet', 'Dive bombs tip every bin close by'],
-  bucket: ['Bucket hat', 'Ruckus builds half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],
+  bucket: ['Bucket hat', 'The Ruckus bar fills half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],
 };
 
 // Everyone who has a job for you. x is metres east and z metres south of the game's centre; spots are nudged to clear ground.
@@ -136,9 +136,9 @@ export const FMOVES = {
   pigeon: { name: 'Not me', how: 'Dodge at the last moment', up: [8, 25], d: ['Leaves a fake you for them to hit', 'Ready every 10 seconds', 'Ready every 6 seconds'] },
   kookaburra: { name: 'Last laugh', how: 'Lose your last feather', up: [3, 8], d: ['Once a fight, back up with 1 feather', 'Once a fight, back up with 2 feathers', 'Once a fight, back up with 3 feathers'] },
 };
-export const FRANKS = ['Scrappy', 'Cheeky', 'Rowdy', 'Feral', 'Bin Night!'], GRADES = ['', 'D', 'C', 'B', 'A', 'S'];
+export const FRANKS = ['Scrappy', 'Cheeky', 'Rowdy', 'Feral', 'Bin drop!'], GRADES = ['', 'D', 'C', 'B', 'A', 'S'];
 // Lids are to bin chickens what belts are to karate. Grades and practice both count.
-export const LIDS = [{ name: 'No lid yet', at: 0, css: '#a89a86', d: '' }, { name: 'Green lid', at: 4, css: '#7fc24a', d: 'You look the part' }, { name: 'Yellow lid', at: 10, css: '#ffc21a', d: 'One more feather in every fight' }, { name: 'Red lid', at: 18, css: '#d0312b', d: 'You start fights Cheeky, and style lasts longer' }, { name: 'Black lid', at: 27, css: '#4a4450', d: 'Another feather' }, { name: 'Gold lid', at: 38, css: '#ffe08a', d: 'It rains harder on Bin Night' }];
+export const LIDS = [{ name: 'No lid yet', at: 0, css: '#a89a86', d: '' }, { name: 'Green lid', at: 4, css: '#7fc24a', d: 'You look the part' }, { name: 'Yellow lid', at: 10, css: '#ffc21a', d: 'One more feather of health in fights' }, { name: 'Red lid', at: 18, css: '#d0312b', d: 'Bin drop starts part full and lasts longer' }, { name: 'Black lid', at: 27, css: '#4a4450', d: 'Another feather of health in fights' }, { name: 'Gold lid', at: 38, css: '#ffe08a', d: 'Bin drop hits much harder' }];
 
 
 // ---------- rare birds and what they carry ----------
@@ -146,30 +146,30 @@ export const TIERS = [{ name: 'Tip find', css: '#b8b0a6' }, { name: 'Op shop', c
 // Each piece does something no skill, talent, power-up or quest hat does. on: worn on the head or the back. use: a skill on a button, ready again after cd seconds; fight: it works in a fight too.
 export const GEAR = {
   hard: { set: 'smoko', on: 'head', t: 1, name: 'Hard hat', d: 'Knocks can\'t topple you, and spill half as much' },
-  belt: { set: 'smoko', on: 'back', t: 2, name: 'Tool belt', d: 'Guards you post fight one level above their own' },
+  belt: { set: 'smoko', on: 'back', t: 2, name: 'Tool belt', d: 'Your guards defend as if they were one level higher' },
   terry: { set: 'beach', on: 'head', t: 1, name: 'Terry towelling hat', d: 'Hail can\'t hurt you, and lightning hurls you across town' },
   board: { set: 'beach', on: 'back', t: 2, name: 'Boogie board', d: 'Slide: ride anywhere, even over the river', use: 'Slide', cd: 40 },
   gear: { set: 'footy', on: 'head', t: 1, name: 'Footy headgear', d: 'The first hit on you in a fight doesn\'t count' },
-  scarf: { set: 'footy', on: 'back', t: 2, name: 'Footy scarf', d: 'Every perfect peck gives you a feather back' },
+  scarf: { set: 'footy', on: 'back', t: 2, name: 'Footy scarf', d: 'Peck just before a boss hits you to win back a feather' },
   fasc: { set: 'picnic', on: 'head', t: 2, name: 'Race day fascinator', d: 'Every power-up you find brings a second one' },
-  rug: { set: 'picnic', on: 'back', t: 3, name: 'Picnic rug', d: 'Picnic: a spread to eat, or 2 feathers in a fight', use: 'Picnic', cd: 180, fight: 1 },
+  rug: { set: 'picnic', on: 'back', t: 3, name: 'Picnic rug', d: 'Picnic: puts out food, or wins back 2 feathers in a fight', use: 'Picnic', cd: 180, fight: 1 },
   visor: { set: 'servo', on: 'head', t: 2, name: 'Servo visor', d: 'Rare birds turn up twice as often' },
-  slush: { set: 'servo', on: 'back', t: 3, name: 'Slushie machine', d: 'Brain freeze: people, cars and bosses stop dead', use: 'Freeze', cd: 120, fight: 1 },
-  lid: { set: 'yard', on: 'head', t: 3, name: 'Golden lid', d: 'One bin in eight bursts into a street party' },
-  hoist: { set: 'yard', on: 'back', t: 4, name: 'Clothesline', d: 'Spin: flings you up with every scrap, or whacks a boss', use: 'Spin', cd: 60, fight: 1 },
+  slush: { set: 'servo', on: 'back', t: 3, name: 'Slushie machine', d: 'Freeze: stops people, cars and bosses dead', use: 'Freeze', cd: 120, fight: 1 },
+  lid: { set: 'yard', on: 'head', t: 3, name: 'Golden lid', d: 'One bin in eight bursts, with 12 extra scraps to eat' },
+  hoist: { set: 'yard', on: 'back', t: 4, name: 'Clothesline', d: 'Spin: flings you up with nearby food, or whacks a boss', use: 'Spin', cd: 60, fight: 1 },
   // only off the giant pelican
-  twig: { set: 'tall', on: 'head', t: 4, name: 'Crown of sticks', d: 'You start every fight with Bin night ready to go' },
+  twig: { set: 'tall', on: 'head', t: 4, name: 'Crown of sticks', d: 'Tap Honk at the start of a fight to rain bins on the boss' },
   bucket2: { set: 'tall', on: 'back', t: 4, name: 'Bucket of prawns', d: 'Airlift: a pelican flies you off at speed, or flattens a boss', use: 'Airlift', cd: 150, fight: 1 },
   // only in the big bin under the mall
   shades: { set: 'late', on: 'head', t: 3, name: 'Security sunnies', d: 'You see what a boss is about to do next' },
-  box: { set: 'late', on: 'back', t: 4, name: 'Lost property box', d: 'Rummage: pulls out any Use skill, even ones you lack', use: 'Rummage', cd: 90, fight: 1 },
+  box: { set: 'late', on: 'back', t: 4, name: 'Lost property box', d: 'Rummage: a random back piece\'s power, owned or not', use: 'Rummage', cd: 90, fight: 1 },
   // only in locked bins
   beanie: { set: 'sneak', on: 'head', t: 2, name: 'Burglar\'s beanie', d: 'Locked bins within 1 km show on your little map' },
-  bag: { set: 'sneak', on: 'back', t: 3, name: 'Swag bag', d: 'A second go at the loot in every locked bin' },
+  bag: { set: 'sneak', on: 'back', t: 3, name: 'Swag bag', d: 'A better chance of finding gear in every locked bin' },
 };
 export const SETS = {
-  smoko: { name: 'Smoko', d: 'Guards who hold off a raid never lose a level' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
-  picnic: { name: 'Picnic', d: 'Picnics bring a power-up, or a third feather' }, servo: { name: 'Servo', d: 'Brain freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a spin cycle, your next bin is a street party' },
+  smoko: { name: 'Smoko', d: 'Your guards never lose a defence level when they hold off a raid' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
+  picnic: { name: 'Picnic', d: 'Picnic also gives a power-up, or a third feather in a fight' }, servo: { name: 'Servo', d: 'Freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a Spin, your next bin always bursts with extra scraps' },
   tall: { name: 'Tall Story', d: 'Airlift is ready again twice as soon' },
   late: { name: 'After Hours', d: 'Rummage is ready again twice as soon' },
   sneak: { name: 'Sneaky', d: 'Locks never jam, and picking them makes no noise' },
