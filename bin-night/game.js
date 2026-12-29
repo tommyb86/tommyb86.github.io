@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=19';
-import * as MD from './models.js?v=19';
-import { makeHud } from './hud.js?v=19';
-import { PLACES, RUNS } from './places.js?v=19';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=19';
-import { KINDS, makeMate } from './mates.js?v=19';
-import { makeScrap } from './scrap.js?v=19';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=19';
+import { buildCity, U, WATER, Mesher } from './city.js?v=20';
+import * as MD from './models.js?v=20';
+import { makeHud } from './hud.js?v=20';
+import { PLACES, RUNS } from './places.js?v=20';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=20';
+import { KINDS, makeMate } from './mates.js?v=20';
+import { makeScrap } from './scrap.js?v=20';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=20';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 19; // shown on the pause screen, and compared with the page on the server
+const VER = 20; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -465,9 +465,11 @@ const party = () => { for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 2 + 
 function rent() { const now = Date.now(); if (!S.tft || S.tft > now) S.tft = now; const h = Math.min(24, (now - S.tft) / 36e5), n = Object.keys(TURF).reduce((a, k) => a + (owner(k) === 'me' ? TURF[k].hq ? 3 : 1 : 0), 0), v = Math.floor(h * n * 8); if (!n) { S.tft = now; return; } if (v < 10) return; S.tft = now; S.pan += v; dirty = 1; toast('Your turf paid up', `${v} crumbs from ${mine()} suburb${mine() > 1 ? 's' : ''}`, 3.5); sfx.goal(); save(); }
 // birds you pay to stand by your flag. They see off most raids alone, and pitch in when you turn up
 const POSTED = []; for (let i = 0; i < 3; i++) { const m = makeMate('ibis'); m.mesh.scale.setScalar(1.35); m.mesh.visible = false; scene.add(m.mesh); POSTED.push({ ...m, i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, open: 0, ph: i * 2, cd: 2 + i, f: null, t: 0, at: null }); }
-const canPost = () => { const q = TW.near; return !F && !P.air && !P.wet && !P.carry && q?.ok && owner(q.n) === 'me' && !TW.raid && guards(q.n) < MAXD && G.noPost !== q.n && d2(q.x, q.z, P.x, P.z) < 100; };
+// which suburb you'd be hiring for here: the one whose flag you're at, or your home suburb if you're at your own home flag
+const postAt = () => { const q = TW.near, h = S.home; return q?.ok && d2(q.x, q.z, P.x, P.z) < 100 ? q : h && TURF[h.sub] && d2(h.x, h.z, P.x, P.z) < 100 && Math.abs(P.y - h.y) < 14 ? TURF[h.sub] : null; };
+const canPost = () => { const q = postAt(); return !!q && !F && !P.air && !P.wet && !P.carry && owner(q.n) === 'me' && TW.raid?.n !== q.n && guards(q.n) < MAXD && G.noPost !== q.n; };
 const WHO = [['Wayne', 'an ibis looking for work', 'I can stand near a flag. It\'s most of what I do.', 'one guard'], ['Sharon', 'an ibis looking for work', 'Wayne said there was a job going. Wayne talks a lot.', 'two guards'], ['Little Wayne', 'an ibis on school holidays', 'Dad says I have to. Can I honk at people?', 'three guards'], ['Wayne', 'an ibis with a plan', 'Hear me out. We put bins around it. A wall of bins.', 'guards and a wall of bins'], ['Sharon', 'an ibis with a bigger plan', 'Second row of bins, on top of the first. Nobody gets past that. Nobody.', 'guards and a double wall']];
-function askPost() { const n = TW.near.n, k = guards(n), w = WHO[k]; sfx.ui(); G.talk = { n: { name: w[0], what: w[1] }, post: n, title: `Guard ${n}`, text: `${w[2]} (Defence level ${k + 1} of ${MAXD}, ${w[3]}. Holds off ${SIZES[k + 1]}, most of the time. ${guardCost(n).toLocaleString('en-AU')} crumbs, and you have ${S.pan.toLocaleString('en-AU')}.)`, yes: 'Hired', no: 'Not now' }; G.mode = 'talk'; }
+function askPost() { const n = postAt().n, k = guards(n), w = WHO[k]; sfx.ui(); G.talk = { n: { name: w[0], what: w[1] }, post: n, title: `Guard ${n}`, text: `${w[2]} (Defence level ${k + 1} of ${MAXD}, ${w[3]}. Holds off ${SIZES[k + 1]}, most of the time. ${guardCost(n).toLocaleString('en-AU')} crumbs, and you have ${S.pan.toLocaleString('en-AU')}.)`, yes: 'Hired', no: 'Not now' }; G.mode = 'talk'; }
 function post(n) { const c = guardCost(n); if (S.pan < c) { toast(`That costs ${c.toLocaleString('en-AU')}`, `You have ${S.pan} in the pantry`); G.noPost = n; return; } S.pan -= c; S.tg[n] = guards(n) + 1; sfx.treasure(); const k = S.tg[n]; toast(`${n}: defence ${k} of ${MAXD}`, k === MAXD ? 'That\'s as tough as it gets' : `Ready for ${SIZES[k]}`, 3); save(); }
 // the wall of bins, once there is one
 const WALL = []; for (let i = 0; i < 20; i++) { const m = new THREE.Mesh([PG.binY, PG.binR, PG.binG][i % 3], propMat); m.castShadow = true; m.visible = false; scene.add(m); WALL.push(m); }
@@ -484,7 +486,7 @@ function raidOn(L, g, z) { const near = [...new Set(L.flatMap(n => [...NB[n]].ma
   if (k && (!ok || k === z)) S.tg[n] = k - 1; if (ok) { toast(`${n} held`, `${big} from ${who}. ${k === z ? 'Close. Defence is down to ' + (k - 1) : 'Your guards barely looked up'}`, 4); sfx.goal(); save(); return; }
   TW.raid = { n, g, z, t: 300 }; TW.look = 0; const q = TURF[n]; toast(`${who} want ${n}!`, `${big}${k ? ' got past your guards' : ', and no guards'}. You have five minutes`, 5); sfx.warble(); if (!G.way) G.way = { x: q.x, z: q.z, k: 'turf:' + n }; save(); }
 function turf(dt) { const play = G.mode === 'play' && !G.run; TW.cool = Math.max(0, TW.cool - dt); if (G.run || G.mode === 'title') { if (TW.crew) dropCrew(); F = null; FT.clear(); flagG.visible = ringF.visible = false; for (const m of POSTED) m.mesh.visible = false; return; }
-  if ((TW.look -= dt) <= 0 && !F) { TW.look = .8; let b = null, bd = 62500; for (const n in TURF) { const q = TURF[n], d = d2(q.x, q.z, P.x, P.z); if (d < bd && owner(n)) { bd = d; b = q; } } if (b && !hangout(b)) b = null; TW.near = b; const g = b && (TW.raid?.n === b.n ? TW.raid.g : owner(b.n)); if (!b || g === 'me') dropCrew(); else if (!TW.crew || TW.crew.q !== b || TW.crew.g !== g || TW.crew.foes.some(f => f.hp <= 0)) { if (TW.cool <= 0) makeCrew(b, g); } if (play && G.sub && TURF[G.sub] && !S.th && S.tut > 3 && !G.hint && !G.toast && W.st === 'clear' && G.t > 45) { S.th = 1; hint('New: every suburb is turf now. Tip four bins in one nobody owns to claim it, or beat the gang that holds it. The map shows who has what.', 9); } if (play && !S.tgi && mine() && !TW.raid && !G.hint && !G.toast && W.st === 'clear' && G.t > 20) { S.tgi = 1; const q = Object.values(TURF).filter(q => owner(q.n) === 'me').sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; hint(`You can post guards at your flags now, starting with ${q.n}. They see raids off for you, up to a point. A suburb with your turf all around it never gets raided.`, 9); } if (play && S.tf && Date.now() - S.tft > 36e5) rent(); }
+  if ((TW.look -= dt) <= 0 && !F) { TW.look = .8; if (G.noPost && !postAt()) G.noPost = null; if (G.noClaim && (G.sub !== G.noClaim || S.pan >= claimCost())) G.noClaim = null; let b = null, bd = 62500; for (const n in TURF) { const q = TURF[n], d = d2(q.x, q.z, P.x, P.z); if (d < bd && owner(n)) { bd = d; b = q; } } if (b && !hangout(b)) b = null; TW.near = b; const g = b && (TW.raid?.n === b.n ? TW.raid.g : owner(b.n)); if (!b || g === 'me') dropCrew(); else if (!TW.crew || TW.crew.q !== b || TW.crew.g !== g || TW.crew.foes.some(f => f.hp <= 0)) { if (TW.cool <= 0) makeCrew(b, g); } if (play && G.sub && TURF[G.sub] && !S.th && S.tut > 3 && !G.hint && !G.toast && W.st === 'clear' && G.t > 45) { S.th = 1; hint('New: every suburb is turf now. Tip four bins in one nobody owns to claim it, or beat the gang that holds it. The map shows who has what.', 9); } if (play && !S.tgi && mine() && !TW.raid && !G.hint && !G.toast && W.st === 'clear' && G.t > 20) { S.tgi = 1; const q = Object.values(TURF).filter(q => owner(q.n) === 'me').sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; hint(`You can post guards at your flags now, starting with ${q.n}. They see raids off for you, up to a point. A suburb with your turf all around it never gets raided.`, 9); } if (play && S.tf && Date.now() - S.tft > 36e5) rent(); }
   const nr = TW.near; flagG.visible = !!nr && nr.ok; if (flagG.visible) { flagG.position.set(nr.x + 1.6, nr.y, nr.z + 1.6); const o = TW.raid?.n === nr.n ? TW.raid.g : owner(nr.n); flagC.material.color.set(o === 'me' ? MINE : GANGS[o]?.css || '#fff'); flagC.rotation.y = Math.sin(G.wt * 2.2) * .35 + .6; }
   // now and then a gang tries it on
   if (play && !F && dt > 0) { if (TW.raid) { if ((TW.raid.t -= dt) <= 0) { const r = TW.raid; TW.raid = null; S.tf[r.n] = r.g; delete S.tg[r.n]; TW.next = rnd(1080, 1680); toast(`${r.n} has fallen`, `${GANGS[r.g].name} moved in. You can win it back`, 4.5); sfx.fade(); bakeTurf(); save(); TW.look = 0; } } else if ((TW.next -= dt) <= 0) { const L = Object.keys(TURF).filter(n => owner(n) === 'me').sort((a, b) => d2(TURF[a].x, TURF[a].z, P.x, P.z) - d2(TURF[b].x, TURF[b].z, P.x, P.z)); const N5 = L.filter(n => d2(TURF[n].x, TURF[n].z, P.x, P.z) < 2.5e7); const E5 = N5.filter(n => !safe(n)); if (L.length < 3 || !E5.length || W.st !== 'clear' || bazza.on) TW.next = 60; else { raidOn(E5.slice(0, 8)); } } }
