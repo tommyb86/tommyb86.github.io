@@ -7,7 +7,7 @@ const C = h => new THREE.Color(h);
 export const WATER = 0;
 
 // ---- small geometry helpers ----
-const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p),a=mod(i,512.),b=mod(i+1.,512.);f=f*f*(3.-2.*f);return mix(mix(h21(a),h21(vec2(b.x,a.y)),f.x),mix(h21(vec2(a.x,b.y)),h21(b),f.x),f.y);}`;
 
 export class Mesher {                       // collects boxes, quads and tubes into one vertex-coloured mesh
@@ -55,7 +55,7 @@ export function unpack(q) { if (!q.pk) return q; const [X0, , X1] = q.box, W = (
   const un = (p, k, st = 0) => { for (let i = st + k; i < p.length; i++) p[i] += p[i - k]; return p; }; for (const k of ['river', 'pier', 'green', 'mud', 'arbour']) if (q[k]) q[k].forEach(p => un(p, 2)); q.main.forEach(p => un(p, 2, 1)); for (const p of [...q.green, ...q.main.map(p => p)]) if (q.m) for (let i = p.length % 2; i < p.length; i++) p[i] *= 10; for (const k of ['decks', 'foot']) for (const d of q[k]) un(d.p, 3); if (q.cat) un(q.cat, 2);
   for (const k in q.tall) { let a = 0, b = 0; for (const t of q.tall[k]) for (let i = 0; i < t.length - 3; i += 2) { a = t[i] += a; b = t[i + 1] += b; } } for (const k in q.far) q.far[k] = Array.from(q.far[k], Number); const g = []; for (let i = 0; i < q.subg.length; i += 2) for (let n = q.subg[i + 1]; n--;) g.push(q.subg[i]); q.subg = g; q.pk = 0; return q; }
 
-const CLS = ['land', 'resid', 'green', 'wood', 'pitch', 'walk', 'mall', 'sand', 'rail', 'road', 'pond', 'pier', 'mud'], CCOL = [0xb9ae9c, 0x8ea462, 0x74a43c, 0x4e7a34, 0x67b23c, 0xcfc3b2, 0xd9a987, 0xf0d9a0, 0x7d7064, 0x77737a, 0x3fb8c4, 0xa9835d, 0x8b7a60].map(C);
+const CLS = ['land', 'resid', 'green', 'wood', 'pitch', 'walk', 'mall', 'sand', 'rail', 'road', 'pond', 'pier', 'mud', 'yard'], CCOL = [0xb9ae9c, 0x8ea462, 0x74a43c, 0x4e7a34, 0x67b23c, 0xcfc3b2, 0xd9a987, 0xf0d9a0, 0x918d86, 0x77737a, 0x3fb8c4, 0xa9835d, 0x8b7a60, 0x9d9484].map(C);
 const LEAN = [-.6, .75, .28];               // light the ground as if it leaned to the evening sun, or the whole city goes black
 const PAL = [[0xf1e6d2, 0xe7d3b4, 0xdfe6e4, 0xf4efe6, 0xcfe0dc, 0xf0d9c4, 0xe9e2c8], [0xd8c3a5, 0xb98a6b, 0xcab9a4, 0xe3d7c4, 0xa9643f, 0xc7ccd0, 0xd9b48f], [0xd9cdbd, 0xc9b39a, 0xb8c4cc, 0xe6ddd0, 0xa8a29a, 0xcfa98a, 0x9fb0b8], [0x8fb0c4, 0x7e9db4, 0xa9bcc6, 0x6f8fa8, 0xb9c6c8, 0x93a7a5, 0xc9b9a6], [0xd8b98c, 0xcfa878, 0xe2cba4, 0xc99a6c], [0xe9e4da, 0xf2ece0]].map(a => a.map(C));
 const TIN = [0xb9c0c4, 0xa8432f, 0x5f7a6a, 0xd6d2c6, 0x8c8f94, 0x9b4a38].map(C), FLAT = [0xa9a49c, 0xbdb8ae, 0x94928f, 0xcac4b8].map(C);
@@ -102,14 +102,14 @@ export function buildCity(ov, scene, getTile) {
     else if(k<5.5){vec2 g=abs(fract(p*.8)-.5);c*=1.-near*.16*step(.47,max(g.x,g.y));c*=.95+.09*h21(floor(p*.8))*near;}
     else if(k<6.5){vec2 g=abs(fract(p*vec2(1.2,1.2)+vec2(0.,.5*step(.5,fract(p.x*.6))))-.5);c*=1.-near*.2*step(.46,max(g.x,g.y));}
     else if(k<7.5){c*=.95+.1*vn(p*4.);}
-    else if(k<8.5){c*=.85+.3*h21(floor(p*4.))*near;}
+    else if(k<8.5){c*=.86+.24*vn(p*.35);c*=1.+near*(.8*(vn(p*8.)-.5)+.3*(h21(floor(p*24.))-.5));}
     else if(k<9.5){c*=.94+.1*vn(p*.2)+near*.16*(h21(floor(p*14.))-.5);}
     else if(k<10.5){c+=.12*smoothstep(.55,.8,vn(p*.9+uT*.2));}
     else if(k<11.5){c*=1.-near*.35*step(.88,fract(p.x*3.));c*=.85+.25*h21(floor(p*vec2(3.,.2)));}
     else {float q=h21(floor(p/21.));c=mix(c,mix(vec3(.50,.46,.42),vec3(.33,.13,.09),step(.6,q)),step(.52,h21(floor(p/21.)+9.))*vB2*.75);c*=.86+.26*vn(p*.02);}`;
   const gmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   gmat.onBeforeCompile = s => { s.uniforms.uT = U.t; s.uniforms.uH = U.hail; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aK;varying float vK,vB2;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vK=aK;vB2=aK>12.5&&aK<13.5?1.:0.;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vK,vB2;varying vec3 vW;uniform float uT,uH;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>\n{float k=min(floor(vK+.5),12.),dist=length(vViewPosition),near=1.-smoothstep(25.,90.,dist),mid=1.-smoothstep(150.,600.,dist);vec2 p=vW.xz;vec3 c=diffuseColor.rgb;if(vK>13.5){float w=vn(p*.045)*.7+vn(p*.31)*.3,q=smoothstep(.50,.57,w);c*=.8+.25*vn(p*.9)+near*.22*(sin(p.x*2.1+p.y*5.3+vn(p*.5)*7.)*.5);c=mix(c,mix(vec3(.17,.24,.25),vec3(.36,.42,.41),vn(p*.6+uT*.04)),q*.85);c=mix(c,c*.7,smoothstep(.44,.5,w)*(1.-q));}else{${PAT}}\nif(uH>0.&&k!=10.){float w=vn(p*.35)*.45+vn(p*3.1)*.55*mid+.27*(1.-mid);c=mix(c,vec3(1.,1.2,1.5),uH*(.28+.5*smoothstep(.3,.62,w))*(k>8.5&&k<9.5?.5:1.));}\ndiffuseColor.rgb=c;}`); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vK,vB2;varying vec3 vW;uniform float uT,uH;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>\n{float k=min(floor(vK+.5),12.),dist=length(vViewPosition),near=1.-smoothstep(25.,90.,dist),mid=1.-smoothstep(150.,600.,dist);vec2 p=vW.xz;vec3 c=diffuseColor.rgb;if(vK>14.5){c*=.82+.3*vn(p*.13);c*=1.+.6*near*(vn(p*5.)-.5);float w=vn(p*.06)*.6+vn(p*.5)*.4;c=mix(c,vec3(.17,.20,.075)*(.8+.5*vn(p*2.)),smoothstep(.56,.72,w)*.75);}else if(vK>13.5){float w=vn(p*.045)*.7+vn(p*.31)*.3,q=smoothstep(.50,.57,w);c*=.8+.25*vn(p*.9)+near*.22*(sin(p.x*2.1+p.y*5.3+vn(p*.5)*7.)*.5);c=mix(c,mix(vec3(.17,.24,.25),vec3(.36,.42,.41),vn(p*.6+uT*.04)),q*.85);c=mix(c,c*.7,smoothstep(.44,.5,w)*(1.-q));}else{${PAT}}\nif(uH>0.&&k!=10.){float w=vn(p*.35)*.45+vn(p*3.1)*.55*mid+.27*(1.-mid);c=mix(c,vec3(1.,1.2,1.5),uH*(.28+.5*smoothstep(.3,.62,w))*(k>8.5&&k<9.5?.5:1.));}\ndiffuseColor.rgb=c;}`); };
 
   // ---------- water, out to Moreton Bay ----------
   const water = new THREE.Mesh(new THREE.PlaneGeometry(64000, 64000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uT: U.t, uN: U.n, uSky: U.sky, uSun: U.sun, uHz: U.haze, uSunC: { value: C(0xffb566) } },
@@ -161,7 +161,7 @@ export function buildCity(ov, scene, getTile) {
 
   city.bmat = bmat;
   // ---------- every tile from a distance: coarse ground and the tall buildings ----------
-  const FC = [C(0x4e7a34), C(0x4e7a34), C(0x74a43c), C(0x3fb8c4), C(0x7d7064), C(0x93a066), C(0x93a45e), C(0x8b7a60)];
+  const FC = [C(0x4e7a34), C(0x4e7a34), C(0x74a43c), C(0x3fb8c4), C(0x8d8880), C(0x93a066), C(0x93a45e), C(0x8b7a60)];
   for (const k in ov.far) { const [tx, tz] = k.split('_').map(Number), f = ov.far[k], P = [], N = [], K = [], A = [], I = [], o = [0, 0, 0]; for (let i = 0; i < 17; i++) for (let j = 0; j < 17; j++) { const x = tx * 1000 + j * 62.5, z = tz * 1000 + i * 62.5, c = f[i * 17 + j]; P.push(x, c ? ground(x, z) : -5, z); nrm(x, z, o); N.push(...o); K.push(FC[c].r, FC[c].g, FC[c].b); A.push(c === 5 ? 13 : 12); if (i && j) { const q = i * 17 + j; I.push(q, q - 1, q - 17, q - 1, q - 18, q - 17); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); const G = new THREE.Group(), q = new THREE.Mesh(g, gmat); q.matrixAutoUpdate = false; G.add(q);
     if (ov.tall[k]) { const W = new Walls(); for (const t of ov.tall[k]) { const n = t.length - 3; if (n < 6) continue; const g0 = t[n + 1] / 10; W.add(m(t.slice(0, n)), t[n] / 10, t[n + 2], g0 - 4, g0); } if (W.I.length) { const b = W.mesh(bmat); b.castShadow = false; G.add(b); } }
@@ -182,8 +182,9 @@ export function buildCity(ov, scene, getTile) {
   city.openRoof = (x, z) => { const b = city.under(x, z); if (!b) return null; const ok = (x, z, e) => pip(b.p, x, z) && Math.abs(city.top(x, z) - b.top) < .05 && [0, 1, 2, 3, 4, 5, 6, 7].every(i => { const X = x + Math.sin(i * .785) * e, Z = z + Math.cos(i * .785) * e; return pip(b.p, X, Z) && city.top(X, Z) - b.top < .05; }); for (const e of [1.6, .9, .4]) for (let r = 0; r < 40; r += .8) for (let i = 0; i < (r ? 16 : 1); i++) { const X = x + Math.sin(i * .393) * r, Z = z + Math.cos(i * .393) * r; if (ok(X, Z, e)) return [X, Z, b.top]; } return [b.roof?.cx ?? x, b.roof?.cz ?? z, city.top(b.roof?.cx ?? x, b.roof?.cz ?? z)]; };
   const decks = [], dcells = new Map(); const addDeck = (p, w, n) => { for (let i = 3; i < p.length; i += 3) { const s = { ax: p[i - 3], az: p[i - 2], ay: p[i - 1], bx: p[i], bz: p[i + 1], by: p[i + 2], w: w / 2, n }; decks.push(s); for (let x = Math.floor((Math.min(s.ax, s.bx) - s.w) / 40); x <= Math.floor((Math.max(s.ax, s.bx) + s.w) / 40); x++) for (let z = Math.floor((Math.min(s.az, s.bz) - s.w) / 40); z <= Math.floor((Math.max(s.az, s.bz) + s.w) / 40); z++) { const k = (x + 500) * 2048 + z + 500; (dcells.get(k) || dcells.set(k, []).get(k)).push(s); } } };
 
+  city.addDeck = addDeck;
   // ---------- bridges and flyovers ----------
-  const BIGB = 'Sir Leo Hielscher Bridges', deckM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), addDecks = function* (ov, cell, dress) { let step = 0; const Ms = new Map(), con = C(0xc9c0b2), asp = C(0x6a676e), rl = C(0x8a7c6e), pil = C(0xb3a999), rail = C(0xe4ddcf);
+  const BIGB = 'Sir Leo Hielscher Bridges', deckM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), addDecks = function* (ov, cell, dress) { let step = 0; const Ms = new Map(), con = C(0xc9c0b2), asp = C(0x6a676e), rl = C(0x8b8780), pil = C(0xb3a999), rail = C(0xe4ddcf);
     const deck = (p, w, top, isFoot, n) => { const big = n === BIGB, k = Math.floor(p[0] / cell) + '_' + Math.floor(p[1] / cell), M = Ms.get(k) || Ms.set(k, new Mesher()).get(k), h = w / 2; let acc = 0;
       for (let i = 3; i < p.length; i += 3) { const [ax, az, ay, bx, bz, by] = p.slice(i - 3, i + 3), L = Math.hypot(bx - ax, bz - az); if (L < .1) continue; const nx = -(bz - az) / L * h, nz = (bx - ax) / L * h, T = isFoot ? .6 : big ? 3.6 : 1.4, e = .14; M.quad([ax - nx, ay + e, az - nz], [ax + nx, ay + e, az + nz], [bx + nx, by + e, bz + nz], [bx - nx, by + e, bz - nz], top);
         for (const s of [1, -1]) M.quad([ax + nx * s, ay - T, az + nz * s], [bx + nx * s, by - T, bz + nz * s], [bx + nx * s, by + .9, bz + nz * s], [ax + nx * s, ay + .9, az + nz * s], isFoot ? rail : con); M.quad([ax - nx, ay - T, az - nz], [bx - nx, by - T, bz - nz], [bx + nx, by - T, bz + nz], [ax + nx, ay - T, az + nz], pil);
@@ -208,6 +209,7 @@ export function buildCity(ov, scene, getTile) {
   // the highest thing to stand on at x,z that is not above y
   city.support = (x, z, y) => { let s = city.isWater(x, z) ? WATER : ground(x, z); const c = cliffH(x, z); if (c > s && c <= y + 1.2) s = c; at(x, z, b => { const t = topAt(b, x, z); if (t > s && t <= y + .8) s = t; else if (b.top > s && b.top <= y + .8) s = b.top; });
     for (const d of dcells.get(cellOf(x, z)) || []) { const dx = d.bx - d.ax, dz = d.bz - d.az, L = dx * dx + dz * dz || 1, f = Math.max(0, Math.min(1, ((x - d.ax) * dx + (z - d.az) * dz) / L)), h = d.ay + (d.by - d.ay) * f + .14; if (h > s && h <= y + 1.2 && Math.hypot(x - d.ax - dx * f, z - d.az - dz * f) < d.w) s = h; }
+    if (city.ride) { const r = city.ride(x, z, y); if (r > s) s = r; }
     for (const p of city.plats) if (p.y > s && p.y <= y + .7 && Math.hypot(x - p.x, z - p.z) < p.r) s = p.y; return s; };
   // is a body with its feet at y stopped here?
   city.blocked = (x, z, y) => cliffH(x, z) > y + 1.3 || at(x, z, b => y > b.base - 1.2 && topAt(b, x, z) > y + .75);
@@ -220,7 +222,7 @@ export function buildCity(ov, scene, getTile) {
   const paintM = new THREE.MeshLambertMaterial({ color: 0xf4f0e6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); paintM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(length(vViewPosition)>320.)discard;'); };
   function* make(t, d) { const ox = t.x * 1000, oz = t.z * 1000, W = q => { const o = new Array(q.length); for (let i = 0; i < q.length; i += 2) { o[i] = q[i] / 10 + ox; o[i + 1] = q[i + 1] / 10 + oz; } return o; }; t.near = new THREE.Group(); t.cells = new Map(); let work = 0;
     const P = [], N = [], K = [], A = [], I = [], o = [0, 0, 0], V = (x, y, z, c, a) => { P.push(x, y, z); nrm(x, z, o); N.push(o[0], o[1], o[2]); K.push(c.r, c.g, c.b); A.push(a); return A.length - 1; };
-    for (const k in d.g) { const s = d.g[k], a0 = CLS.indexOf(k), c = CCOL[a0], a = a0 === 12 ? 14 : a0; let i = 0, x = 0, z = 0; while (i < s.length) { const n = s[i++], r = [], b = A.length; for (let j = 0; j < n; j++) { x += s[i++]; z += s[i++]; const wx = x / 10 + ox, wz = z / 10 + oz; r.push(new THREE.Vector2(wx, wz)); V(wx, ground(wx, wz), wz, c, a); }
+    if (d.y) d.g.yard = d.y; for (const k in d.g) { const s = d.g[k], a0 = CLS.indexOf(k), c = CCOL[a0], a = a0 > 11 ? a0 + 2 : a0; let i = 0, x = 0, z = 0; while (i < s.length) { const n = s[i++], r = [], b = A.length; for (let j = 0; j < n; j++) { x += s[i++]; z += s[i++]; const wx = x / 10 + ox, wz = z / 10 + oz; r.push(new THREE.Vector2(wx, wz)); V(wx, ground(wx, wz), wz, c, a); }
         if (n === 3) I.push(b, b + 1, b + 2); else { let cv = true; for (let j = 0; j < n && cv; j++) { const p = r[j], q = r[(j + 1) % n], w = r[(j + 2) % n]; if ((q.x - p.x) * (w.y - q.y) - (q.y - p.y) * (w.x - q.x) < -.01) cv = false; } if (cv) for (let j = 2; j < n; j++) I.push(b, b + j - 1, b + j); else for (const f of THREE.ShapeUtils.triangulateShape(r, [])) I.push(b + f[0], b + f[1], b + f[2]); }
         if ((work += n) > 1500) { work = 0; yield; } } }
     { const c = CCOL[2], e = 1000 / NC; for (let i = 0; i < NC; i++) for (const [ax, az, bx, bz] of [[i, 0, i + 1, 0], [i, NC, i + 1, NC], [0, i, 0, i + 1], [NC, i, NC, i + 1]]) { const x = ox + ax * e, z = oz + az * e, X = ox + bx * e, Z = oz + bz * e; if (inRiver(x, z) || inRiver(X, Z)) continue; const a = V(x, ground(x, z), z, c, 2), b = V(X, ground(X, Z), Z, c, 2), u = V(X, ground(X, Z) - 7, Z, c, 2), w = V(x, ground(x, z) - 7, z, c, 2); I.push(a, b, u, a, u, w); } }
