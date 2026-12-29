@@ -1,18 +1,18 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=40';
-import { makeRail } from './rail.js?v=40';
-import { guide } from './guide.js?v=40';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=40';
-import * as MD from './models.js?v=40';
-import { makeHud } from './hud.js?v=40';
-import { PLACES, RUNS } from './places.js?v=40';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=40';
-import { KINDS, makeMate, headOf } from './mates.js?v=40';
-import { makeScrap } from './scrap.js?v=40';
-import { makeMall } from './mall.js?v=40';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=40';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=40';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=41';
+import { makeRail } from './rail.js?v=41';
+import { guide } from './guide.js?v=41';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=41';
+import * as MD from './models.js?v=41';
+import { makeHud } from './hud.js?v=41';
+import { PLACES, RUNS } from './places.js?v=41';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=41';
+import { KINDS, makeMate, headOf } from './mates.js?v=41';
+import { makeScrap } from './scrap.js?v=41';
+import { makeMall } from './mall.js?v=41';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=41';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=41';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -20,7 +20,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 40; // shown on the pause screen, and compared with the page on the server
+const VER = 41; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -54,7 +54,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=40'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=41'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(ov, scene, k => getJSON('tiles/' + k + '.json')); hud.bakeMap(city);
@@ -370,8 +370,8 @@ function movePlayer(dt) {
   if (flap && !P.air) { P.air = true; P.vy = 5.5; if (P.surf > 0) { P.surf = 0; P.slg = 9; P.vy = 9; } if (G.ramp && Math.hypot(P.x - NEST.x, P.z - NEST.z) < 6) { fxSet('turbo', 60); P.vy = 14; P.slg = 14; P.sp = 20; sfx.power(); toast('Off the ramp!', 'Nearly twice as fast for a minute', 2.5); } G.ramp = 0; sfx.flap(); flapT = .28; puff(P.x, P.y + .1, P.z, 5, P.wet ? WTR : DUST, 1.6, 1.5); }
   const load = P.carry ? .86 : 1, hgt = P.y - (P.gy ?? 0);
   if (!P.air) P.rise = null; if (hold && P.air) { P.vy = 0; P.sp = 0; }
-  else if (P.air) { const dive = clamp(-P.vy / 12, 0, 1), soar = clamp((hgt - 28) / 90, 0, 1) * 15, wf = (1 + .12 * sk('wing')) * (1 + [0, .1, .18][Math.min(2, flockOf('lorikeet'))]) * (on('turbo') ? 1.8 : 1), wd = city.isWater(P.x, P.z) && P.y - WATER < 6 ? sk('skim') : 0, kt = !flap && mag && hgt > 5 && P.vy > -7 ? sk('kite') : 0, th = hotAir(dt), top = (mag ? 9 + mag * (9 + soar) : 6) * load * wf + dive * 7 + (P.slg || 0) + (wd ? 16 : 0) + (kt > 1 ? 5 : 0); P.sp += (top - P.sp) * damp(mag ? 1.9 : 1.2, dt); const ceil = P.y > 330 ? 0 : (7.6 + soar * .25) * load * (1 + .08 * sk('wing')) * (on('turbo') ? 1.25 : 1), up = P.y - (P.floor || 0), dv = (P.dv = !flap && P.stun <= 0 && !!(dn.peck || K.KeyE || K.KeyF) && (P.dv || act === 'Dive')) && up > 1, vt0 = flap ? ceil : dv ? -26 : (mag ? -2.6 : -5) - Math.max(0, up - 40) * .035; let vt = vt0; if (flap && !P.flap && P.vy < -9 && sk('sling')) { P.slg = [0, 17, 28][sk('sling')]; P.sp += P.slg; P.vy = 4; shake = .12; sfx.whoosh(); puff(P.x, P.y + .4, P.z, 10, WHT, 3, 2); popAt(P.x, P.y + 1.8, P.z, 'Slingshot!', { z: 24 }); } P.slg = Math.max(0, (P.slg || 0) - dt * 11);
-    if (dv) P.rise = null; if (th && !dv) vt = th.v; if (P.lift > 0) { P.lift -= dt; vt = Math.max(vt, 19); } if (kt && !th) vt = kt > 1 ? 0 : -.7; if (wd && !flap && !dv) { vt = clamp((1.3 - (P.y - WATER)) * 2.4, -4, 4); if (P.sp > 12) { if (Math.random() < dt * 20) puff(P.x, WATER + .1, P.z, 2, WTR, 1.4, 2.2); if (wd > 1 && (P.fish = (P.fish || 0) + dt) > 2.2) { P.fish = 0; puff(P.x, WATER + .2, P.z, 8, WTR, 2, 3); eat({ k: 'prawn', x: P.x, y: P.y, z: P.z }); } } }
+  else if (P.air) { const dive = clamp(-P.vy / 12, 0, 1), soar = clamp((hgt - 28) / 90, 0, 1) * 15, wf = (1 + .12 * sk('wing')) * (1 + [0, .1, .18][Math.min(2, flockOf('lorikeet'))]) * (on('turbo') ? 1.8 : 1), wd = city.isWater(P.x, P.z) && P.y - WATER < 6 ? sk('skim') : 0, kt = !flap && !P.dv && mag && hgt > 5 && P.vy > -7 ? sk('kite') : 0, th = hotAir(dt), top = (mag ? 9 + mag * (9 + soar) : 6) * load * wf + dive * 7 + (P.slg || 0) + (wd ? 16 : 0) + (kt > 1 ? 5 : 0); P.sp += (top - P.sp) * damp(mag ? 1.9 : 1.2, dt); const ceil = P.y > 330 ? 0 : (7.6 + soar * .25) * load * (1 + .08 * sk('wing')) * (on('turbo') ? 1.25 : 1), up = P.y - (P.floor || 0), dv = (P.dv = !flap && P.stun <= 0 && !!(dn.peck || K.KeyE || K.KeyF) && (P.dv || act === 'Dive')) && up > 1, vt0 = flap ? ceil : dv ? -26 : (mag ? -2.6 : -5) - Math.max(0, up - 40) * .035; let vt = vt0; if (flap && !P.flap && P.vy < -9 && sk('sling')) { P.slg = [0, 17, 28][sk('sling')]; P.sp += P.slg; P.vy = 4; shake = .12; sfx.whoosh(); puff(P.x, P.y + .4, P.z, 10, WHT, 3, 2); popAt(P.x, P.y + 1.8, P.z, 'Slingshot!', { z: 24 }); } P.slg = Math.max(0, (P.slg || 0) - dt * 11);
+    if (dv) P.rise = null; if (th && !dv) vt = th.v; if (P.lift > 0) { P.lift -= dt; vt = Math.max(vt, 19); } if (kt && !th && !dv) vt = kt > 1 ? 0 : -.7; if (wd && !flap && !dv) { vt = clamp((1.3 - (P.y - WATER)) * 2.4, -4, 4); if (P.sp > 12) { if (Math.random() < dt * 20) puff(P.x, WATER + .1, P.z, 2, WTR, 1.4, 2.2); if (wd > 1 && (P.fish = (P.fish || 0) + dt) > 2.2) { P.fish = 0; puff(P.x, WATER + .2, P.z, 8, WTR, 2, 3); eat({ k: 'prawn', x: P.x, y: P.y, z: P.z }); } } }
     P.vy += (vt - P.vy) * damp(th ? 3.4 : wd && !flap ? 5 : flap ? 4.2 : dv ? 3.2 : up < 7 && P.vy < -7 ? 6 : 1.7, dt); if (flap) { flapT -= dt; if (flapT <= 0) { flapT = .4; sfx.flap(); } } }
   else if (P.surf > 0) { P.surf -= dt; const ice = P.sld && !P.wet && U.hail.value > .3; if (ice && !P.ice) { sfx.tink(); popAt(P.x, P.y + 1.9, P.z, 'Slippery', { z: 17, c: '#dff1ff' }); } P.ice = ice; if (ice) puff(P.x - Math.sin(P.yaw), P.y + .1, P.z - Math.cos(P.yaw), 1, WHT, 1.6, 2); const g1 = gnd(P.x + Math.sin(P.yaw) * 3, P.z + Math.cos(P.yaw) * 3), fall = clamp((P.gy - g1) * 8, -4, 15); P.sp += ((P.sld ? (19 + Math.max(0, fall)) * (ice ? 3 : 1) : sk('surf') > 1 ? 16 + fall : 14 + Math.min(0, fall)) - P.sp) * damp(5, dt); P.vy = 0; if (!P.wet && Math.random() < dt * 14) puff(P.x, P.y + .1, P.z, 1, DUST, 1, 1.2); for (const b of near.bins) if (!b.fall && Math.abs(b.x - P.x) < 2.1 && Math.abs(b.z - P.z) < 2.1 && Math.abs(b.y - P.y) < 2) { tip(b, false, true); P.surf = Math.min(12, P.surf + 1); } const h = handNear(2.6); if (h) grab(h); if (P.wet && !P.sld || P.surf <= 0) { P.surf = P.sld = 0; sfx.crash(); } else if (P.wet && Math.random() < dt * 30) puff(P.x, WATER + .1, P.z, 2, WTR, 1.6, 2.4); }
   else { P.sp += (mag * (P.wet ? (hat('snorkel') ? 9 : 3) : on('big') ? 8.5 : 6.2) * load * (on('turbo') ? 1.6 : 1) - P.sp) * damp(11, dt); P.vy = 0; if (P.sp > 1 && !P.wet) { stepT -= dt * P.sp; if (stepT < 0) { stepT = 1.5; sfx.step(); } } }
