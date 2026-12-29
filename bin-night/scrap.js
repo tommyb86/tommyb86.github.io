@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=30';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=30';
+import { makeMate } from './mates.js?v=31';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=31';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };

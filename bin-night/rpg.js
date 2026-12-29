@@ -28,7 +28,7 @@ export const SKILLS = [
 // Talents change what you can do, not how much. Two steps each, and they open one by one as you climb.
 export const TALENTS = [
   { k: 'straw', lv: 6, name: 'Long straw', d: ['Scraps close by slide over to you', 'Reaches twice as far, and works flying low'] },
-  { k: 'warm', lv: 8, name: 'Hot air', d: ['Warm air rises over the city. Glide in to be lifted', 'It lifts you faster and flings you forward'] },
+  { k: 'warm', lv: 8, name: 'Hot air', d: ['Fly into an orange column to shoot up 100 metres', 'It lifts you higher, then hurls you forward'] },
   { k: 'sling', lv: 11, name: 'Slingshot', d: ['Flap out of a dive to shoot forward', 'Go further, and tip every bin you clip'] },
   { k: 'surf', lv: 14, name: 'Bin surfer', d: ['Fly into a bin and ride it down the street', 'Ride twice as long, and downhill is quicker'] },
   { k: 'boom', lv: 16, name: 'Big honk', d: ['Hold Honk, and bins around you fall over', 'Wider, and it throws you into the sky'] },
