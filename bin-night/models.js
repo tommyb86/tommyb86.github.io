@@ -1,6 +1,6 @@
 // Everything with a shape: the ibis, people, food, junk, bins, trees and the hand-built landmarks.
 import * as THREE from 'three';
-import { Mesher, U } from './city.js?v=45';
+import { Mesher, U } from './city.js?v=47';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const lam = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 

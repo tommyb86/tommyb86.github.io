@@ -1,7 +1,7 @@
 // Bin dungeons. The first one is under Queen Street Mall, after closing: three fights, torches to dodge between them, and a big bin at the end.
 // The whole place is built once, high above the city where nobody can see it, and the city is hidden while you are inside.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=45';
+import { Mesher } from './city.js?v=47';
 const C = h => new THREE.Color(h), Y0 = 600, HI = 11, LO = 5.6;
 // every room and passage, in metres from the front door: x0, z0, x1, z1, height
 const RECT = [[-12, 0, 12, 22, 8], [-4, 22, 4, 30, LO], [-21, 30, 21, 72, HI], [-7, 72, 7, 112, LO], [-21, 112, 21, 154, HI], [-7, 154, 7, 202, LO], [-23, 202, 23, 248, HI], [-7, 248, 7, 264, LO], [12, 8, 32, 14, LO], [26, 14, 32, 92, LO], [7, 86, 26, 92, LO]];

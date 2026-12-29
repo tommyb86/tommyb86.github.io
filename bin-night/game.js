@@ -1,19 +1,20 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=45';
-import { makeStadium } from './stadium.js?v=45';
-import { makeRail } from './rail.js?v=45';
-import { guide } from './guide.js?v=45';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=45';
-import * as MD from './models.js?v=45';
-import { makeHud } from './hud.js?v=45';
-import { PLACES, RUNS } from './places.js?v=45';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=45';
-import { KINDS, makeMate, headOf } from './mates.js?v=45';
-import { makeScrap } from './scrap.js?v=45';
-import { makeMall } from './mall.js?v=45';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=45';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=45';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=47';
+import { makeStadium } from './stadium.js?v=47';
+import { makeLandmarks } from './landmarks-a.js?v=47';
+import { makeRail } from './rail.js?v=47';
+import { guide } from './guide.js?v=47';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=47';
+import * as MD from './models.js?v=47';
+import { makeHud } from './hud.js?v=47';
+import { PLACES, RUNS } from './places.js?v=47';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=47';
+import { KINDS, makeMate, headOf } from './mates.js?v=47';
+import { makeScrap } from './scrap.js?v=47';
+import { makeMall } from './mall.js?v=47';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=47';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=47';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -21,7 +22,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 45; // shown on the pause screen, and compared with the page on the server
+const VER = 47; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -55,7 +56,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=45'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=47'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(ov, scene, k => getJSON('tiles/' + k + '.json')); hud.bakeMap(city);
@@ -69,6 +70,7 @@ const CLK = { x: -24, z: -523 }, CS = 92 / 87.8, CY = gnd(CLK.x, CLK.z), clock =
 const ring8 = (x, z, r) => Array.from({ length: 10 }, (_, i) => [x + Math.sin(i * .628) * r, z + Math.cos(i * .628) * r]).flat();
 put(MD.makeMill(), -92, -859, gnd(-92, -859)); city.addSolid(ring8(-92, -859, 3.4), gnd(-92, -859) + 12.4); put(MD.makePagoda(), -263, 222, gnd(-263, 222) + .5, .95); city.addSolid(ring8(-263, 222, 3.8), gnd(-263, 222) + 7);
 const stad = makeStadium(city, scene, mkCanvas);
+const lmA = makeLandmarks(city, scene, mkCanvas, stad); // the Gabba, City Hall and Customs House. It adds itself to stad's checks
 // the arbour's southern end is mapped; the rest follows the parkland path by eye
 const ARB = [[-262, 236, -236, 292, -196, 350, -168, 410, -128, 462, -122, 520, -92, 585, -50, 640, -6, 690, 40, 742, 66, 791].map(v => v * 10), ...ov.arbour];
 for (const l of ARB) { const v = []; for (let i = 0; i < l.length; i += 2) v.push(new THREE.Vector3(l[i] / 10, 0, l[i + 1] / 10)); if (v.length < 2) continue; const q = new THREE.CatmullRomCurve3(v), L = q.getLength(); if (L < 8) continue; scene.add(MD.makeArbour(q.getSpacedPoints(Math.max(2, Math.round(L / 4.2))).map(p => [p.x, p.z]).filter(([x, z]) => !city.isWater(x, z) && Math.hypot(x - WH.x, z - WH.z) > 19), gnd)); }
@@ -869,5 +871,5 @@ function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1
   // drop the resolution a little if the phone is struggling, and bring it back when it isn't
   if (raw < .25 && G.mode === 'play') { acc += raw; if (++cnt === 45) { const ms = acc / cnt * 1000; acc = cnt = 0; if (ms > 21 && pr > 1.1) { pr = Math.max(1.1, pr - .2); resized = true; easy = 0; } else if (ms < 17.2 && pr < maxPr && ++easy > 14) { pr = Math.min(maxPr, pr + .1); resized = true; easy = 0; } } } }
 light(.5); $('load').remove();
-bakeTurf(); globalThis.BinNight = { THREE, stad, old, omS, OLD, BEAK, CHAT, oldNext, perf, measure, spd, G, P, S, cam, city, tick, press, explore, travel, beginRun, warp, drawHud, renderer, scene, camera, refresh, light, folk, items: () => items, bazza, bins: () => [...BINS, ...(G.run?.bins || [])], spots: () => SPOTS, lines: () => LINES, loot, NEST, START, callBazza, tip, hud, cats, found, golds, kept, seen, PLACES, RUNS, CHIPS, MV, save, NPC, npc, QUESTS, POW, fx, quest, JUNK, talk, takeJob, claim, live, ready, trackT, setHome, S2: { loadBay, BAY, boats, mud, get DN() { return DN; }, MD0, askDoor, goIn, comeOut, mallTick, WB, TALL, world, endBig, airlift, CN, shane, council, councilOff, stepUp, netted, cnMax, cnInfo, LOCKS, shut, startPick, clickPin, openLock, pkLv, lockNear, RB, rareIn, rares, rollLoot, lootOf, GEAR, SETS, RARES, useGear, useInfo, cdLeft, CD, putOn, wearBack, gear, setOn, backMesh, setLine, trial, trialT, passTrial, tr, feast, buy, mates, mateN, roster, flockOf, joinCard, boom, crowdAt, fresh, kerbGap, asphalt, laneGap: (x, z) => kerbGap(x, z, near.lane), walk: () => near.walk, warm: () => near.warm, TW, TURF, GANGS, owner, mine, startFight, fight: () => F, turfEv, askClaim, rent, makeCrew, canFight, canClaim, canPost, guards, guardCost, hurt, able, feedCost, askPost, SORE, safe, NB, POSTED, FT, mates, post, raidOn, raidSize, holdOdds, WALL, held, turf, W, fork, covered, findCover, storm, D, lost, wild, cars, knock, nestTree, trees: () => TREES, TALENTS, SKILLS, TRIALS, NESTS, openT, growNest, feastNear, press }, honk, wear, free1, power, pups: () => near.pups, lv, votes, offer, tell, pay };
+bakeTurf(); globalThis.BinNight = { THREE, stad, lmA, old, omS, OLD, BEAK, CHAT, oldNext, perf, measure, spd, G, P, S, cam, city, tick, press, explore, travel, beginRun, warp, drawHud, renderer, scene, camera, refresh, light, folk, items: () => items, bazza, bins: () => [...BINS, ...(G.run?.bins || [])], spots: () => SPOTS, lines: () => LINES, loot, NEST, START, callBazza, tip, hud, cats, found, golds, kept, seen, PLACES, RUNS, CHIPS, MV, save, NPC, npc, QUESTS, POW, fx, quest, JUNK, talk, takeJob, claim, live, ready, trackT, setHome, S2: { loadBay, BAY, boats, mud, get DN() { return DN; }, MD0, askDoor, goIn, comeOut, mallTick, WB, TALL, world, endBig, airlift, CN, shane, council, councilOff, stepUp, netted, cnMax, cnInfo, LOCKS, shut, startPick, clickPin, openLock, pkLv, lockNear, RB, rareIn, rares, rollLoot, lootOf, GEAR, SETS, RARES, useGear, useInfo, cdLeft, CD, putOn, wearBack, gear, setOn, backMesh, setLine, trial, trialT, passTrial, tr, feast, buy, mates, mateN, roster, flockOf, joinCard, boom, crowdAt, fresh, kerbGap, asphalt, laneGap: (x, z) => kerbGap(x, z, near.lane), walk: () => near.walk, warm: () => near.warm, TW, TURF, GANGS, owner, mine, startFight, fight: () => F, turfEv, askClaim, rent, makeCrew, canFight, canClaim, canPost, guards, guardCost, hurt, able, feedCost, askPost, SORE, safe, NB, POSTED, FT, mates, post, raidOn, raidSize, holdOdds, WALL, held, turf, W, fork, covered, findCover, storm, D, lost, wild, cars, knock, nestTree, trees: () => TREES, TALENTS, SKILLS, TRIALS, NESTS, openT, growNest, feastNear, press }, honk, wear, free1, power, pups: () => near.pups, lv, votes, offer, tell, pay };
 if (!globalThis.__headless) requestAnimationFrame(t => { last = t; frame(t); });
