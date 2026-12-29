@@ -71,6 +71,7 @@ export const JOBS = {
 export const HATINFO = {
   cap: ['Servo cap', '10% more crumbs'], snorkel: ['Snorkel', 'Swim as fast as you run'], helmet: ['Magpie helmet', 'Dive bombs tip every bin close by'],
   bucket: ['Bucket hat', 'The Ruckus bar fills half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],
+  fringe: ['Emo fringe', 'Stand still and sulk, and the Ruckus bar drops fast'],
 };
 
 // Everyone who has a job for you. x is metres east and z metres south of the game's centre; spots are nudged to clear ground.
@@ -85,6 +86,7 @@ export const LOCALS = [
   { k: 'miner', name: 'Nev', what: 'a noisy miner', where: 'Nundah Village', x: 3560, z: -7960, s: 2 },
   { k: 'pigeon', name: 'Noelene', what: 'a pigeon', where: 'Chermside', x: 1000, z: -9960, s: 2 },
   { k: 'kookaburra', name: 'Duke', what: 'a kookaburra', where: '7th Brigade Park', x: 1511, z: -10410, s: 1.8 },
+  { k: 'crow', name: 'Raven', what: 'an emo crow', where: 'Hungry Beak\'s, Queen Street Mall', x: 136, z: -427, s: 1.9 },
 ];
 export const VOTES = 8;
 // t: what counts. n: how many. at: places to go to, in any order. hat, pt: extra rewards.
@@ -109,6 +111,10 @@ export function oddJob(who, near, unfound, others) {
   x('b', { t: 'bin', n: 5, xp: 350, todo: 'Tip 5 bins', ask: 'Bins are looking a bit upright around here. Tip 5 of them for me?', done: 'Much better. Very modern.' });
   x('p', { t: 'pinch', n: 4, xp: 350, todo: 'Pinch 4 lunches', ask: 'I\'m peckish. Pinch 4 lunches, and leave me the crusts.', done: 'Crusts! You remembered.' });
   x('d', { t: 'dive', n: 2, xp: 350, todo: 'Dive-bomb 2 bins', ask: 'My cousin says nobody dive-bombs any more. Do 2, so I can win the argument.', done: 'I heard that from here. Cousin owes me a chip.' });
+  x('b2', { t: 'bin', n: 5, xp: 350, todo: 'Tip 5 bins', ask: 'Storm\'s coming, I can smell it. It\'ll tip the bins anyway, so tip 5 now and blame the weather.', done: 'Terrible storm, that. Shocking.' });
+  x('p2', { t: 'pinch', n: 4, xp: 350, todo: 'Pinch 4 lunches', ask: 'Pinch 4 lunches for me. If anyone gives you a "potato cake", put it back. It\'s a scallop.', done: 'Scallops! Lovely. We\'ll say no more about it.' });
+  x('d2', { t: 'dive', n: 2, xp: 350, todo: 'Dive-bomb 2 bins', ask: 'New people keep moving in from down south. Dive-bomb 2 bins, so they know what they\'ve signed up for.', done: 'One of them\'s already looking at houses in Hobart.' });
+  if (who.k === 'crow') { L.length = 0; const e = (t, n, todo, ask, done) => x('e', { t, n, xp: 400, todo, ask, done }); e('scare', 5, 'Honk 5 people out of their lunch', 'Some lady said it\'s just a phase. Go and honk at 5 people for me. Doesn\'t matter which ones.', 'Thanks. I nearly smiled. Don\'t tell the others.'); e('goto', 1, 'See if Raven\'s mate is at City Hall', 'My mate said they\'d meet me here at four. That was in 2007. Could they be at City Hall? Can you look?', 'Not there? Figures. I\'ll give it another hour.'); L[1].at = ['hall']; e('pinch', 4, 'Pinch 4 lunches', 'I\'ve got $1.20 and a bus ticket. Pinch 4 lunches and we\'ll split them under the sign.', 'Chips. The only ones who get me.'); e('bin', 5, 'Tip 5 bins', 'I wrote a song. It\'s called "Lid". It needs the sound of 5 bins going over.', 'That\'s it. That\'s the chorus.'); }
   if (unfound) x('v', { t: 'goto', at: [unfound.k], n: 1, xp: 450, todo: 'Find the place on your map', ask: 'I left something on a roof once and can\'t remember which suburb. Have a look at the place I\'ve marked, would you?', done: 'Not there? Never mind. Nice spot, though.' });
   if (others.length) { const o = pick(others); x('m', { t: 'post', item: 'parcel', to: o.k, n: 1, xp: 300 + Math.round(o.d / 40) * 5, todo: `Take the parcel to ${o.name}, ${o.where}`, ask: `Take this parcel to ${o.name} at ${o.where}? Don't shake it. Don't sniff it either.`, done: 'For me? It\'s a smaller parcel! You shouldn\'t have.' }); }
   return pick(L);
