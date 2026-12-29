@@ -1,7 +1,7 @@
 // The water park at Chermside pool: the timber tower, its big slides, the lagoon, and the rides down them.
 // The slides follow the real ones, traced from the air on to the map's own pool outlines. All numbers are metres east, up and south of X, F, Z.
 import * as THREE from 'three';
-import { U, NOISE } from './city.js?v=51';
+import { U, NOISE } from './city.js?v=52';
 
 const X = 1200, Z = -9755, TAU = Math.PI * 2, C = h => new THREE.Color(h), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), pip = (p, x, z) => { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) s = !s; return s; };
 const K = { plain: 0, plank: 1, rail: 2, tin: 3, trough: 4, tube: 5, dark: 6, sail: 7, spots: 8, fall: 9, bob: 10, glow: 11, bucket: 12, stone: 13, bed: 14, froth: 15 };

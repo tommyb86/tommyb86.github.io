@@ -32,7 +32,7 @@ export const guide = v => [
     ['flag', 'A gang\'s suburb has a flag. Land beside it and beat their boss to take it.'],
     ['#guard', `Stand at your own flag to hire guards, up to ${v.guards}. They hold off raids without you.`],
     ['#plaster', 'A big raid leaves them hurt, and they fight at about half strength. One feed at the flag fixes the lot.'],
-    ['mine', `If a gang gets past them, you have ${v.raid} minutes to go and win it yourself.`, '!']] },
+    ['mine', `Too big a raid, and they hold on for ${v.raid} minutes while you get there. They wear the boss down, but you have to win it.`, '!']] },
   { k: 'fight', name: 'Fights', ic: 'flag', L: [
     ['#peck', 'Green means now. Peck just before a hit lands and you knock them silly. Then peck, peck, peck.'],
     ['#flap', 'Flap when Flap goes green, to hop over whatever\'s coming along the ground.'],
