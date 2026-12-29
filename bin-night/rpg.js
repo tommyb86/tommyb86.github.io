@@ -157,6 +157,9 @@ export const GEAR = {
   slush: { set: 'servo', on: 'back', t: 3, name: 'Slushie machine', d: 'Brain freeze: people, cars and bosses stop dead', use: 'Freeze', cd: 120, fight: 1 },
   lid: { set: 'yard', on: 'head', t: 3, name: 'Golden lid', d: 'One bin in eight bursts into a street party' },
   hoist: { set: 'yard', on: 'back', t: 4, name: 'Clothesline', d: 'Spin: flings you up with every scrap, or whacks a boss', use: 'Spin', cd: 60, fight: 1 },
+  // only off the giant pelican
+  twig: { set: 'tall', on: 'head', t: 4, name: 'Crown of sticks', d: 'You start every fight with Bin night ready to go' },
+  bucket2: { set: 'tall', on: 'back', t: 4, name: 'Bucket of prawns', d: 'Airlift: a pelican flies you off at speed, or flattens a boss', use: 'Airlift', cd: 150, fight: 1 },
   // only in locked bins
   beanie: { set: 'sneak', on: 'head', t: 2, name: 'Burglar\'s beanie', d: 'Locked bins within 1 km show on your little map' },
   bag: { set: 'sneak', on: 'back', t: 3, name: 'Swag bag', d: 'A second go at the loot in every locked bin' },
@@ -164,6 +167,7 @@ export const GEAR = {
 export const SETS = {
   smoko: { name: 'Smoko', d: 'Guards who hold off a raid never lose a level' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
   picnic: { name: 'Picnic', d: 'Picnics bring a power-up, or a third feather' }, servo: { name: 'Servo', d: 'Brain freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a spin cycle, your next bin is a street party' },
+  tall: { name: 'Tall Story', d: 'Airlift is ready again twice as soon' },
   sneak: { name: 'Sneaky', d: 'Locks never jam, and picking them makes no noise' },
 };
 // kind: what it looks like. g: whose speed it fights at. seq: its moves against you at first, then for tougher fights, then the second half of those.
@@ -176,3 +180,6 @@ export const RARES = [
   { k: 'des', name: 'Dumpster Des', what: 'the oldest bin chicken there is', kind: 'ibis', g: 'magpie', set: 'yard', t: 5, lv: 18, sc: 2.7, seq: [['slam', 'swoop'], ['slam', 'double', 'lid', 'feint'], ['slam2', 'triple', 'laugh4', 'lids']], talk: 'I was eating out of bins when they were still made of metal. Sit down, chick, before you hurt yourself.' },
 ];
 export const TAT = ['Half a thong', 'A parking fine', 'One footy sock', 'A wet newspaper', 'A chewed dog toy', 'Somebody\'s retainer', 'A flat battery', 'A single crutch', 'An expired bus pass', 'A half-inflated pool noodle'];
+
+// the world boss: lands on top of the Story Bridge on the hour and the half hour
+export const TALL = { k: 'tall', name: 'Tall Story', what: 'a pelican the size of a bus', kind: 'pelican', g: 'pelican', t: 5, sc: 6.4, big: 1, seq: [['slam', 'swoop', 'gulp'], ['slam2', 'poop', 'line1', 'gulp'], ['slam2', 'line3', 'gulp', 'triple', 'poop']], talk: 'I have eaten a traffic cone, a CityCat timetable and most of a wedding cake. What are you, a snack?' };
