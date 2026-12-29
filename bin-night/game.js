@@ -1,13 +1,13 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, U, WATER, Mesher } from './city.js?v=20';
-import * as MD from './models.js?v=20';
-import { makeHud } from './hud.js?v=20';
-import { PLACES, RUNS } from './places.js?v=20';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=20';
-import { KINDS, makeMate } from './mates.js?v=20';
-import { makeScrap } from './scrap.js?v=20';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=20';
+import { buildCity, U, WATER, Mesher } from './city.js?v=21';
+import * as MD from './models.js?v=21';
+import { makeHud } from './hud.js?v=21';
+import { PLACES, RUNS } from './places.js?v=21';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=21';
+import { KINDS, makeMate } from './mates.js?v=21';
+import { makeScrap } from './scrap.js?v=21';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=21';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -15,7 +15,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 20; // shown on the pause screen, and compared with the page on the server
+const VER = 21; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -191,7 +191,7 @@ const cam = { yaw: 2.5, pit: .22, d: 6, x: 0, y: 5, z: 0, free: 0 };
 // ---------- state ----------
 const sk = k => S.sk[k] || 0, hat = k => S.hat === k, votes = () => QUESTS.filter(q => q.id !== 'mayor' && S.q[q.id]?.s === 'done').length, mayor = () => S.q.mayor?.s === 'done', trial0 = () => TRIALS.find(t => !S.tr.includes(t.id)), lv = () => levelOf(S.crumbs, trial0()?.at), trial = () => { const t = trial0(); return t && lv().lv >= t.at ? t : null; }, openT = t => lv().lv >= t.lv,
   free1 = () => { const open = SKILLS.reduce((a, k) => a + 3 - sk(k.k), 0) + TALENTS.reduce((a, t) => a + (openT(t) ? 2 - sk(t.k) : 0), 0), used = SKILLS.reduce((a, k) => a + sk(k.k), 0) + TALENTS.reduce((a, t) => a + sk(t.k), 0); return Math.max(0, Math.min(open, lv().lv - 1 + (S.pt || 0) - used)); };
-const nestAt = n => S.nst >= n, pdur = () => (1 + [0, .3, .3, .7][sk('eyes')]) * (nestAt(2) ? 1.5 : 1), away = () => TAKEAWAY * (nestAt(7) ? .5 : 1), roster = () => FLOCK.filter(b => b.at ? S.fe.length >= b.at : b.nest ? nestAt(b.nest) : sk(b.talent) > 0), mateN = () => roster().length, kinds = {}, flockOf = k => G.run ? 0 : kinds[k] || 0, nextBird = () => FLOCK.find(b => b.at > S.fe.length), dark = () => U.n.value > .6;
+const nestAt = n => S.nst >= n, pdur = () => (1 + [0, .3, .3, .7][sk('eyes')]) * (nestAt(2) ? 1.5 : 1), surge = () => Math.max(0, (S.sg?.[0] || 0) - (Date.now() - (S.sg?.[1] || 0)) / 3e5), away = () => Math.round(TAKEAWAY * 1.5 ** Math.ceil(surge() - .02) * (nestAt(7) ? .5 : 1) / 100) * 100, roster = () => FLOCK.filter(b => b.at ? S.fe.length >= b.at : b.nest ? nestAt(b.nest) : sk(b.talent) > 0), mateN = () => roster().length, kinds = {}, flockOf = k => G.run ? 0 : kinds[k] || 0, nextBird = () => FLOCK.find(b => b.at > S.fe.length), dark = () => U.n.value > .6;
 // ---------- trials ----------
 const tr = { n: 0, t: 0 }, trialN = t => t.t === 'medal' ? RUNS.filter(r => (S.medals[r.k]?.m || 0) > 1).length : t.t === 'gold' ? golds.size : tr.n;
 function trialEv(k, n = 1) { const t = trial(); if (G.run || !t || t.t !== k) return; if (t.secs && tr.t <= 0) { tr.t = t.secs; tr.n = 0; toast(t.name, `${t.secs} seconds. Go!`, 2); sfx.goal(); } tr.n += n; if (t.t === 'slip') { S.sl = tr.n; save(); } if (t.t !== 'fly') { popAt(P.x, P.y + 2.4, P.z, `${tr.n}/${t.n}`, { z: 26, c: '#ffd96a' }); } }
@@ -227,12 +227,14 @@ const popAt = (x, y, z, s, o = {}) => { if (G.pops.length > 14) G.pops.shift(); 
 const toast = (a, b, t = 2.6) => { G.toast = [a, b]; G.toastT = t; }, hint = (s, t = 5) => { G.hint = s; G.hintT = t; };
 function ev(k, n = 1, mate) { G.stat[k] = (G.stat[k] || 0) + n; const r = G.run; if (r && r.go && r.def.type === k) { r.n += n; } tell(k, n); if (!mate || tr.t > 0) trialEv(k, n); if (k === 'bin' && !mate) turfEv(); }
 const heat = v => { if (F || on('vest') || (sk('night') && dark())) return; if (hat('bucket')) v *= .5; if (!bazza.on) { G.heat = Math.min(1, G.heat + v); if (G.heat >= 1) callBazza(); } };
-function pay(v, flat) { if (!flat) v = Math.round(v * (on('dbl') ? 2 : 1) * (hat('crown') ? 1.25 : hat('cap') ? 1.1 : 1)); const a = G.run ? 0 : lv().lv; G.score += v; if (!G.run) { S.crumbs = G.score; if (flat !== 'xp') S.pan += Math.round(v * (nestAt(4) ? 1.25 : 1)); dirty = 1; const b = lv().lv; if (b > a) levelUp(b); } return v; }
+// A big combo is worth all of its crumbs to your level, but only some of them reach the pantry: past x3 each step adds a little.
+const pantry = c => (c > 3 ? 3 + (c - 3) * .15 : c) / c;
+function pay(v, flat, part = 1) { if (!flat) v = Math.round(v * (on('dbl') ? 2 : 1) * (hat('crown') ? 1.25 : hat('cap') ? 1.1 : 1)); const a = G.run ? 0 : lv().lv; G.score += v; if (!G.run) { S.crumbs = G.score; if (flat !== 'xp') S.pan += Math.round(v * part * (nestAt(4) ? 1.25 : 1)); dirty = 1; const b = lv().lv; if (b > a) levelUp(b); } return v; }
 function levelUp(b, pre = '') { sfx.power(); G.up = 1.2; puff(P.x, P.y + 1, P.z, 18, GOLD, 4, 5); const nt = TALENTS.find(t => t.lv === b), t = trial(); toast(`Level ${b}!`, pre + (nt ? `New talent: ${nt.name}. Tap your level to learn it` : free1() ? `${titleOf(b, mayor())}. Tap your level to spend a point` : titleOf(b, mayor())), 5); if (t && t.at === b) { S.track = 'trial'; hint(`A trial stands before level ${b + 1}. ${t.todo}. ${t.tip}.`, 11); } save(); }
 function power(u) { const p = POW[u.k]; taken.set(u.id, G.t + 75); fx[p.k] = p.t * pdur(); sfx.power(); puff(u.x, u.y + .5, u.z, 14, new THREE.Color(p.c), 4, 4); toast(p.name, p.d, 2.8); if (p.k === 'vest' && bazza.on) { bazza.on = false; popAt(bazza.x, bazza.y + 2.7, bazza.z, 'Oh. Morning, boss.', { say: true }); } if (p.k === 'vest') G.heat = 0; if (p.k === 'big') shake = .3; }
 function powers(dt) { for (const k in fx) if (fx[k] > 0) { fx[k] -= dt; if (fx[k] <= 0) { fx[k] = 0; sfx.fade(); } } if (G.run?.def.type === 'ring') return; for (const u of near.pups) { if ((taken.get(u.id) || 0) > G.t) continue; const r = u.air ? 9 : 2.6 * size1; if (Math.abs(u.x - P.x) < r && Math.abs(u.z - P.z) < r && Math.abs(u.y + .6 - P.y - .6) < r + (u.air ? 0 : 1)) { power(u); break; } } }
 let size1 = 1; const fxSet = (k, t) => { fx[k] = t; };
-function eat(it) { const I = MD.ITEMS[it.k]; if (G.last !== it.k) G.combo = Math.min(sk('gut') > 2 ? 16 : 12, G.combo + (G.comboT > 0 ? 1 : 0)); tell('combo', G.combo, true); G.last = it.k; G.comboT = 1; const v = pay(I.v * G.combo); G.eaten++; P.gulpT = .3; sfx.gulp(Math.min(8, G.combo)); ibis.fat = Math.min(1.45, 1 + G.eaten * .004);
+function eat(it) { const I = MD.ITEMS[it.k]; if (G.last !== it.k) G.combo = Math.min(sk('gut') > 2 ? 16 : 12, G.combo + (G.comboT > 0 ? 1 : 0)); tell('combo', G.combo, true); G.last = it.k; G.comboT = 1; const v = pay(I.v * G.combo, undefined, pantry(G.combo)); G.eaten++; P.gulpT = .3; sfx.gulp(Math.min(8, G.combo)); ibis.fat = Math.min(1.45, 1 + G.eaten * .004);
   popAt(it.x, it.y + .5, it.z, `+${v}`, { z: 17 + Math.min(11, G.combo), c: it.k === 'juice' ? '#a8e06a' : '#ffd96a' }); if (it.k !== 'chip' && Math.random() < .6) popAt(it.x, it.y + 1.1, it.z, I.name, { z: 16 }); if (it.own) pinched(it.own); }
 function pinched(o) { ev('pinch'); heat(.13); sfx.pinch(); const n = folk.filter(p => p.spot === o), p = o.t ? (n.length ? pick(n) : null) : o; if (p && p.cool <= 0) { p.cool = 2; p.jump = .5; p.shake = 2; sfx.oi(); popAt(p.x, (p.py || 0) + 2.5, p.z, pick(OI), { say: true }); } }
 const FEED = ['chips', 'pie', 'snag', 'pizza', 'sushi', 'prawn', 'banana', 'mango', 'can', 'bag', 'lam', 'ice'];
@@ -254,7 +256,7 @@ function feast(p) { const c = feastCost(S.fe.length); if (S.pan < c || S.fe.incl
 function joinCard(b, n, p) { const J = b && JOBS[b.k]; G.toast = null; G.card = { t: 11, l: 11, head: p ? `Feast at ${p.name}` : 'Your flock', p: { name: b ? `${b.name} the ${J.what}` : `${n} birds with jobs`, line: b ? `${J.job}. Your flock's jobs are listed under your level, in Flock.` : 'Every bird in your flock now has its own job. Tap your level, then Flock, to see who does what.' } }; }
 function buy(what) { if (what === 'nest') { const q = NESTS[S.nst + 1]; if (!q || S.pan < q.cost) return; S.pan -= q.cost; S.nst++; growNest(); sfx.treasure(); G.mode = 'play'; G.way = { k: 'nest', name: 'Your nest', x: NEST.x, z: NEST.z }; toast(q.name + '!', 'Your nest just got bigger. Go and have a look', 4.5); save(); return; }
   if (what === 'feast') { const p = PLACES.filter(p => found.has(p.k) && !S.fe.includes(p.k)).sort((a, b) => d2(a.x, a.z, P.x, P.z) - d2(b.x, b.z, P.x, P.z))[0]; if (!p) return; G.noFeast = null; G.mode = 'play'; G.way = { ...p, kind: 'place' }; sfx.goal(); hint(`Land at ${p.name}, then ${touch ? 'tap Feast' : 'press E'}.`, 6); return; }
-  const i = POW.findIndex(p => p.k === what); if (i < 0 || S.pan < away()) return; S.pan -= away(); G.mode = 'play'; power({ id: 'take', k: i, x: P.x, y: P.y, z: P.z }); taken.delete('take'); save(); }
+  const i = POW.findIndex(p => p.k === what); if (i < 0 || S.pan < away()) return; S.pan -= away(); S.sg = [Math.min(8, Math.ceil(surge() - .02) + 1), Date.now()]; G.mode = 'play'; power({ id: 'take', k: i, x: P.x, y: P.y, z: P.z }); taken.delete('take'); hint(`Busy night. The next one costs ${away().toLocaleString("en-AU")}. Wait and it drops.`, 5); save(); }
 function peck() { if (F && (P.peckT > .1 || F.rec > 0 || F.dash)) F.buf = .22; if (P.stun > 0 || P.peckT > .1) return; if (F) { if (act !== 'Dive') FT.peck(); return; } const t = lootNear(3), b = binNear(2.7), h = handNear(2.4), r = runNear(4.5); P.peckT = .24;
   if (r && !P.air) return beginRun(r); { const n = npcNear(4.2); if (n && !P.air) return talk(n); }
   if (t) { P.carry = t; sfx.treasure(); toast(t.name, t.quest ? 'Take it to ' + (t === quest.doona ? 'Shazza at Roma Street Parkland' : giver(S.job).name) : 'Take it to your nest in the Botanic Gardens'); return; }
@@ -441,8 +443,8 @@ const lost = [], lostI = inst(MD.crumbGeo(), MD.lam({ emissive: 0x4a3000 }), 24)
 const TURF = {}; { const [bx, bz, bx1] = city.box, SW = Math.round((bx1 - bx) / 100), A = {}; ov.subg.forEach((k, i) => { if (k < 0) return; const a = A[ov.sub[k]] ??= [0, 0, 0, []], x = (i % SW + .5) * 100 + bx, z = (Math.floor(i / SW) + .5) * 100 + bz; a[0]++; a[1] += x; a[2] += z; a[3].push([x, z]); }); const c = {}; for (const n in A) { const a = A[n]; if (a[0] < 30) continue; const mx = a[1] / a[0], mz = a[2] / a[0]; let b = null, bd = 1e12; for (const [x, z] of a[3]) { const d = d2(x, z, mx, mz) + (city.isWater(x, z) ? 1e9 : 0); if (d < bd) { bd = d; b = [x, z]; } } c[n] = b; } const st = startTurf(c); for (const n in c) TURF[n] = { n, x: c[n][0], z: c[n][1], y: 0, ok: false, g0: st[n].g, t: Math.max(1, st[n].t), hq: Object.values(GANGS).some(g => g.hq === n) }; }
 // which suburbs touch, so a gang can only come at the edge of your turf
 const NB = {}; { const SW = Math.round((city.box[2] - city.box[0]) / 100), g = ov.subg, link = (a, b) => { if (a === b || a < 0 || b < 0 || b === undefined) return; const m = ov.sub[a], n = ov.sub[b]; if (!TURF[m] || !TURF[n]) return; (NB[m] ??= new Set()).add(n); (NB[n] ??= new Set()).add(m); }; g.forEach((k, i) => { if ((i + 1) % SW) link(k, g[i + 1]); link(k, g[i + SW]); }); }
-const NT = Object.keys(TURF).length, MINE = '#ffc21a', owner = n => S.tf[n] ?? TURF[n]?.g0 ?? null, mine = () => Object.keys(TURF).filter(n => owner(n) === 'me').length, claimCost = () => 150 + 50 * mine(), CLAIM = 4;
-const guards = n => owner(n) === 'me' ? S.tg[n] || 0 : 0, MAXD = 5, guardCost = n => [200, 400, 700, 1200, 2000][guards(n)], held = g => Object.keys(TURF).filter(n => owner(n) === g).length,
+const NT = Object.keys(TURF).length, MINE = '#ffc21a', owner = n => S.tf[n] ?? TURF[n]?.g0 ?? null, mine = () => Object.keys(TURF).filter(n => owner(n) === 'me').length, claimCost = () => 200 + 40 * mine() + 10 * mine() ** 2, CLAIM = 4;
+const guards = n => owner(n) === 'me' ? S.tg[n] || 0 : 0, MAXD = 5, posts = () => Object.keys(S.tg).reduce((a, n) => a + guards(n), 0), guardCost = n => Math.round([200, 700, 2000, 5000, 11000][guards(n)] * (1 + .06 * Math.max(0, posts() - 2)) / 50) * 50, held = g => Object.keys(TURF).filter(n => owner(n) === g).length,
   // five sizes of raid against five levels of defence. A gang with more turf sends more birds, and nobody sends an army after three suburbs
   SIZES = ['', 'a couple of strays', 'a small crew', 'a mob', 'a big mob', 'the whole gang'], raidMax = g => Math.min(5, Math.round(1 + held(g) / 3.5), 2 + Math.floor(Math.max(0, mine() - 3) / 5)), raidSize = g => Math.max(1, Math.ceil(raidMax(g) * Math.random() ** .6)), holdOdds = (d, z) => !d ? 0 : d > z ? .96 : d === z ? .7 : d === z - 1 ? .25 : 0,
   safe = n => owner(n) === 'me' && !!NB[n]?.size && [...NB[n]].every(k => owner(k) === 'me');
@@ -533,7 +535,7 @@ function storm(dt) { const play = G.mode === 'play' && !G.run; if (G.run || G.mo
 function stormView(dt) { const c = camera.position, B = hail.B; if (hail.m.visible) { const w = (o, i, v) => { o[i] = ((o[i] + v * dt) % B + B) % B; }; w(hail.a, 0, -3.4); w(hail.a, 1, -31); w(hail.a, 2, -1.6); w(hail.b, 0, -1.6); w(hail.b, 1, -22); w(hail.b, 2, -.6); const s = (o, u) => u.set(((o[0] - c.x) % B + B) % B, ((o[1] - c.y) % B + B) % B, ((o[2] - c.z) % B + B) % B); s(hail.a, hail.u.uO.value); s(hail.b, hail.u.uI.value); } if (bow.visible) { const l = Math.hypot(U.sun.value.x, U.sun.value.z) || 1; bow.position.set(c.x - U.sun.value.x / l * 2600, -260, c.z - U.sun.value.z / l * 2600); bow.lookAt(c.x, -260, c.z); } }
 const stormInfo = () => W.st === 'build' ? { s: W.dry ? `Under cover. Hail in ${Math.ceil(BUILD - W.t)}` : `Hail in ${Math.ceil(BUILD - W.t)}`, f: 1 - W.t / BUILD, c: W.dry ? '#8fe08f' : '#ffc21a' } : W.st === 'hail' ? { s: W.dry || on('big') ? 'Under cover' : 'Find cover!', f: 1 - W.t / HAIL, c: W.dry || on('big') ? '#8fe08f' : '#ff8a5c' } : W.st === 'after' ? { s: 'Blown-over bins', f: 1 - W.t / AFTER, c: '#ffc21a' } : null;
 const risky = () => G.mode === 'play' && !G.run && !F && !(P.stun > 0) && !(D.safe > G.t) && !(S.tut < 3 && G.t < 40);
-function knock(dx, dz, power, frac, most, title, o = {}) { const l = Math.hypot(dx, dz) || 1, v = Math.min(S.pan, Math.max(20, Math.min(most, Math.round(S.pan * frac / 10) * 10))); D.hits++; D.safe = G.t + (o.soft ? 3 : 6); shake = o.soft ? .12 : .3; sfx.bonk(); puff(P.x, P.y + .8, P.z, o.soft ? 8 : 20, WHT, 3, 3.5); P.surf = P.climb = 0;
+function knock(dx, dz, power, frac, most, title, o = {}) { const l = Math.hypot(dx, dz) || 1, v = Math.min(S.pan, Math.max(20, Math.min(Math.max(most, S.pan * frac * .3), Math.round(S.pan * frac / 10) * 10)) | 0); D.hits++; D.safe = G.t + (o.soft ? 3 : 6); shake = o.soft ? .12 : .3; sfx.bonk(); puff(P.x, P.y + .8, P.z, o.soft ? 8 : 20, WHT, 3, 3.5); P.surf = P.climb = 0;
   if (!o.soft) { P.vx = dx / l * power; P.vz = dz / l * power; P.vy = 6.5; P.sp = 0; P.air = true; P.stun = 1.1; D.dizzy = 2.6; D.spin = 1; if (P.carry) letGo(); } else { P.stun = .2; if (P.air) P.vy = -3; }
   if (v > 0) { S.pan -= v; dirty = 1; const n = Math.min(8, Math.max(3, Math.ceil(v / 20))); for (let i = 0; i < n; i++) { const a = rnd(6.28), w = rnd(1.8, 3.8), q = Math.floor(v * (i + 1) / n) - Math.floor(v * i / n); if (lost.length > 22) lost.shift(); lost.push({ x: P.x, y: P.y + .9, z: P.z, vx: dx / l * power * .3 + Math.sin(a) * w, vy: rnd(3, 5), vz: dz / l * power * .3 + Math.cos(a) * w, v: q, t: 0, a }); } }
   toast(title, v > 0 ? `${v} crumbs spilled. Grab them back!` : 'Nothing in the pantry to lose', 2.8); save(); }
