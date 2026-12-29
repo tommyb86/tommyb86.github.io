@@ -67,6 +67,7 @@ export const JOBS = {
   pigeon: { what: 'pigeon', job: 'Brings you a power-up every couple of minutes', more: '' },
   ibis: { what: 'ibis', job: 'Eats beside you, so your combos last longer', more: 'More ibises, longer combos' },
 };
+// the ones the locals give you
 export const HATINFO = {
   cap: ['Servo cap', '10% more crumbs'], snorkel: ['Snorkel', 'Swim as fast as you run'], helmet: ['Magpie helmet', 'Dive bombs tip every bin close by'],
   bucket: ['Bucket hat', 'Ruckus builds half as fast'], cone: ['Witch\'s hat', 'The leaf blower barely moves you'], crown: ['Bottle-top crown', '25% more crumbs'],
@@ -138,3 +139,36 @@ export const FMOVES = {
 export const FRANKS = ['Scrappy', 'Cheeky', 'Rowdy', 'Feral', 'Bin Night!'], GRADES = ['', 'D', 'C', 'B', 'A', 'S'];
 // Lids are to bin chickens what belts are to karate. Grades and practice both count.
 export const LIDS = [{ name: 'No lid yet', at: 0, css: '#a89a86', d: '' }, { name: 'Green lid', at: 4, css: '#7fc24a', d: 'You look the part' }, { name: 'Yellow lid', at: 10, css: '#ffc21a', d: 'One more feather in every fight' }, { name: 'Red lid', at: 18, css: '#d0312b', d: 'You start fights Cheeky, and style lasts longer' }, { name: 'Black lid', at: 27, css: '#4a4450', d: 'Another feather' }, { name: 'Gold lid', at: 38, css: '#ffe08a', d: 'It rains harder on Bin Night' }];
+
+
+// ---------- rare birds and what they carry ----------
+export const TIERS = [{ name: 'Tip find', css: '#b8b0a6' }, { name: 'Op shop', css: '#6fcf5a' }, { name: 'Good nick', css: '#5aa8ff' }, { name: 'Flash', css: '#c98aff' }, { name: 'Local legend', css: '#ff9a3c' }];
+// Each piece does something no skill, talent, power-up or quest hat does. on: worn on the head or the back. use: a skill on a button, ready again after cd seconds; fight: it works in a fight too.
+export const GEAR = {
+  hard: { set: 'smoko', on: 'head', t: 1, name: 'Hard hat', d: 'Knocks can\'t topple you, and spill half as much' },
+  belt: { set: 'smoko', on: 'back', t: 2, name: 'Tool belt', d: 'Guards you post fight one level above their own' },
+  terry: { set: 'beach', on: 'head', t: 1, name: 'Terry towelling hat', d: 'Hail can\'t hurt you, and lightning hurls you across town' },
+  board: { set: 'beach', on: 'back', t: 2, name: 'Boogie board', d: 'Slide: ride anywhere, even over the river', use: 'Slide', cd: 40 },
+  gear: { set: 'footy', on: 'head', t: 1, name: 'Footy headgear', d: 'The first hit on you in a fight doesn\'t count' },
+  scarf: { set: 'footy', on: 'back', t: 2, name: 'Footy scarf', d: 'Every perfect peck gives you a feather back' },
+  fasc: { set: 'picnic', on: 'head', t: 2, name: 'Race day fascinator', d: 'Every power-up you find brings a second one' },
+  rug: { set: 'picnic', on: 'back', t: 3, name: 'Picnic rug', d: 'Picnic: a spread to eat, or 2 feathers in a fight', use: 'Picnic', cd: 180, fight: 1 },
+  visor: { set: 'servo', on: 'head', t: 2, name: 'Servo visor', d: 'Rare birds turn up twice as often' },
+  slush: { set: 'servo', on: 'back', t: 3, name: 'Slushie machine', d: 'Brain freeze: people, cars and bosses stop dead', use: 'Freeze', cd: 120, fight: 1 },
+  lid: { set: 'yard', on: 'head', t: 3, name: 'Golden lid', d: 'One bin in eight bursts into a street party' },
+  hoist: { set: 'yard', on: 'back', t: 4, name: 'Clothesline', d: 'Spin: flings you up with every scrap, or whacks a boss', use: 'Spin', cd: 60, fight: 1 },
+};
+export const SETS = {
+  smoko: { name: 'Smoko', d: 'Guards who hold off a raid never lose a level' }, beach: { name: 'Beach', d: 'In a storm, the slide is always ready' }, footy: { name: 'Footy', d: 'Your honk is ready twice as fast in a fight' },
+  picnic: { name: 'Picnic', d: 'Picnics bring a power-up, or a third feather' }, servo: { name: 'Servo', d: 'Brain freeze lasts longer, and people drop their lunch' }, yard: { name: 'Backyard', d: 'After a spin cycle, your next bin is a street party' },
+};
+// kind: what it looks like. g: whose speed it fights at. seq: its moves against you at first, then for tougher fights, then the second half of those.
+export const RARES = [
+  { k: 'frank', name: 'Foreman Frank', what: 'a kookaburra on smoko', kind: 'kookaburra', g: 'kookaburra', set: 'smoko', t: 2, lv: 4, sc: 3, seq: [['laugh2', 'lid'], ['laugh2', 'swoop', 'lid'], ['laugh3', 'lid', 'double']], talk: 'Site\'s closed, mate. Induction was at six. You got steel caps? You haven\'t even got shoes.' },
+  { k: 'pete', name: 'Salty Pete', what: 'a pelican on holiday', kind: 'pelican', g: 'pelican', set: 'beach', t: 2, lv: 4, sc: 2.4, seq: [['slam', 'lid'], ['slam', 'gulp', 'lid'], ['slam2', 'line2', 'gulp']], talk: 'I drove two hours to get away from bin chickens. Two hours. With the kids.' },
+  { k: 'crumbs', name: 'Captain Crumbs', what: 'a cockatoo in footy season', kind: 'cockatoo', g: 'cockatoo', set: 'footy', t: 3, lv: 8, sc: 3, seq: [['line1', 'lid'], ['line1', 'lid', 'double'], ['line3', 'triple', 'lids']], talk: 'It\'s a game of two halves. You won\'t be here for the second one.' },
+  { k: 'gloria', name: 'Lady Gloria', what: 'a lorikeet on race day', kind: 'lorikeet', g: 'lorikeet', set: 'picnic', t: 3, lv: 8, sc: 3.1, seq: [['poop', 'swoop'], ['poop', 'line1', 'double'], ['line3', 'poop', 'triple']], talk: 'I have a marquee, a chilled prawn and a horse in race four. Do not stand near any of them.' },
+  { k: 'norm', name: 'Night Shift Norm', what: 'a pigeon who never clocks off', kind: 'pigeon', g: 'pigeon', set: 'servo', t: 4, lv: 13, sc: 3.3, seq: [['lid', 'poop'], ['lid', 'poop', 'double'], ['lids', 'laugh3', 'poop', 'triple']], talk: 'Pump four? No? Then what are you doing in my servo at this hour with that face.' },
+  { k: 'des', name: 'Dumpster Des', what: 'the oldest bin chicken there is', kind: 'ibis', g: 'magpie', set: 'yard', t: 5, lv: 18, sc: 2.7, seq: [['slam', 'swoop'], ['slam', 'double', 'lid', 'feint'], ['slam2', 'triple', 'laugh4', 'lids']], talk: 'I was eating out of bins when they were still made of metal. Sit down, chick, before you hurt yourself.' },
+];
+export const TAT = ['Half a thong', 'A parking fine', 'One footy sock', 'A wet newspaper', 'A chewed dog toy', 'Somebody\'s retainer', 'A flat battery', 'A single crutch', 'An expired bus pass', 'A half-inflated pool noodle'];

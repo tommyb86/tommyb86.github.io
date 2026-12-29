@@ -1,6 +1,6 @@
 // The birds in your flock: one mesh per kind, with a standing pose and a flying pose the graphics chip blends between, and wings that really beat.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=22';
+import { Mesher } from './city.js?v=23';
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const K = C(0x25222a), W = C(0xf8f4ea), LEG = C(0x5a2b33);
 // len and fat: body; wing: span of one wing; neck, bill: lengths; colours for body, belly, wing, wing tip, tail, head, bill, legs
@@ -47,3 +47,5 @@ const GEO = {}; export function makeMate(kind) { let g = GEO[kind];
   mat.onBeforeCompile = s => { s.uniforms.iM = iM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(mix(normal,aFlyN,iM.y)+vec3(0.,.0001,0.));').replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
   dm.onBeforeCompile = s => { s.uniforms.iM = iM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PATCH).replace('#include <begin_vertex>', 'vec3 transformed=bird();'); };
   const q = new THREE.Mesh(g, mat); q.customDepthMaterial = dm; q.castShadow = true; q.frustumCulled = false; q.visible = false; q.rotation.order = 'YXZ'; return { mesh: q, iM: iM.value }; }
+
+export const headOf = k => { const s = KINDS[k], by = s.leg + s.fat * .95, nz = s.len * .72, f = fly => { const ny = by + s.fat * (fly ? .25 : .45), y = fly ? ny + s.neck * .28 : ny + s.neck * .95, z = fly ? nz + s.neck * .85 : nz + s.neck * .25; return [y + s.head * .3, z + s.head * .1]; }; return { stand: f(false), fly: f(true), sc: s.head / .058 }; };
