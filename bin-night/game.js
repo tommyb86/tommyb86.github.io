@@ -1,18 +1,18 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=35';
-import { makeRail } from './rail.js?v=35';
-import { guide } from './guide.js?v=35';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=35';
-import * as MD from './models.js?v=35';
-import { makeHud } from './hud.js?v=35';
-import { PLACES, RUNS } from './places.js?v=35';
-import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=35';
-import { KINDS, makeMate, headOf } from './mates.js?v=35';
-import { makeScrap } from './scrap.js?v=35';
-import { makeMall } from './mall.js?v=35';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=35';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=35';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=36';
+import { makeRail } from './rail.js?v=36';
+import { guide } from './guide.js?v=36';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=36';
+import * as MD from './models.js?v=36';
+import { makeHud } from './hud.js?v=36';
+import { PLACES, RUNS } from './places.js?v=36';
+import { QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=36';
+import { KINDS, makeMate, headOf } from './mates.js?v=36';
+import { makeScrap } from './scrap.js?v=36';
+import { makeMall } from './mall.js?v=36';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=36';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=36';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -20,7 +20,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 35; // shown on the pause screen, and compared with the page on the server
+const VER = 36; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -54,7 +54,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=36'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(ov, scene, k => getJSON('tiles/' + k + '.json')); hud.bakeMap(city);
@@ -706,8 +706,8 @@ function traffic(c, dt) { let top = c.v; c.beep = Math.max(0, c.beep - dt); if (
 let rail = null; const railOn = () => { if (railOn.p) return; railOn.p = getJSON('rail.json').then(d => { rail = makeRail(d, city, scene, U, NOISE, { canvas: mkCanvas, maxTex: renderer.capabilities.maxTextureSize, clock: rnd(4000) }); globalThis.BinNight.rail = rail; city.ride = (x, z, y) => { const w = rail.car(x, z, .3); return w && w.roof <= y + 1.2 && w.roof > y - 40 ? w.roof : -1e9; }; }).catch(() => { railOn.p = null; }); };
 const hot = [], ahead = [0, 0, 0]; let clack = 0;
 function trains(dt) { if (!rail) { if ((G.wt || 0) > (railOn.at || 0)) { railOn.at = (G.wt || 0) + 15; railOn(); } return; } if (G.res || DN.on) return; const on0 = P.plat?.t && !P.air ? P.plat : null, w0 = on0 && rail.local(on0, P); rail.tick(P, dt); if (w0 && on0.on) { rail.carry(on0, w0, P); P.yaw += on0.yaw - w0.yaw; cam.yaw += on0.yaw - w0.yaw; } hot.length = 0; let nearest = 1e9;
-  for (const t of rail.trains) { const c0 = t.cars[0], half = rail.NCAR * (rail.CAR + .6) / 2; for (const c of t.cars) if (c.on) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < nearest && t.v > 3) nearest = d; if (d < 300) for (const e of [-10, -6, -2, 2, 6, 10]) hot.push(c.x + Math.sin(c.yaw) * e, c.y, c.z + Math.cos(c.yaw) * e); }
-    if (!c0.on || Math.hypot(c0.x - P.x, c0.z - P.z) > 300) continue; const go = t.v > 1 ? t.v * 5 : 0; let warn = 0; for (let d = 2; d < Math.max(go, 150); d += 4) { if (t.s + half + d > t.r.L) break; rail.spot(t.r, t.s + half + d, ahead); if (d < go) hot.push(ahead[0], ahead[1], ahead[2]); if (!warn && t.v > 4 && d < t.v * 6 && Math.abs(P.y - ahead[1]) < 4 && Math.hypot(ahead[0] - P.x, ahead[2] - P.z) < 4.2) warn = d; }
+  for (const t of rail.trains) { const c0 = t.cars[0], half = rail.NCAR * (rail.CAR + .6) / 2; for (const c of t.cars) if (c.on) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < nearest && t.v > 3) nearest = d; if (d < 300) for (const e of [-10, -6, -2, 2, 6, 10]) if (e < c.h0 || e > c.h1) hot.push(c.x + Math.sin(c.yaw) * e, c.y, c.z + Math.cos(c.yaw) * e); }
+    if (!c0.on || Math.hypot(c0.x - P.x, c0.z - P.z) > 300) continue; const go = t.v > 1 ? t.v * 5 : 0; let warn = 0; for (let d = 2; d < Math.max(go, 150); d += 4) { if (t.s + half + d > t.r.L) break; if (rail.hid(t.r, t.s + half + d)) continue; rail.spot(t.r, t.s + half + d, ahead); if (d < go) hot.push(ahead[0], ahead[1], ahead[2]); if (!warn && t.v > 4 && d < t.v * 6 && Math.abs(P.y - ahead[1]) < 4 && Math.hypot(ahead[0] - P.x, ahead[2] - P.z) < 4.2) warn = d; }
     if (warn && G.mode === 'play' && !(t.horn > G.t) && !(P.plat?.t)) { t.horn = G.t + 4; sfx.choo(1.2 - warn / 160); popAt(P.x, P.y + 2.2, P.z, 'Train coming!', { z: 26, c: '#ffd23a' }); if (!S.tn) { S.tn = 1; hint('Trains can\'t stop for you. Hop off the line when you hear the horn, or fly up and ride on the roof.', 6); } } }
   if (nearest < 70 && (clack -= dt) <= 0) { clack = .36; sfx.train((1 - nearest / 70) ** 2); } if (G.mode !== 'play' || dt <= 0) return;
   const r = P.plat?.t ? P.plat : null; if (r) { const lo = rail.low(r); if (r.t.v > 2 && lo < Math.max(12, r.t.v * .75)) { P.air = true; P.plat = null; P.y += .4; P.vy = 13; P.lift = .25; P.vx = r.vx * .5; P.vz = r.vz * .5; sfx.whoosh(); popAt(P.x, P.y + 1.8, P.z, 'Duck!', { z: 28, c: '#ffd23a' }); } else if (r.t.stop && r.t.told !== r.t.stop) { r.t.told = r.t.stop; popAt(P.x, P.y + 2.2, P.z, r.t.stop, { z: 24 }); } return; }
