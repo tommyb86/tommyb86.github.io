@@ -1,8 +1,11 @@
 // The long game: crumbs make levels, levels make skills, and the locals hand out jobs, votes and hats.
 export const MAXLV = 60, OLDTOP = 40;
 // To level 15 the steps grow gently. After that each one is a good deal bigger than the last.
-export const needFor = lv => { const v = lv <= 15 ? 800 * (lv - 1) ** 1.12 - 400 : 23000 * 1.05 ** (lv - 16); return Math.round(v / 50) * 50; };
-const SUM = [0, 0]; for (let i = 2; i <= MAXLV; i++) SUM[i] = SUM[i - 1] + needFor(i);
+// Past 40 a step costs MORE times that, because a bird with a full tree earns that much faster.
+export const MORE = 1.9, wasFor = lv => { const v = lv <= 15 ? 800 * (lv - 1) ** 1.12 - 400 : 23000 * 1.05 ** (lv - 16); return Math.round(v / 50) * 50; }, needFor = lv => lv > OLDTOP ? Math.round(wasFor(lv) * MORE / 100) * 100 : wasFor(lv);
+const SUM = [0, 0], WAS = [0, 0]; for (let i = 2; i <= MAXLV; i++) { SUM[i] = SUM[i - 1] + needFor(i); WAS[i] = WAS[i - 1] + wasFor(i); }
+// Crumbs from before the steps past 40 got dearer: the same level, and just as far through it
+export const wasTo = lv => WAS[lv], dearer = xp => { if (xp <= WAS[OLDTOP]) return xp; let l = OLDTOP; while (l < MAXLV && xp >= WAS[l + 1]) l++; return l === MAXLV ? SUM[l] + xp - WAS[l] : SUM[l] + Math.ceil((xp - WAS[l]) / (WAS[l + 1] - WAS[l]) * (SUM[l + 1] - SUM[l])); };
 export const sumTo = lv => SUM[Math.min(MAXLV, lv)];
 export const levelOf = (xp, cap = MAXLV) => { let l = 1; const top = Math.min(cap, MAXLV); while (l < top && xp >= SUM[l + 1]) l++; if (l === MAXLV) return { lv: l, f: 1, have: 0, need: 0 }; const need = SUM[l + 1] - SUM[l], have = Math.min(need, Math.round(xp - SUM[l])); return { lv: l, f: Math.max(0, have / need), have, need }; };
 // The first version stopped at 15 and got there far too fast. Its sums are kept so that nobody who played it loses a level.
