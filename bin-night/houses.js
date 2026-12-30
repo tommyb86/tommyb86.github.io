@@ -6,7 +6,7 @@ export const HOUSE = `
 float cut(float d,float e){return 1.-smoothstep(-e,e,d);}
 float bars(float a,float b,float s,float h,float e){float k=floor((a+b)*.5/s+.5)*s;return cut(max(min(a,b)-k,k-max(a,b))-h,e);}
 float fine(float e,float s){return 1.-smoothstep(.16,.4,e/s);}
-vec3 lap(vec3 c,float y,float e){float f=fract(y/.17);return c*(1.-mix(.05,.40*step(.86,f)+.10*f,fine(e,.17)));}
+vec3 lap(vec3 c,float y,float e){float f=fract(y/.17),p=max(e*9.8,.02),l=min(1.,.14/p)*clamp((.07+p*.5-abs(f-.93))/min(p,.14),0.,1.);return c*(1.-mix(.10,.40*l+.10*f,1.-smoothstep(.45,.9,p)));}
 vec3 pane(vec2 q,vec2 s,vec2 r,vec2 e,vec3 wall,vec3 trim,inout float w){vec2 d=s-abs(q),g=q+r*.1,k=s-abs(g);float a=max(e.x,e.y),o=1.-cut(min(d.x,d.y),a),f=1.-cut(min(d.x,d.y)+.11,a),b=cut(min(abs(g.x),abs(g.y))-.022,a);w=o*(1.-b)*(1.-cut(min(k.x,k.y)-.05,a));
   return mix(mix(wall,trim,f),mix(mix(trim*.42,trim*.85,step(0.,min(k.x,k.y))),vec3(.035,.042,.05),w),o);}
 vec3 front(vec2 q,vec2 r,vec2 e,vec3 wall,vec3 trim,float id,inout float w){vec2 d=vec2(.46,1.05)-abs(q-vec2(0.,1.05)),g=q+r*.12;float a=max(e.x,e.y),o=1.-cut(min(d.x,d.y),a),f=1.-cut(min(d.x,d.y)+.11,a);vec3 dc=id<.3?vec3(.02,.09,.07):id<.55?vec3(.22,.03,.025):id<.8?vec3(.03,.06,.15):vec3(.30,.16,.07);
