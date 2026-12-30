@@ -1,7 +1,7 @@
 // The railway: ballast, sleepers and rails along every real track, platforms, tunnel mouths, wires, and the trains that run on it.
 // All of it is drawn only near the bird. The lines come from rail.json, made from the open map by tools/rail1-4.py.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=61';
+import { Mesher } from './city.js?v=62';
 const C = h => new THREE.Color(h), hyp = Math.hypot, CELL = 1000 / 32, CAR = 22.4, GAP = .6, NCAR = 3, RH = 3.85;
 const un = (a, s, k) => { const o = new Array(a.length - s), l = new Array(k).fill(0); for (let i = s; i < a.length; i++) { const j = (i - s) % k; o[i - s] = l[j] += a[i]; } return o; };
 

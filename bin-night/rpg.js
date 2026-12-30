@@ -47,7 +47,7 @@ export const TALENTS = [
   { k: 'nose', lv: 23, name: 'Nose for it', d: ['Your honk lights up golden chips and junk nearby', 'Sniffs out twice as far, and new places too'] },
   { k: 'flock', lv: 26, name: 'Flock boss', d: ['Two ibises join you. Honk, and mates tip 2 bins', 'Honk, and your mates tip 5 bins'] },
   { k: 'gust', lv: 29, name: 'Leaf blower rider', d: ['Bazza\'s blower shoots you skyward instead', 'And he drops his lunch every time'] },
-  { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, the Ruckus bar never fills', 'After dark, bins tip as you walk past'] },
+  { k: 'night', lv: 32, name: 'Night shift', d: ['After dark, the Ruckus bar only fills if your trial needs a chase', 'After dark, bins tip as you walk past'] },
   { k: 'kite', lv: 35, name: 'Kite', d: ['Glide for ages, hardly sinking', 'Glide forever, and faster'] },
   // past 40: one for each place you can find yourself. How they work is in tricks.js
   { k: 'hitch', lv: 41, name: 'Hitchhiker', d: ['Dive on to a car, ute or bus and ride on the roof', 'Tap Wheel up there and you do the driving'] },
