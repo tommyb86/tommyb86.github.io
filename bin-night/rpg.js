@@ -18,7 +18,7 @@ export const TRIALS = [
   { id: 'haul', at: 30, n: 5000, t: 'fly', name: 'The long haul', todo: 'Fly 5 km without touching down', tip: 'Roofs, water and streets all count as down' },
   { id: 'gold', at: 35, n: 40, t: 'gold', name: 'Forty golden chips', todo: 'Have 40 golden chips', tip: 'They are all on rooftops' },
   // past 40. Nothing here needs a talent, a fight or a place you might not have, so nobody can get stuck
-  { id: 'full', at: 40, n: 3, t: 'full', name: 'Full council meeting', todo: 'Lose Bazza, Shane and the net ute 3 times without being hit', tip: 'Hang about until the ute comes, then get right away. If the bar won\'t fill at night, wait for morning' },
+  { id: 'full', at: 40, n: 3, t: 'full', name: 'Full council meeting', todo: 'Lose Bazza, Shane and the net ute 3 times without being hit', tip: 'Give Bazza the slip and he calls Shane. Lose them both and they send the ute. Lose all three and that\'s one' },
   { id: 'flumes', at: 45, n: 3, t: 'slide', secs: 60, name: 'No running by the pool', todo: 'Go down all 3 big slides at Chermside pool in a minute', tip: 'They start on top of the timber tower. The clock starts at the bottom of the first one' },
   { id: 'kerb', at: 50, n: 8, t: 'burb', secs: 240, name: 'Kerbside collection', todo: 'Tip a bin in 8 different suburbs in 4 minutes', tip: 'Start in the inner city, where the suburbs are small. The clock starts with the first bin' },
   { id: 'degu', at: 55, n: 75, t: 'hold', name: 'Degustation', todo: 'Keep a ×12 combo going for 75 seconds', tip: 'Never the same thing twice in a row. Go where the crowds are' },
