@@ -21,6 +21,10 @@ const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponen
 function tone(type, f0, f1, d, v = .2, at = 0, dest = out) { const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, .008, v, d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
 function hiss(type, f0, f1, d, v = .2, q = 1, at = 0) { const t = A.currentTime + at, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, .01, v, d); s.connect(b).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d + .1); }
 const R = (a, b) => a + Math.random() * (b - a);
+// a bird's whistle: one breath that slides through a list of [seconds, pitch], with a shake in it where it warbles
+function pipe(P, v, at = 0, shake = 0) { const t = A.currentTime + at, o = A.createOscillator(), p = A.createOscillator(), g = A.createGain(), h = A.createGain(), L = P.at(-1)[0]; o.type = 'sine'; p.type = 'triangle'; h.gain.value = .22; for (const [q, m] of [[o, 1], [p, 1.5]]) { q.frequency.setValueAtTime(P[0][1] * m, t); for (const [s, f] of P.slice(1)) q.frequency.exponentialRampToValueAtTime(f * m, t + s); } if (shake) { const l = A.createOscillator(), d = A.createGain(); l.frequency.value = 27; d.gain.value = shake; l.connect(d); d.connect(o.frequency); d.connect(p.frequency); l.start(t); l.stop(t + L + .1); }
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .03); g.gain.setValueAtTime(v, t + L * .7); g.gain.exponentialRampToValueAtTime(.0001, t + L + .05); o.connect(g); p.connect(h).connect(g); g.connect(out); for (const q of [o, p]) { q.start(t); q.stop(t + L + .1); } }
+const strum = (c, at, v = .13, L = .5) => c.forEach((n, i) => tone('triangle', 523.25 * 2 ** (n / 12), 523.25 * 2 ** (n / 12), L, v, at + i * .016)), bell = (f, at, v = .16, L = .9) => { for (const [k, a] of [[1, 1], [2.76, .45], [5.4, .2]]) tone('sine', f * k, f * k, L / k ** .6, v * a, at); };
 export const sfx = {
   honk() { if (!A) return; const t = A.currentTime, f = R(.92, 1.08); for (const [at, d] of [[0, .17], [.2, .26]]) { const o = A.createOscillator(), p = A.createOscillator(), b = A.createBiquadFilter(), g = A.createGain(), m = A.createGain(); o.type = 'sawtooth'; p.type = 'square'; o.frequency.setValueAtTime(255 * f, t + at); o.frequency.linearRampToValueAtTime(185 * f, t + at + d); p.frequency.value = 47; m.gain.value = 70; p.connect(m).connect(o.frequency); b.type = 'bandpass'; b.frequency.value = 900; b.Q.value = 1.6; env(g, t + at, .012, .75, d); o.connect(b).connect(g).connect(out); o.start(t + at); p.start(t + at); o.stop(t + at + d + .1); p.stop(t + at + d + .1); } },
   flap() { A && hiss('bandpass', R(500, 650), 180, .16, .2, .8); },
@@ -33,12 +37,23 @@ export const sfx = {
   bonk() { if (!A) return; tone('sine', 190, 70, .18, .4); hiss('lowpass', 900, 200, .1, .2); },
   land() { A && hiss('lowpass', 700, 150, .1, .16); },
   splash() { A && hiss('bandpass', 1400, 380, .4, .3, .7); },
-  treasure() { A && [523, 659, 784, 1047, 1319].forEach((f, i) => { tone('triangle', f, f, .32, .17, i * .085); tone('sine', f * 2, f * 2, .22, .06, i * .085); }); },
-  power() { if (!A) return; [392, 523, 659, 784, 1047].forEach((f, i) => tone('square', f, f * 1.01, .09, .07, i * .055)); tone('triangle', 520, 1560, .4, .2, .1); },
+  // the sounds of getting something, each its own thing, and loud only when it matters
+  find() { if (!A) return; strum([-7, 0, 5, 9], 0, .09, .3); strum([0, 4, 7, 12], .17, .11, .55); },                                             // the ukulele from the tune: somewhere new, a job done
+  chip() { if (!A) return; for (let i = 0; i < 4; i++) hiss('highpass', R(2600, 4200), 1800, .035, .2, 1, i * .045 + R(0, .015)); bell(2093, .2, .13, .7); },    // a crunch, and the bell on the counter
+  tram() { if (!A) return; bell(880, 0, .2, 1.1); bell(880, .26, .17, 1.3); },                                                                 // old Brisbane: two dings to go
+  paid() { if (!A) return; for (const at of [0, .13]) { tone('sine', 1975, 1975, .075, .16, at); tone('square', 1975, 1975, .06, .018, at); } },      // approved
+  tapOn() { if (!A) return; tone('sine', 1480, 1480, .13, .17); tone('square', 1480, 1480, .1, .02); },                                         // go card
+  tock() { A && tone('square', 980, 960, .02, .07); },                                                                                       // waiting at the lights
+  walk() { if (!A) return; tone('square', 1900, 420, .13, .09); tone('sine', 1900, 420, .13, .14); for (let i = 0; i < 9; i++) tone('square', 980, 960, .02, .07, .2 + i * .085); },  // and the green man
+  carol() { if (!A) return; pipe([[0, 980], [.1, 1390], [.2, 1240]], .1); pipe([[0, 1240], [.24, 880]], .09, .24, 60); pipe([[0, 1110], [.09, 1660], [.3, 1480]], .105, .54); pipe([[0, 1480], [.18, 1180], [.42, 1320]], .08, .88, 45); },   // a magpie, pleased: a new level, a boss sent packing
+  build() { if (!A) return; for (const at of [0, .19, .36]) { tone('triangle', R(300, 360), 170, .06, .3, at); hiss('bandpass', 2300, 1500, .03, .22, 3, at); } strum([0, 4, 7, 12], .6, .1, .5); },
+  unlock() { if (!A) return; tone('triangle', 420, 240, .05, .24); hiss('bandpass', 3000, 1800, .03, .24, 5); tone('triangle', 300, 150, .07, .3, .15); for (let i = 0; i < 7; i++) tone('sawtooth', 210 + i * 26, 236 + i * 26, .05, .035, .3 + i * .05); hiss('lowpass', 1800, 260, .3, .42, 1, .72); tone('triangle', 196, 160, .3, .2, .72); },
+  esky() { if (!A) return; for (const at of [0, .2, .34]) { hiss('highpass', 2600, 6500, .16, .2, 1, at); tone('square', 900, 300, .018, .1, at); } strum([-7, 0, 5, 9], .5, .11, .3); strum([-5, 2, 7, 11], .68, .11, .3); strum([0, 4, 7, 12], .86, .13, .8); },  // cans opening, somebody has a ukulele
+  treasure() { if (!A) return; sfx.carol(); pipe([[0, 740], [.3, 1110], [.7, 990]], .08, .3, 30); pipe([[0, 1660], [.12, 1980], [.5, 1320]], .09, 1.3, 50); },                 // both magpies. Hardly ever
+  power() { if (!A) return; hiss('bandpass', 380, 3600, .34, .22, 1.4); tone('sine', 240, 960, .3, .2); tone('triangle', 960, 720, .12, .1, .3); },
   laugh() { if (!A) return; for (let i = 0; i < 9; i++) { const f = 380 + 260 * Math.sin(i / 8 * 3.1); tone('sawtooth', f * 1.25, f * .8, .075, .07, i * .1); tone('triangle', f * 2.1, f * 1.5, .06, .06, i * .1); } },
   whoosh() { A && hiss('bandpass', 420, 2200, .32, .28, .9); },
   fade() { A && [784, 523].forEach((f, i) => tone('triangle', f, f * .9, .14, .12, i * .1)); },
-  goal() { A && [659, 784, 988].forEach((f, i) => tone('triangle', f, f, .3, .16, i * .1)); },
   blower() { A && hiss('bandpass', 620, 760, .3, .13, 2.5); },
   beep(bus) { if (!A) return; const f = bus ? 233 : 392; for (const [at, d] of bus ? [[0, .5]] : [[0, .12], [.17, .22]]) for (const k of [1, 1.26]) tone('square', f * k, f * k * .99, d, .055, at); }, horn() { if (!A) return; for (const f of [116, 147, 174]) tone('sawtooth', f, f * .98, 1.1, .08); },
   skid(k = 1) { if (!A) return; k = Math.max(.1, k); hiss('bandpass', 1500, 900, 1.1, .3 * k, 9); hiss('bandpass', 2300, 1500, .9, .12 * k, 12, .05); tone('sawtooth', 70, 160, 1, .1 * k); }, doof(k = 1) { if (!A) return; k = Math.max(.05, k); tone('sine', 150, 48, .17, .5 * k); tone('triangle', 95, 55, .1, .2 * k); hiss('highpass', 7000, 6000, .03, .05 * k, 1, .23); },
@@ -50,7 +65,7 @@ export const sfx = {
   ui() { A && tone('triangle', 520, 780, .08, .14); },
   parry(n = 1) { if (!A) return; const k = Math.min(8, n - 1), f = 784 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][k] / 12); tone("triangle", f, f * 1.01, .3, .24); tone("sine", f * 2, f * 2, .22, .12); tone("square", 180, 90, .06, .14); hiss("highpass", 4000, 7000, .09, .2); }, tink() { A && tone("triangle", 1500, 1300, .07, .12); },
   tick() { A && tone('square', 1100, 1000, .035, .05); },
-  over() { A && [784, 659, 523, 392].forEach((f, i) => tone('triangle', f, f * .99, .4, .17, i * .16)); },
+  over() { if (!A) return; for (let i = 0; i < 7; i++) { const f = 430 - i * 38, at = i * (.13 + i * .008); tone('sawtooth', f * 1.25, f * .8, .1, .06, at); tone('triangle', f * 2.1, f * 1.5, .08, .06, at); } },   // a kookaburra saw that
 };
 // a lazy ukulele-ish loop, scheduled a beat ahead
 const CH = [[0, 4, 7, 9], [-3, 0, 4, 7], [-7, 0, 5, 9], [-5, 2, 7, 11]], BASS = [-24, -27, -31, -29], MEL = [7, null, 9, 12, null, 9, 7, null, 4, null, 7, 9, null, 7, 4, 2, 9, null, 12, 14, null, 12, 9, null, 11, null, 7, 11, 14, null, 11, 7];
