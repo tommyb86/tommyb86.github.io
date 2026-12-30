@@ -1,25 +1,25 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=64';
-import { makeStadium } from './stadium.js?v=64';
-import { makeLandmarks } from './landmarks-a.js?v=64';
-import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=64';
-import { makeSlides } from './slides.js?v=64';
-import { makeRail } from './rail.js?v=64';
-import { guide } from './guide.js?v=64';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=64';
-import * as MD from './models.js?v=64';
-import { carKinds, dogGeo, stillGeo, BED } from './cars.js?v=64';
-import { makeHud } from './hud.js?v=64';
-import { PLACES, RUNS } from './places.js?v=64';
-import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=64';
-import { KINDS, makeMate, headOf } from './mates.js?v=64';
-import { makeScrap } from './scrap.js?v=64';
-import { makeMall } from './mall.js?v=64';
-import { makeTricks } from './tricks.js?v=64';
-import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=64';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=64';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, stormSound } from './audio.js?v=64';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=65';
+import { makeStadium } from './stadium.js?v=65';
+import { makeLandmarks } from './landmarks-a.js?v=65';
+import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=65';
+import { makeSlides } from './slides.js?v=65';
+import { makeRail } from './rail.js?v=65';
+import { guide } from './guide.js?v=65';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=65';
+import * as MD from './models.js?v=65';
+import { carKinds, dogGeo, stillGeo, BED } from './cars.js?v=65';
+import { makeHud } from './hud.js?v=65';
+import { PLACES, RUNS } from './places.js?v=65';
+import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=65';
+import { KINDS, makeMate, headOf } from './mates.js?v=65';
+import { makeScrap } from './scrap.js?v=65';
+import { makeMall } from './mall.js?v=65';
+import { makeTricks } from './tricks.js?v=65';
+import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=65';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=65';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, stormSound } from './audio.js?v=65';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -27,7 +27,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 64; // shown on the pause screen, and compared with the page on the server
+const VER = 65; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -61,7 +61,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=64'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=65'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(trimFar(ov), scene, k => getJSON('tiles/' + k + '.json').then(d => trimTile(k, d))); hud.bakeMap(city);
