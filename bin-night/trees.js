@@ -1,8 +1,8 @@
 // Three birds to be. Every move still comes with its level; the points go into a tree and change how you play.
 // There are points for one tree and a good look at a second. Each bird remembers how you spent them, and you swap at your nest.
 import * as THREE from 'three';
-import { garboGeo } from './cars.js?v=63';
-import { MAXLV } from './rpg.js?v=63';
+import { garboGeo } from './cars.js?v=64';
+import { MAXLV } from './rpg.js?v=64';
 
 // the levels each move turns up at, and gets better at. One thing every level, all the way up
 export const COMES = { wing: [2, 10, 21], beak: [3, 12, 24], lungs: [4, 13, 27], gut: [5, 15, 30], eyes: [7, 17, 33], feet: [42, 45, 50], hand: [52, 55, 59], straw: [6, 9], warm: [8, 19], sling: [11, 22], surf: [14, 25], boom: [16, 28], skim: [18, 31], swoop: [20, 34], nose: [23, 36], flock: [26, 37], gust: [29, 38], night: [32, 39], kite: [35, 40], hitch: [41, 44], bomb: [43, 47], bowl: [46, 49], possum: [48, 54], shark: [51, 57], toll: [53, 58], gnome: [56, 60] };

@@ -1,25 +1,25 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=63';
-import { makeStadium } from './stadium.js?v=63';
-import { makeLandmarks } from './landmarks-a.js?v=63';
-import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=63';
-import { makeSlides } from './slides.js?v=63';
-import { makeRail } from './rail.js?v=63';
-import { guide } from './guide.js?v=63';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=63';
-import * as MD from './models.js?v=63';
-import { carKinds, dogGeo, BED } from './cars.js?v=63';
-import { makeHud } from './hud.js?v=63';
-import { PLACES, RUNS } from './places.js?v=63';
-import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=63';
-import { KINDS, makeMate, headOf } from './mates.js?v=63';
-import { makeScrap } from './scrap.js?v=63';
-import { makeMall } from './mall.js?v=63';
-import { makeTricks } from './tricks.js?v=63';
-import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=63';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=63';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, stormSound } from './audio.js?v=63';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=64';
+import { makeStadium } from './stadium.js?v=64';
+import { makeLandmarks } from './landmarks-a.js?v=64';
+import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=64';
+import { makeSlides } from './slides.js?v=64';
+import { makeRail } from './rail.js?v=64';
+import { guide } from './guide.js?v=64';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=64';
+import * as MD from './models.js?v=64';
+import { carKinds, dogGeo, BED } from './cars.js?v=64';
+import { makeHud } from './hud.js?v=64';
+import { PLACES, RUNS } from './places.js?v=64';
+import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=64';
+import { KINDS, makeMate, headOf } from './mates.js?v=64';
+import { makeScrap } from './scrap.js?v=64';
+import { makeMall } from './mall.js?v=64';
+import { makeTricks } from './tricks.js?v=64';
+import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=64';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=64';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, stormSound } from './audio.js?v=64';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -27,7 +27,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 63; // shown on the pause screen, and compared with the page on the server
+const VER = 64; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -61,7 +61,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=63'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=64'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(trimFar(ov), scene, k => getJSON('tiles/' + k + '.json').then(d => trimTile(k, d))); hud.bakeMap(city);
@@ -430,12 +430,13 @@ function press(id) { if (G.mode === 'play') { if (id === 'pause') { G.mode = 'pa
   if (id === 'key') { G.key = !G.key; sfx.ui(); return; } if (id === 'way') { G.way = G.sel; G.mode = 'play'; sfx.ui(); return; } if (id === 'fly') { startAudio(); sfx.whoosh(); G.score = S.crumbs; return travel(G.sel); } if (id === 'zin' || id === 'zout') { MV.s = clamp(MV.s * (id === 'zin' ? 1.7 : 1 / 1.7), .03, 1.6); return; } }
 function home() { DN.off?.(); if (G.run) G.run = null; save(); calm(); if (P.carry) letGo(); G.mode = 'title'; Object.assign(P, { x: START.x, y: START.y + 1.1, z: START.z, vx: 0, vy: 0, vz: 0, air: false, yaw: 2.5 }); for (const b of homeBins) b.fall = 0; for (const p of folk) free0(p); refresh(P.x, P.z, true); }
 hudCv.addEventListener('pointerdown', e => { e.preventDefault(); touch = e.pointerType !== 'mouse'; try { hudCv.setPointerCapture(e.pointerId); } catch {} startAudio(); const x = e.clientX, y = e.clientY, id = hud.at(x, y); const q = { id, x, y, sx: x, sy: y }; ptr.set(e.pointerId, q);
-  if (G.mode !== 'play') { menuDn = id; pinch = 0; return; } if (id) { dn[id] = true; press(id); return; }
+  if (G.mode !== 'play') { menuDn = id; pinch = 0; return; } q.pl = true; if (id) { dn[id] = true; press(id); return; }
   const al = hud.alertAt(x, y), stick = touch && x < hud.w * .5 && y > hud.h * .35 && !joy; if (al && !stick) { q.al = al; G.sw = { id: al, dx: 0, dy: 0 }; return; } if (al) q.tapAl = [al, performance.now()];
   if (stick) { joy = { p: e.pointerId, x, y, dx: 0, dy: 0 }; q.joy = true; } else { look = q; } });
 hudCv.addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) return; const mx = e.clientX - q.x, my = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; if (G.mode === 'map') { const o = [...ptr.values()]; if (o.length > 1) { const d = Math.hypot(o[0].x - o[1].x, o[0].y - o[1].y); if (pinch) MV.s = clamp(MV.s * d / pinch, .03, 1.6); pinch = d; q.moved = true; } else { MV.x = clamp(MV.x - mx / MV.s, city.box[0], city.pieces.at(-1).X1); MV.z = clamp(MV.z - my / MV.s, city.box[1], city.box[3]); } if (Math.hypot(q.x - q.sx, q.y - q.sy) > 9) q.moved = true; return; } if (G.mode === 'guide' && Math.abs(q.x - q.sx) > 12) q.moved = true;
   if (q.al) { if (G.sw) { G.sw.dx = q.x - q.sx; G.sw.dy = q.y - q.sy; } return; } if (q.joy && joy) { let dx = (q.x - joy.x) / 46, dy = (q.y - joy.y) / 46; const l = Math.hypot(dx, dy); if (l > 1) { if (l > 1.5) { joy.x += (dx - dx / l * 1.5) * 46; joy.y += (dy - dy / l * 1.5) * 46; } dx /= l; dy /= l; } joy.dx = dx; joy.dy = dy; } else if (look === q && G.mode === 'play') { cam.yaw -= mx * .0062; cam.pit = clamp(cam.pit + my * .004, -.35, 1.1); cam.free = 1.6; } });
-const upP = e => { startAudio(); /* iPhones only unlock sound as the finger lifts */ const q = ptr.get(e.pointerId); if (!q) return; ptr.delete(e.pointerId); pinch = 0; const far = Math.hypot(q.x - q.sx, q.y - q.sy); if (q.al) { if (e.type === 'pointerup' && (far > 28 || far < 9)) shoo(q.al, q.x - q.sx, q.y - q.sy); else G.sw = null; return; } if (q.tapAl && far < 9 && e.type === 'pointerup' && performance.now() - q.tapAl[1] < 260) shoo(q.tapAl[0], 0, 0); if (q.joy) joy = null; if (look === q) look = null; if (q.id) dn[q.id] = false; if (G.mode !== 'play' && e.type === 'pointerup' && !q.moved) { const id = hud.at(q.x, q.y); if (id && id === menuDn) press(id); else if (!id && G.mode === 'map') pickOnMap(q.x, q.y); } if (G.mode === 'guide' && G.gd >= 0 && e.type === 'pointerup' && Math.abs(q.x - q.sx) > 50) press(q.x < q.sx ? 'gnext' : 'gprev'); menuDn = null; };
+const upP = e => { startAudio(); /* iPhones only unlock sound as the finger lifts */ const q = ptr.get(e.pointerId); if (!q) return; ptr.delete(e.pointerId); pinch = 0; const far = Math.hypot(q.x - q.sx, q.y - q.sy); if (q.al) { if (e.type === 'pointerup' && (far > 28 || far < 9)) shoo(q.al, q.x - q.sx, q.y - q.sy); else G.sw = null; return; } if (q.tapAl && far < 9 && e.type === 'pointerup' && performance.now() - q.tapAl[1] < 260) shoo(q.tapAl[0], 0, 0); if (q.joy) joy = null; if (look === q) look = null; if (q.id) dn[q.id] = false; if (G.mode !== 'play' && e.type === 'pointerup' && !q.moved && !q.pl) { // not the finger that opened the map: it isn't choosing a spot on it
+      const id = hud.at(q.x, q.y); if (id && id === menuDn) press(id); else if (!id && G.mode === 'map') pickOnMap(q.x, q.y); } if (G.mode === 'guide' && G.gd >= 0 && e.type === 'pointerup' && Math.abs(q.x - q.sx) > 50) press(q.x < q.sx ? 'gnext' : 'gprev'); menuDn = null; };
 hudCv.addEventListener('pointerup', upP); hudCv.addEventListener('pointercancel', upP); hudCv.addEventListener('wheel', e => { e.preventDefault(); if (G.mode === 'map') MV.s = clamp(MV.s * Math.exp(-e.deltaY * .0015), .03, 1.6); }, { passive: false });
 // send an alert off the screen the way it was swiped; a tap sends it up. A tip you've sent away counts as read
 function shoo(id, dx, dy) { const l = Math.hypot(dx, dy); G.sw = { id, dx, dy, ux: l > 9 ? dx / l : 0, uy: l > 9 ? dy / l : -1, go: .22 }; sfx.step(); }
