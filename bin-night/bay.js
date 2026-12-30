@@ -1,7 +1,7 @@
 // The bay: Murarrie out to Manly. The small facts that are always needed live here, so your turf and finds count without loading the map.
 import * as THREE from 'three';
-import { Mesher, U, WATER } from './city.js?v=56';
-import { tint } from './models.js?v=56';
+import { Mesher, U, WATER } from './city.js?v=57';
+import { tint } from './models.js?v=57';
 
 // each new suburb: where its flag stands, who holds it to begin with, and how strong they are
 export const BAYTURF = {'Belmont': [10550, 2050, 'lorikeet', 1], 'Birkdale': [16550, 2450, null, 0], 'Carina': [7350, 1550, 'lorikeet', 3], 'Carindale': [8850, 2550, 'lorikeet', 2], 'Gumdale': [12950, 2350, null, 0], 'Hemmant': [10550, -2950, 'pigeon', 2], 'Lota': [16150, -550, 'pelican', 1], 'Lytton': [12250, -5050, 'pelican', 2], 'Manly': [15850, -1950, 'pelican', 3], 'Manly West': [14050, -750, 'cockatoo', 1], 'Murarrie': [8350, -2350, null, 0], 'Pinkenba': [8850, -5050, 'pigeon', 1], 'Port of Brisbane': [14450, -5750, 'pelican', 3], 'Ransome': [15550, 1450, null, 0], 'Tingalpa': [10150, 50, 'lorikeet', 1], 'Wakerley': [13250, 1050, null, 0], 'Wynnum': [14750, -3550, 'pelican', 2], 'Wynnum West': [12650, -2350, null, 0]};
