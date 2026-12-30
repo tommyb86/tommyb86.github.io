@@ -9,9 +9,9 @@ export const guide = v => [
     ['spot', `Tap a place you've found on the map, then "Go there now", and you're there.`]] },
   { k: 'eat', name: 'Eating', ic: '#peck', L: [
     ['#peck', `Peck a bin ${v.pecks > 1 ? v.pecks + ' times' : 'once'} to tip it, then walk over whatever falls out.`],
-    ['#honk', 'Honk near people and they drop their lunch. Get close and you can pinch it.'],
+    ['#honk', 'Honk near people and they drop their lunch. Get close and you can pinch it straight out of their hands.'],
     ['#x', `Eat something different each time and your combo climbs, up to ×${v.combo}. The same thing twice and it won't.`],
-    ['#crumb', 'Crumbs count twice. They raise your level, and they fill your pantry to spend.']] },
+    ['#crumb', 'Every crumb raises your level and goes in your pantry, so spending never sets you back.']] },
   { k: 'level', name: 'Levels and styles', ic: 'boss', L: [
     ['boss', 'Every level brings a new move or makes one better. Tap your level at the top, then Moves, to see them all.'],
     ['#plus', `Every level gives you a point too. Spend it in one of three trees: ${v.trees[0]}, ${v.trees[1]} or ${v.trees[2]}.`],
@@ -25,7 +25,7 @@ export const guide = v => [
     ['talk', `Gran at South Bank goes first. After her, ${v.voters} more locals have a job for you.`, '!'],
     ['#plus', `Every job is a vote. Get ${v.votes} and you can be Lord Mayor of Bins.`],
     ['#hat', 'Some jobs pay in hats, and every hat does something.'],
-    ['talk', 'After that, they always have an odd job going. Some are very odd.']] },
+    ['talk', 'After that, they always have an odd job going.']] },
   { k: 'bazza', name: 'Bazza and the council', ic: 'warn', L: [
     ['warn', 'Tipping and pinching fill the Ruckus bar. When it\'s full, Bazza comes with his leaf blower.'],
     ['#flap', `Get ${v.away} metres away or ${v.up} metres up and he gives up. Don't get blown over and you're paid for it.`],
@@ -49,7 +49,7 @@ export const guide = v => [
     ['#plus', 'Wear two that match and you get a bonus as well.'],
     ['#use', 'Some gear gives you a Use button. It needs a rest after each go.']] },
   { k: 'lock', name: 'Locked bins', ic: 'lock', lv: v.lock, L: [
-    ['lock', 'See a glint? Land beside it and tap Pick. It holds loot, or something very Brisbane.'],
+    ['lock', 'See a glint? Land beside it and tap Pick. There\'s gear in there, or something somebody chucked out in 1998.'],
     ['#stick', `Turn ${v.touch ? 'the stick' : 'with A and D'} until your beak goes green, then ${v.touch ? 'tap Click' : 'press E'}. Three clicks opens it.`],
     ['warn', `Slip ${v.slips} times and it jams for a bit. Every slip makes a ruckus.`],
     ['#plus', `Open more and you can pick harder ones. They lock again after ${v.relock} hours.`]] },
