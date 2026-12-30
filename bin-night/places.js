@@ -24,7 +24,7 @@ export const PLACES = [
   ['mill', 'The Old Windmill', -92, -859, 60, 'Built by convicts in 1828, and the oldest building still standing in Queensland.'],
   ['anzac', 'Anzac Square', 263, -772, 50, 'A quiet place. Even you walk softly here.'],
   ['roma', 'Roma Street Parkland', -559, -1221, 130, 'There\'s a wedding by the lake most Saturdays, and nobody is watching the esky.'],
-  ['suncorp', 'Suncorp Stadium', -1424, -974, 120, 'On Origin night all of Caxton Street walks down here in maroon, and half of them are carrying a pie.'],
+  ['suncorp', 'Suncorp Stadium', -1424, -974, 120, 'On Origin night all of Caxton Street walks down here in maroon, half of it carrying a pie.'],
   ['brewery', 'XXXX Brewery', -1853, -710, 80, 'The smell is free.'],
   ['hsw', 'Howard Smith Wharves', 1280, -1151, 80, 'Tables right on the water, under the bridge. Come in low from the river side and they don\'t see you.'],
   ['china', 'Chinatown Mall', 959, -1651, 60, 'Dumplings, if you are quick.'],
