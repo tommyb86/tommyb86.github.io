@@ -1,7 +1,7 @@
 // Three Brisbane landmarks built here in code: the XXXX Brewery at Milton, the Powerhouse at New Farm and the Regatta Hotel at Toowong.
 // Outlines come from the map. Whatever is drawn as something to stand on is also handed to the city as a solid, from the same numbers.
 import * as THREE from 'three';
-import { U, NOISE, Mesher } from './city.js?v=60';
+import { U, NOISE, Mesher } from './city.js?v=61';
 
 // the plain blocks the map had here: gone from the close-up tiles, and from the far view (only the brewery's tanks were tall enough for that)
 const OLD = { '2_-1': b => b.n === 'Brisbane Powerhouse', '-3_1': b => b.n === 'Regatta Hotel', '-2_-1': b => b.h === 200 && b.p.length < 30 || b.h === 120 && b.p.length === 20 || [131, 125, 138].includes(b.g) && b.p.length > 11 && b.h > 90 && b.h < 107 };

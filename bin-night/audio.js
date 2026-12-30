@@ -4,7 +4,8 @@ try { muted = localStorage.getItem('binnight.mute') === '1'; } catch {}
 export const isMuted = () => muted;
 export function setMuted(v) { muted = v; try { localStorage.setItem('binnight.mute', v ? '1' : '0'); } catch {} if (A) out.gain.setTargetAtTime(v ? 0 : .8, A.currentTime, .03); }
 export function startAudio() {           // must be called from a tap
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return; if (A) { if (A.state !== 'running') A.resume(); return; }
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
+  if (A) { const w = performance.now(), going = A.state === 'running' && A.currentTime !== seen; if (going || !stuck) { seen = A.currentTime; stuck = going ? 0 : w; if (A.state !== 'running') A.resume()?.catch?.(() => {}); return; } if (w - stuck < 700) return; drop(); }
   A = new AC(); out = A.createGain(); out.gain.value = muted ? 0 : .8; const c = A.createDynamicsCompressor(); out.connect(c); c.connect(A.destination);
   nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   music = A.createGain(); music.gain.value = .16; music.connect(out);
@@ -16,7 +17,9 @@ export function startAudio() {           // must be called from a tap
 // rain and hail: one soft roar, louder in the open than under cover
 let rain = null; export function stormSound(k, hail, dry) { if (!A) return; if (!rain) { if (k < .02) return; const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), h = A.createBufferSource(), hb = A.createBiquadFilter(), hg = A.createGain(); s.buffer = h.buffer = nb; s.loop = h.loop = true; h.playbackRate.value = .7; b.type = 'lowpass'; hb.type = 'bandpass'; hb.frequency.value = 3400; hb.Q.value = .7; g.gain.value = hg.gain.value = 0; s.connect(b).connect(g).connect(out); h.connect(hb).connect(hg).connect(out); s.start(); h.start(); rain = { b, g, hg }; }
   const t = A.currentTime; rain.g.gain.setTargetAtTime(k * (dry ? .1 : .17), t, .3); rain.b.frequency.setTargetAtTime(dry ? 700 : 1700, t, .3); rain.hg.gain.setTargetAtTime(hail * (dry ? .05 : .13), t, .3); amb.gain.setTargetAtTime(1 - k * .8, t, .5); }
-export const suspend = () => A && A.suspend && A.suspend(), resume = () => A && A.resume && A.resume();
+// An iPhone can hand back a sound engine that says it's running and plays nothing. So leaving the page throws it away, and the next tap makes a new one.
+let seen = -1, stuck = 0; function drop() { const o = A; A = null; rain = null; nx = 0; seen = -1; stuck = 0; try { o?.close?.()?.catch?.(() => {}); } catch {} }
+export const suspend = drop;
 const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 function tone(type, f0, f1, d, v = .2, at = 0, dest = out) { const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, .008, v, d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
 function hiss(type, f0, f1, d, v = .2, q = 1, at = 0) { const t = A.currentTime + at, s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, .01, v, d); s.connect(b).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d + .1); }
@@ -27,7 +30,7 @@ function pipe(P, v, at = 0, shake = 0) { const t = A.currentTime + at, o = A.cre
 const strum = (c, at, v = .13, L = .5) => c.forEach((n, i) => tone('triangle', 523.25 * 2 ** (n / 12), 523.25 * 2 ** (n / 12), L, v, at + i * .016)), bell = (f, at, v = .16, L = .9) => { for (const [k, a] of [[1, 1], [2.76, .45], [5.4, .2]]) tone('sine', f * k, f * k, L / k ** .6, v * a, at); };
 export const sfx = {
   honk() { if (!A) return; const t = A.currentTime, f = R(.92, 1.08); for (const [at, d] of [[0, .17], [.2, .26]]) { const o = A.createOscillator(), p = A.createOscillator(), b = A.createBiquadFilter(), g = A.createGain(), m = A.createGain(); o.type = 'sawtooth'; p.type = 'square'; o.frequency.setValueAtTime(255 * f, t + at); o.frequency.linearRampToValueAtTime(185 * f, t + at + d); p.frequency.value = 47; m.gain.value = 70; p.connect(m).connect(o.frequency); b.type = 'bandpass'; b.frequency.value = 900; b.Q.value = 1.6; env(g, t + at, .012, .75, d); o.connect(b).connect(g).connect(out); o.start(t + at); p.start(t + at); o.stop(t + at + d + .1); p.stop(t + at + d + .1); } },
-  flap() { A && hiss('bandpass', R(500, 650), 180, .16, .2, .8); },
+  flap() { A && hiss('lowpass', R(420, 520), 160, .2, .07, .5); },
   peck() { if (!A) return; tone('square', R(190, 230), 90, .07, .13); hiss('bandpass', 2200, 900, .05, .25, 3); tone('triangle', R(700, 860), 610, .16, .1); },
   crash() { if (!A) return; hiss('lowpass', 3000, 300, .45, .5); for (const [i, f] of [310, 467, 728, 1190].entries()) tone('triangle', f * R(.96, 1.04), f * .93, .5 - i * .07, .13); for (let i = 0; i < 5; i++) hiss('bandpass', R(1200, 4200), 900, .06, .22, 4, .08 + i * .06); },
   gulp(n = 0) { if (!A) return; tone('sine', 230 + n * 28, 620 + n * 40, .09, .26); tone('sine', 420 + n * 30, 180, .08, .16, .08); },

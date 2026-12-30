@@ -2,7 +2,7 @@
 // on a roof, afloat, on the road and on the footpath. On the ground they all live on the Peck button, only where it did nothing before,
 // and the button says which one it is. None of them starts by itself: each one needs its own press, or a dive you are still holding.
 import * as THREE from 'three';
-import { Mesher } from './city.js?v=60';
+import { Mesher } from './city.js?v=61';
 const C = h => new THREE.Color(h), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, BLUE = '#7fd4f4', GOLD = '#ffd96a';
 
 const YELL = ['There\'s a bird on the roof!', 'Get off! It\'s a lease!', 'I just had this detailed!', 'Not on the Parade! Everyone can see!', 'It\'s looking at me through the sunroof!', 'I\'m not a taxi!', 'Mum. Mum! It\'s on the car!', 'Is that covered by RACQ?', 'I\'ll go through the car wash. I will!'],
