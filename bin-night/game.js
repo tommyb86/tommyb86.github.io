@@ -1,25 +1,25 @@
 // Bin Night: you are a bin chicken, and all of inner Brisbane is yours to explore. Arcade runs are there when you want them.
 import * as THREE from 'three';
-import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=57';
-import { makeStadium } from './stadium.js?v=57';
-import { makeLandmarks } from './landmarks-a.js?v=57';
-import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=57';
-import { makeSlides } from './slides.js?v=57';
-import { makeRail } from './rail.js?v=57';
-import { guide } from './guide.js?v=57';
-import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=57';
-import * as MD from './models.js?v=57';
-import { carKinds, dogGeo, BED } from './cars.js?v=57';
-import { makeHud } from './hud.js?v=57';
-import { PLACES, RUNS } from './places.js?v=57';
-import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=57';
-import { KINDS, makeMate, headOf } from './mates.js?v=57';
-import { makeScrap } from './scrap.js?v=57';
-import { makeMall } from './mall.js?v=57';
-import { makeTricks } from './tricks.js?v=57';
-import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=57';
-import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=57';
-import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=57';
+import { buildCity, unpack, U, WATER, Mesher, NOISE } from './city.js?v=58';
+import { makeStadium } from './stadium.js?v=58';
+import { makeLandmarks } from './landmarks-a.js?v=58';
+import { makeLandmarksB, trimTile, trimFar } from './landmarks-b.js?v=58';
+import { makeSlides } from './slides.js?v=58';
+import { makeRail } from './rail.js?v=58';
+import { guide } from './guide.js?v=58';
+import { makeOld, OLD, BEAK, WAIT, CHAT } from './old.js?v=58';
+import * as MD from './models.js?v=58';
+import { carKinds, dogGeo, BED } from './cars.js?v=58';
+import { makeHud } from './hud.js?v=58';
+import { PLACES, RUNS } from './places.js?v=58';
+import { MORE, dearer, wasTo, OLDTOP, STATUE, statueAt, QUESTS, LOCALS, SKILLS, TALENTS, TRIALS, NESTS, FLOCK, JOBS, TAKEAWAY, feastCost, HATINFO, GANGS, startTurf, FMOVES, FRANKS, TIERS, GEAR, SETS, RARES, TALL, TAT, GRADES, LIDS, VOTES, MAXLV, levelOf, oldLevel, sumTo, needFor, titleOf, oddJob } from './rpg.js?v=58';
+import { KINDS, makeMate, headOf } from './mates.js?v=58';
+import { makeScrap } from './scrap.js?v=58';
+import { makeMall } from './mall.js?v=58';
+import { makeTricks } from './tricks.js?v=58';
+import { makeTrees, TREES as STYLES, COMES, NODE, FULL, GATE, bigKey } from './trees.js?v=58';
+import { BAYTURF, BAYNEXT, BAYCHIPS, BAYRING, gateway, makeBoats, makeMud } from './bay.js?v=58';
+import { sfx, startAudio, musicTick, isMuted, setMuted, suspend, resume, stormSound } from './audio.js?v=58';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -27,7 +27,7 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('binnight.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('binnight.' + k, JSON.stringify(v)); } catch {} } };
 
 // ---------- the renderer ----------
-const VER = 57; // shown on the pause screen, and compared with the page on the server
+const VER = 58; // shown on the pause screen, and compared with the page on the server
 const canvas = $('gl'), hudCv = $('hud');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', ...(globalThis.__glopt || {}) }); }
@@ -61,7 +61,7 @@ function light(p) { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0])
 const GL = [0x232c33, 0x3c4a49, 0x66756a, 0xc4d2d6].map(c => new THREE.Color(c)); function gloom(k) { scene.fog.near = lerp(700, 120, k); scene.fog.far = lerp(11000, 3800, k); if (k < .002) return; const n = 1 - U.n.value * .6, f = U.flash.value, t = new THREE.Color(), mix = (c, i) => c.lerp(t.copy(GL[i]).multiplyScalar(n), k * .86); mix(skyU.top.value, 0); mix(skyU.mid.value, 1); mix(skyU.low.value, 2); mix(scene.fog.color, 2); U.haze.value.copy(scene.fog.color); mix(U.sky.value, 1); sun.color.lerp(GL[3], k * .8); sun.intensity *= 1 - k * .8; hemi.color.lerp(GL[3], k * .7); hemi.intensity = hemi.intensity * (1 - k * .3) + f * 2.6; U.n.value = Math.max(U.n.value, k * .42); }
 
 // ---------- load the city ----------
-const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=57'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
+const say = s => { $('load').textContent = s; }, getJSON = async u => { const r = await fetch(u + '?v=58'); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 let ov; try { ov = unpack(await getJSON('city.json')); } catch (e) { say('The city did not load. Check your connection and reload.'); throw e; }
 say('Waking the ibis'); await new Promise(r => setTimeout(r, 30));
 const city = buildCity(trimFar(ov), scene, k => getJSON('tiles/' + k + '.json').then(d => trimTile(k, d))); hud.bakeMap(city);
@@ -250,7 +250,7 @@ const markI = inst(MD.markGeo(), MD.lam({ emissive: 0x5a3a00 }), 8), ringG = new
 for (const r of RUNS) if (r.type === 'ring') { r.pts = (ov.rings[r.k] || BAYRING).map(([x, y, z]) => ({ x, y, z })); const a = r.pts[0], b = r.pts[1], L = Math.hypot(b.x - a.x, b.z - a.z); r.sx = r.from?.[0] ?? a.x - (b.x - a.x) / L * 45; r.sz = r.from?.[1] ?? a.z - (b.z - a.z) / L * 45; r.x = r.mark?.[0] ?? r.sx; r.z = r.mark?.[1] ?? r.sz; r.yaw = r.from ? Math.atan2(a.x - r.sx, a.z - r.sz) : Math.atan2(b.x - a.x, b.z - a.z); }
 
 // ---------- what you have found, kept on this device ----------
-const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, gh: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0, hf: 0, gr: [], om: [], bk: null, rk: {}, lk: {}, pk: 0, noFl: 0, fc: 0, tin: 0, ts: null, tt: [{}, {}, {}], ts0: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
+const S = Object.assign({ places: [], chips: [], medals: {}, seen: [], pos: null, crumbs: 0, tut: 0, sky: 0, q: {}, sk: {}, hats: [], hat: null, pt: 0, home: null, ver: 0, dbl: 0, pan: 0, nst: 0, fe: [], tr: [], hello: 0, tf: {}, tft: 0, tg: {}, gh: {}, mv: {}, fb: {}, fh: [], fl: {}, ls: {}, bt: 4, sl: 0, hf: 0, gr: [], om: [], bk: null, rk: {}, lk: {}, pk: 0, noFl: 0, noCue: 0, fc: 0, tin: 0, ts: null, tt: [{}, {}, {}], ts0: 0 }, store.get('explore', {})); if (S.ver < 3) { S.seen = S.ver ? S.seen : S.seen.map(k => k + 28 * 44); S.ver = 3; }
 if (S.ver < 4) { if (S.crumbs > 0) { const o = oldLevel(S.crumbs); S.pan = Math.min(20000, Math.round(S.crumbs * .2)); S.crumbs = Math.round(sumTo(o.lv) + (o.lv < 15 ? o.f * needFor(o.lv + 1) : Math.min(o.over, needFor(16) * .5))); S.pt = (S.pt || 0) + (o.lv > 9 ? 2 : 1); S.hello = 1; } S.ver = 4; }
 if (S.ver < 5) { if (S.fe.length) S.meet = 1; S.ver = 5; }   // the ladder got longer: same level, same place on it
 // Levels go past 40 now. Every crumb earned at the old top still counts: a level's worth straight away, and Gran has kept the rest in a tin, which doubles what you earn until it's empty
@@ -415,7 +415,7 @@ const learnt = k => { skL.c = -1; sfx[k.startsWith('big') ? 'treasure' : 'power'
 const movePages = () => [SKILLS.filter(k => !k.lv || more40()), ...[0, 6, 12].map(i => TALENTS.slice(i, i > 11 ? 99 : i + 6)).slice(0, more40() ? 3 : 2)];
 function press(id) { if (G.mode === 'play') { if (id === 'pause') { G.mode = 'pause'; G.opt = false; sfx.ui(); } if (id === 'map' && !G.run && !DN.on) openMap(); if (id === 'bird' && !G.run && !DN.on) { G.mode = 'bird'; G.tab = free1() > 0 || S.ts === null ? 'style' : S.pan > 5999 ? 'nest' : 'jobs'; G.tv = S.ts; G.ts = null; G.swap = false; sfx.ui(); } if (id === 'peck') peck(); if (id === 'honk') honk(); if (id === 'use') useGear(); if (id === 'big') TR.use(); if (id === 'puton' && G.res?.loot?.k) { putOn(G.res.loot.k); sfx.power(); G.res.t = Math.max(G.res.t, G.res.l - .9); save(); } return; }
   if (id === 'guide') { startAudio(); sfx.ui(); G.gfrom = G.mode; G.mode = 'guide'; G.gd = -1; S.fl.gd = 1; dirty = 1; return; } if (G.mode === 'guide') { sfx.ui(); const n = guideNow().length; if (id === 'glist') G.gd = -1; else if (id === 'gnext') G.gd = Math.min(n - 1, G.gd + 1); else if (id === 'gprev') G.gd = Math.max(0, G.gd - 1); else if (id?.startsWith('g:')) G.gd = +id.slice(2); else if (G.gd >= 0) G.gd = -1; else G.mode = G.gfrom; return; }
-  if (id === 'play') return explore(); if (id === 'runs') { startAudio(); sfx.ui(); G.back = G.mode; G.mode = 'runs'; return; } if (id === 'opts' || id === 'optx') { G.opt = id === 'opts'; sfx.ui(); return; } if (id === 'vflock') { S.noFl = S.noFl ? 0 : 1; save(); sfx.ui(); return; } if (id === 'mute') { startAudio(); setMuted(!isMuted()); sfx.ui(); return; } if (id === 'perf') { perf.on = !perf.on; store.set('perf', perf.on); sfx.ui(); return; } if (id === 'reload') { save(); location.reload(); return; }
+  if (id === 'play') return explore(); if (id === 'runs') { startAudio(); sfx.ui(); G.back = G.mode; G.mode = 'runs'; return; } if (id === 'opts' || id === 'optx') { G.opt = id === 'opts'; sfx.ui(); return; } if (id === 'vflock') { S.noFl = S.noFl ? 0 : 1; save(); sfx.ui(); return; } if (id === 'cues') { S.noCue = S.noCue ? 0 : 1; save(); sfx.ui(); return; } if (id === 'mute') { startAudio(); setMuted(!isMuted()); sfx.ui(); return; } if (id === 'perf') { perf.on = !perf.on; store.set('perf', perf.on); sfx.ui(); return; } if (id === 'reload') { save(); location.reload(); return; }
   // starting over asks first. Once the save is gone nothing here may write it back: leaving the page saves too, and so does the game open in another tab
   if (id === 'wipe?' && G.mode === 'pause' && !G.run) { G.wipe = true; sfx.ui(); return; } if (id === 'wipe' && G.wipe && G.mode === 'pause') { gone = true; try { localStorage.removeItem('binnight.explore'); localStorage.removeItem('binnight.nest'); } catch {} location.reload(); return; } const w0 = G.wipe; G.wipe = false; if (id === 'keep' || (w0 && id === 'resume')) { sfx.ui(); return; } if (id === 'resume') { G.mode = 'play'; sfx.ui(); return; } if (id === 'sky') { S.sky = (S.sky + 1) % 4; save(); sfx.ui(); return; } if (G.mode === 'talk') { const t = G.talk; if (id === 'no' && t.feast) G.noFeast = t.feast.k; if (id === 'no' && t.post) G.noPost = t.post; if (id === 'yes') { G.mode = 'play'; G.talk = null; if (t.mem) { G.way = { x: t.mem.x, z: t.mem.z, k: 'mem:' + t.mem.k, name: t.mem.name }; sfx.goal(); } else if (t.dun) goIn(); else if (t.fight) startFight(); else if (t.post) post(t.post); else if (t.feast) feast(t.feast); else if (t.id) { claim(t.id); if (t.id === 'mayor') toast('Lord Mayor of Bins!', 'Every lid in Brisbane is open to you', 7); else if (t.id === 'first') hint('Nine more locals are marked on your map. Get 8 votes, then see Gran.', 8); } else if (t.take) { takeJob(t.take); sfx.goal(); } else sfx.ui(); } if (id === 'no') { G.mode = 'play'; G.talk = null; sfx.ui(); } return; }
   if (G.mode === 'bird') { if (id === 'close') { G.mode = 'play'; sfx.ui(); } if (id?.startsWith('tab:')) { G.tab = id.slice(4); if (G.tab === 'hats' && G.newg) { G.gp = GEAR[G.newg].on === 'head' ? 1 : 2; G.newg = null; } sfx.ui(); } if (G.tab === 'style') stylePress(id); if (id === 'tpage') { G.tp = ((G.tp || 0) + 1) % movePages().length; sfx.ui(); } if (id?.startsWith('buy:')) buy(id.slice(4)); if (id?.startsWith('hat:')) { const k = id.slice(4); if (S.bk === k) wearBack(null); else if (S.hat === k) wear(null); else putOn(k); sfx.ui(); save(); } if (id === 'gpage') { G.gp = ((G.gp || 0) + 1) % 3; sfx.ui(); } if (id?.startsWith('job:')) { const [, a, b] = id.split(':'); if (a === 't') { S.track = 'trial'; G.way = null; } else if (a === 'q') { S.track = b; G.way = null; } else { const n = npc[b]; G.way = { x: n.x, z: n.z, k: 'npc', name: n.name }; } G.mode = 'play'; sfx.goal(); save(); } return; }
@@ -940,7 +940,7 @@ function drawHud() { hud.begin(); const m = G.mode, tal = { nPlaces: found.size,
   if (m === 'map') return hud.bigMap({ ...tal, v: MV, seen, x: P.x, z: P.z, yaw: P.yaw, me: G.from !== 'title', places: PLACES.map(p => ({ ...p, got: found.has(p.k), fed: S.fe.includes(p.k) })), runs: RUNS.map(r => ({ ...r, m: S.medals[r.k]?.m || 0 })), nestAt: NEST, home: S.home, old: OLD.filter(o => omS.has(o.k) || G.way?.k === 'mem:' + o.k), locals: NPC.filter(npcOn).map(n => ({ x: n.x, z: n.z, name: n.name, hot: !!offer(n), due: !!dueAt(n) })), goal: trackT()?.to, owned: mine(), allTurf: NT, gangs: Object.values(TURF).filter(q => owner(q.n)).map(q => owner(q.n) === 'me' ? { x: q.x, z: q.z, css: MINE, me: true, safe: safe(q.n), n: guards(q.n), hurt: hurt(q.n) } : { x: q.x, z: q.z, css: GANGS[owner(q.n)].css, hq: q.hq }), raid: TW.raid && TURF[TW.raid.n], junk: JUNK.filter(t => !kept.has(t.k) && seen.has(Math.floor((t.z - city.box[1]) / 250) * 44 + Math.floor((t.x - city.box[0]) / 250))), dun: MD0.ok && { x: MD0.x, z: MD0.z, name: 'The mall, after closing' }, tall: WB.up && { x: WB.q.x, z: WB.q.z, name: TALL.name }, rare: RB.r && { x: RB.r.q.x, z: RB.r.q.z, name: RB.r.def.name }, sel: G.sel && { ...G.sel, got: G.sel.kind !== 'place' || found.has(G.sel.k) }, way: G.way, key: G.key, warm: sk('warm') > 0 });
   if (m === 'over') { const o = G.over; return hud.over({ name: o.d.name, m: o.m, value: showV(o.d, o.v), best: o.best, bestV: showV(o.d, o.bestV), prize: o.prize, rank: o.rank, med: o.d.med.map(v => showV(o.d, v)) }); }
   if (m === 'guide') return hud.guide({ pages: guideNow(), i: G.gd, lv: lv().lv, dn: menuDn, touch });
-  if (m === 'pause') return hud.pause({ ...tal, wipe: G.wipe, lost: `level ${lv().lv}, ${S.pan.toLocaleString('en-AU')} crumbs`, ver: VER, perf: perf.on, newer: perf.newer, run: !!G.run || DN.on, dun: DN.on, pts: free1(), canHome: !G.run, opt: G.opt && [{ id: 'mute', t: isMuted() ? 'Sound: off' : 'Sound: on' }, ...(G.run ? [] : [{ id: 'sky', t: ['Light: changes as you go', 'Light: afternoon', 'Light: sunset', 'Light: night'][S.sky] }]), { id: 'vflock', t: S.noFl ? 'Your flock: hidden' : 'Your flock: with you', note: S.noFl ? 'They only turn up for fights' : 'Tap to fly without them' }] });
+  if (m === 'pause') return hud.pause({ ...tal, wipe: G.wipe, lost: `level ${lv().lv}, ${S.pan.toLocaleString('en-AU')} crumbs`, ver: VER, perf: perf.on, newer: perf.newer, run: !!G.run || DN.on, dun: DN.on, pts: free1(), canHome: !G.run, opt: G.opt && [{ id: 'mute', t: isMuted() ? 'Sound: off' : 'Sound: on' }, ...(G.run ? [] : [{ id: 'sky', t: ['Light: changes as you go', 'Light: afternoon', 'Light: sunset', 'Light: night'][S.sky] }]), { id: 'vflock', t: S.noFl ? 'Your flock: hidden' : 'Your flock: with you', note: S.noFl ? 'They only turn up for fights' : 'Tap to fly without them' }, { id: 'cues', t: S.noCue ? 'Fight cues: until you get an A' : 'Fight cues: always on', note: S.noCue ? 'They stop once you get an A against a boss' : 'The ring and lit buttons show in every fight' }] });
   const pops = []; for (const q of G.pops) { const s = proj(q.wx, q.wy + q.t * (q.say ? .15 : 1.1), q.wz); if (!s.behind) pops.push({ ...q, x: s.x, y: s.y, a: 1 - q.t / q.l }); } if (F) for (let i = pops.length - 1; i > 0; i--) for (let j = i - 1; j >= 0; j--) if (Math.abs(pops[i].y - pops[j].y) < 26 && Math.abs(pops[i].x - pops[j].x) < 130) pops[j].a = Math.min(pops[j].a, .06);
   const marks = [], LIDC = '#ffc21a', mk = (k, q, col, p, r, s) => { marks.push({ k, x: q.x, z: q.z, col, p, r, s }); }, few = (k, L, col, R, n, p, r, s) => { for (const q of L.map(q => ({ q, d: Math.hypot(q.x - P.x, q.z - P.z) })).filter(o => o.d < R).sort((a, b) => a.d - b.d).slice(0, n)) mk(k, q.q, typeof col === 'function' ? col(q.q) : col, p, r, s?.(q.q)); }, r = G.run; let A = null, A2 = null; const D = q => Math.hypot(q.x - P.x, q.z - P.z); if (r) { if (r.def.pts) { const q = r.def.pts[r.i]; if (q) { A = { ...q, label: 'Go', col: '#ffc21a' }; for (const p of r.def.pts.slice(r.i, r.i + 4)) if (D(p) < 330) mk('aim', p, LIDC, 9, 4); } } }
   else { few('door', MD0.ok ? [MD0] : [], '#c79bff', 900, 1, 7, 6); if (WB.up) mk('boss', WB.q, LIDC, 8, 6.5); if (RB.r) mk('rare', RB.r.q, SILVER, 8, 6.5); mk('nest', NEST, '#b98a52', 4); if (S.home) few('home', [S.home], '#6fd0ff', 320, 1, 5);

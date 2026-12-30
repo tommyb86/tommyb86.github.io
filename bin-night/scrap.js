@@ -1,7 +1,7 @@
 // Turf fights: six bosses who each fight their own way, a peck that rewards timing, style, grades, and the moves you pick up.
 import * as THREE from 'three';
-import { makeMate } from './mates.js?v=57';
-import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=57';
+import { makeMate } from './mates.js?v=58';
+import { GANGS, FMOVES, FRANKS, GRADES, LIDS } from './rpg.js?v=58';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), damp = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 const ease2 = (x, v, w, dt) => { const e = Math.exp(-w * dt), t = (v + w * x) * dt; return [(x + t) * e, (v - w * t) * e]; };
@@ -135,8 +135,8 @@ export function makeScrap(X) {
         else { const d = Math.hypot(P.x - h.x, P.y + .5 - h.y, P.z - h.z); h.near = Math.min(h.near, d); if (d < .95) { h.dead = 1; hurt(h.d[0], h.d[2]); } else if (d > h.near + 3) { if (h.near < 2.4) slipped(b); h.dead = 1; } } if (h.t > 4 || (!h.mine && city.blocked(h.x, h.z, h.y))) h.dead = 1; if (!h.dead && nl < lids.length) { const m = lids[nl++]; m.visible = true; m.position.set(h.x, h.y, h.z); m.rotation.set(.25, G.wt * 17, 0); } }
       else if (h.k === 'poop') { const u = h.t / h.T, y = gnd(h.x, h.z); hoop(h.x, h.z, 0, 1.5 * (.35 + .65 * u), 0x2b0a17, .2 + .35 * u); if (Math.random() < .9) puff(h.x, h.y + (y - h.y) * u * u, h.z, 1, POOP, .1, .1); if (u >= 1) { h.dead = 1; puff(h.x, y + .1, h.z, 9, POOP, 2.6, 2.4); sfx.tick(); if (Math.hypot(P.x - h.x, P.z - h.z) < 1.5 && P.y - y < 2) hurt(P.x - h.x, P.z - h.z); } } }
     F.hz = F.hz.filter(h => !h.dead);
-    // which button is right, right now. Shown until you've earned an A against this boss; the first time, everything all but stops until you press it
-    F.lit = {}; F.cue = null; const lights = c.rare || (S.fb[c.g]?.[0] || 0) < 4; if (!F.over && !F.fin && P.stun <= 0) { const q = incoming(), w = windowOf(), ring = F.hz.find(h => h.k === 'ring' && !h.hi && !h.done && !(h.wait > 0) && Math.hypot(P.x - h.x, P.z - h.z) > h.r), rt = ring ? (Math.hypot(P.x - ring.x, P.z - ring.z) - ring.r) / ring.v : 9, near = Math.hypot(b.x - P.x, b.z - P.z);
+    // which button is right, right now. Always shown, unless Options says to stop once you've earned an A against this boss; the first time, everything all but stops until you press it
+    F.lit = {}; F.cue = null; const lights = !S.noCue || c.rare || (S.fb[c.g]?.[0] || 0) < 4; if (!F.over && !F.fin && P.stun <= 0) { const q = incoming(), w = windowOf(), ring = F.hz.find(h => h.k === 'ring' && !h.hi && !h.done && !(h.wait > 0) && Math.hypot(P.x - h.x, P.z - h.z) > h.r), rt = ring ? (Math.hypot(P.x - ring.x, P.z - ring.z) - ring.r) / ring.v : 9, near = Math.hypot(b.x - P.x, b.z - P.z);
       const L = { peck: q && q.t < w && !(q.f || q.h).miss && !F.rec ? 'now' : LOW.has(b.st) || c.shell?.go ? 'hit' : null, flap: rt < .34 && rt > .02 && P.y - gnd(P.x, P.z) < .8 ? 'now' : null, honk: F.rank > 3 ? 'fin' : open2honk(b) && F.honk <= 0 && near < 13 + sk('lungs') * 2 ? 'now' : null };
       if (L.flap && L.honk === 'now') L.honk = null;
       const calm = P.honkT <= 0 && P.peckT <= 0 && !F.rec && !F.dash && !(F.slow > 0) && !(F.stop > 0); let learn = q && q.t < sharp() - .04 && !F.rec && !S.fl.peck ? 'peck' : rt < .24 && L.flap && !S.fl.flap ? 'flap' : L.honk === 'now' && !S.fl.honk ? 'honk' : L.honk === 'fin' && !S.fl.fin && b.hp > 0 && (calm || F.teach?.k === 'fin') ? 'fin' : null; if (F.tx?.[learn]) learn = null;
