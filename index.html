@@ -7,110 +7,84 @@
   <meta name="description" content="Small projects, experiments and things I've built for fun." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+  <!-- App title typefaces, cut down to just the letters in the titles. A new app needs its letters added to text=. -->
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Cormorant+Garamond:wght@700&family=Fredoka:wght@600&family=Oswald:wght@700&family=Unbounded:wght@800&display=swap&text=ABCDEGHILNRSadeghilmnoprstyz" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=boska@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="slab">
+  <header class="masthead">
     <div class="container">
-      <a class="wordmark" href="/">Tom Bawden</a>
-      <a class="slab-link" href="https://github.com/tommyb86">GitHub</a>
+      <div>
+        <h1>Tom Bawden</h1>
+        <p class="lead">Small projects, experiments and things I’ve built for fun.</p>
+      </div>
+      <a class="text-link" href="https://github.com/tommyb86">GitHub</a>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="name">
-      <div class="container">
-        <div class="hero-text">
-          <h1 id="name">Tom Bawden</h1>
-          <p class="lead">Small projects, experiments and things I’ve built for fun.</p>
-          <p class="hero-actions"><a class="btn btn--primary" href="/ringside/">Open Ringside</a><a class="btn" href="https://github.com/tommyb86">GitHub</a></p>
-        </div>
-
-        <div class="sheet" aria-labelledby="projects">
-          <div class="sheet-head">
-            <h2 id="projects">Projects</h2>
+    <div class="container">
+      <!-- Apps are in alphabetical order. To add one: copy an <li>, set the href (= repo name), text and a 960x600
+           images/<name>.webp, then give it an .app--<name> line in style.css with its colours and title typeface. -->
+      <ul class="wall">
+        <li class="app app--azeroth-daily">
+          <div class="app-shot"><img src="images/azeroth-daily.webp" width="960" height="600" alt="A chapter page titled Welcome to Azeroth, under pale blue mountains" /></div>
+          <div class="app-body">
+            <h2><a href="/azeroth-daily/">Azeroth Daily</a></h2>
+            <p class="app-desc">Warcraft lore in daily doses. Short, beginner-friendly chapters told in the order events happened, one unlocked each day.</p>
+            <p class="app-tags">Reading, Markdown, static build</p>
           </div>
-          <div class="register-cols" aria-hidden="true"><span>No.</span><span>Project</span><span>Built with</span></div>
-          <ol class="register">
-            <!-- Add a project: copy this <li>, bump the number, and change the href (= repo name), title, description and tools.
-                 Newest goes first. -->
-            <li class="entry">
-              <span class="entry-no">06</span>
-              <div>
-                <h3><a href="/bin-night/">Bin Night</a></h3>
-                <p class="entry-desc">Explore Brisbane as a bin chicken. Fly over the real streets, hills and river, tip bins, pinch chips, take jobs from the local animals and become Lord Mayor of Bins.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Game</li><li>Three.js</li><li>Map data</li></ul>
-              </div>
-            </li>
-            <li class="entry">
-              <span class="entry-no">05</span>
-              <div>
-                <h3><a href="/little-bne/">Little BNE</a></h3>
-                <p class="entry-desc">A live 3D miniature of Brisbane Airport. Real flights land, taxi and take off; tap one to follow it or ride along in the cockpit.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Live data</li><li>Three.js</li><li>Vanilla JS</li></ul>
-              </div>
-            </li>
-            <li class="entry">
-              <span class="entry-no">04</span>
-              <div>
-                <h3><a href="/azeroth-daily/">Azeroth Daily</a></h3>
-                <p class="entry-desc">A micro dose of Warcraft lore every day. Short, beginner-friendly chapters told in the order events happened, from the Titans to the Worldsoul Saga, one unlocked each day.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Reading</li><li>Markdown</li><li>Static build</li></ul>
-              </div>
-            </li>
-            <li class="entry">
-              <span class="entry-no">03</span>
-              <div>
-                <h3><a href="/goldsmith/">Goldsmith</a></h3>
-                <p class="entry-desc">Gold making for WoW Forever. Scans every US auction house hourly for under-vendor buyouts, under-market snipes and cross-realm price gaps, and tells you what to craft, farm, flip and when to sell.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Data</li><li>GitHub Actions</li><li>Vanilla JS</li></ul>
-              </div>
-            </li>
-            <li class="entry">
-              <span class="entry-no">02</span>
-              <div>
-                <h3><a href="/comet-hop/">Comet Hop</a></h3>
-                <p class="entry-desc">One-tap space game. Slingshot a comet from planet to planet, chain bullseyes, grab power-ups, slip past moon-guarded boss planets and race a ghost of your best run on the daily sky.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Game</li><li>Canvas</li><li>Web Audio</li></ul>
-              </div>
-            </li>
-            <li class="entry">
-              <span class="entry-no">01</span>
-              <div>
-                <h3><a href="/ringside/">Ringside</a></h3>
-                <p class="entry-desc">Boxing fight simulator. Dream fights across every weight class and era, round by round, with an animated ring, judges’ scorecards and Corner Mode, where you call the shots between rounds.</p>
-              </div>
-              <div class="entry-built">
-                <span class="visually-hidden">Built with</span>
-                <ul><li>Simulation</li><li>Canvas</li><li>Vanilla JS</li></ul>
-              </div>
-            </li>
-          </ol>
-          <p class="sheet-foot">Newest first.</p>
-        </div>
-      </div>
-    </section>
+        </li>
+        <li class="app app--bin-night">
+          <div class="app-shot"><img src="images/bin-night.webp" width="960" height="600" alt="An ibis standing on a bin lid by the Brisbane River at dusk" /></div>
+          <div class="app-body">
+            <h2><a href="/bin-night/">Bin Night</a></h2>
+            <p class="app-desc">Explore Brisbane as a bin chicken. Fly over the real streets and river, tip bins, pinch chips and become Lord Mayor of Bins.</p>
+            <p class="app-tags">Game, Three.js, map data</p>
+          </div>
+        </li>
+        <li class="app app--comet-hop">
+          <div class="app-shot"><img src="images/comet-hop.webp" width="960" height="600" alt="A comet orbiting a blue planet, with a pink planet ahead" /></div>
+          <div class="app-body">
+            <h2><a href="/comet-hop/">Comet Hop</a></h2>
+            <p class="app-desc">One-tap space game. Slingshot a comet from planet to planet, chain bullseyes and race a ghost of your best run.</p>
+            <p class="app-tags">Game, Canvas, Web Audio</p>
+          </div>
+        </li>
+        <li class="app app--goldsmith">
+          <div class="app-shot"><img src="images/goldsmith.webp" width="960" height="600" alt="A table of the best ways to make gold right now" loading="lazy" /></div>
+          <div class="app-body">
+            <h2><a href="/goldsmith/">Goldsmith</a></h2>
+            <p class="app-desc">Gold making for WoW Forever. Scans every US auction house hourly and tells you what to craft, farm, flip and sell.</p>
+            <p class="app-tags">Data, GitHub Actions, vanilla JS</p>
+          </div>
+        </li>
+        <li class="app app--little-bne">
+          <div class="app-shot"><img src="images/little-bne.webp" width="960" height="600" alt="Brisbane Airport’s terminals and runway from above, in miniature" loading="lazy" /></div>
+          <div class="app-body">
+            <h2><a href="/little-bne/">Little BNE</a></h2>
+            <p class="app-desc">A live 3D miniature of Brisbane Airport. Real flights land, taxi and take off. Tap one to follow it or ride in the cockpit.</p>
+            <p class="app-tags">Live data, Three.js, vanilla JS</p>
+          </div>
+        </li>
+        <li class="app app--ringside">
+          <div class="app-shot"><img src="images/ringside.webp" width="960" height="600" alt="Two boxers trading punches in an animated ring" loading="lazy" /></div>
+          <div class="app-body">
+            <h2><a href="/ringside/">Ringside</a></h2>
+            <p class="app-desc">Boxing fight simulator. Dream fights across every weight class and era, or take a corner and call the shots between rounds.</p>
+            <p class="app-tags">Simulation, Canvas, vanilla JS</p>
+          </div>
+        </li>
+      </ul>
+    </div>
   </main>
 
   <footer class="close">
     <div class="container">
-      <span class="signoff">tombawden.dev</span>
+      <span>tombawden.dev</span>
+      <span>Map data in the Bin Night and Little BNE pictures © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
     </div>
   </footer>
 </body>
