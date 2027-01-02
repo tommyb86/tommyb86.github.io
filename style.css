@@ -31,6 +31,7 @@
 .app--bin-night     { --ground: #ffc21a; --ink: #2b0a1f; --title-font: 400 1.75rem/1.1 "Bowlby One", sans-serif; }
 .app--comet-hop     { --ground: #1b1546; --ink: #ebe8ff; --title: #ffd27a; --title-font: 800 1.625rem/1.1 "Unbounded", sans-serif; }
 .app--goldsmith     { --ground: #24130a; --ink: #f4e8d8; --title: #f2bb45; --title-font: 500 2.125rem/1.1 "Boska", Georgia, serif; }
+.app--leftovers     { --ground: oklch(46% 0.2 264); --ink: #ffffff; --title: #ffd23c; --title-font: 700 2.125rem/1.1 "Jost", sans-serif; }
 .app--little-bne    { --ground: #5d3c9c; --ink: #ffffff; --title: #ffd166; --title-font: 600 2.125rem/1.1 "Fredoka", sans-serif; }
 .app--ringside      { --ground: #ad1f2b; --ink: #ffffff; --title-font: 700 2rem/1.1 "Oswald", sans-serif; }
 .app--ringside h2   { text-transform: uppercase; }
